@@ -11,6 +11,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). To 
 
 ## [Unreleased]
 
+### Changed
+
+- Deleting a version (or a modpack, or releases left on GitHub) no longer blocks the application: once confirmed, the
+  window closes and the deletion continues in the background, followed in the box at the bottom right like a
+  publication. Its result arrives as a notification; a failure stays displayed until it is closed.
+
 ## [2.6.0] - 2026-11-21
 
 ### Added

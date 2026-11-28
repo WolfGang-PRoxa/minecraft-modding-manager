@@ -1,8 +1,14 @@
-import { CloudUpload } from 'lucide-react';
+import { CloudUpload, Trash2 } from 'lucide-react';
 import { formatBytes } from '../lib/format';
 import { ProgressBar, Spinner } from './Modal';
 import { KINDS } from './PublishDialog';
-import { stopGitHubPublication, TARGET_NAMES, usePublications, type Publication } from './publications';
+import {
+  isGitHubPublication,
+  stopGitHubPublication,
+  TARGET_NAMES,
+  usePublications,
+  type Publication,
+} from './publications';
 
 /** Où en est une publication sur GitHub : l'étape en cours et l'envoi de son fichier. */
 function githubStep(publication: Publication): { text: string; bytes: string | null; ratio: number | null } {
@@ -23,7 +29,8 @@ function githubStep(publication: Publication): { text: string; bytes: string | n
 
 function PublicationCard({ publication }: { publication: Publication }) {
   const follow = usePublications((s) => s.follow);
-  const github = publication.target === 'github';
+  const github = isGitHubPublication(publication);
+  const deleting = publication.kind === 'delete';
   const { text, bytes, ratio } = github
     ? githubStep(publication)
     : { text: publication.step ?? 'Préparation…', bytes: null, ratio: null };
@@ -34,10 +41,14 @@ function PublicationCard({ publication }: { publication: Publication }) {
       className="animate-rise pointer-events-auto rounded-2xl bg-ink-800/95 p-4 shadow-2xl ring-1 ring-sky-300/20 backdrop-blur-xl"
     >
       <div className="flex gap-3">
-        <CloudUpload size={22} className="mt-0.5 shrink-0 text-sky-300" />
+        {deleting ? (
+          <Trash2 size={22} className="mt-0.5 shrink-0 text-red-300" />
+        ) : (
+          <CloudUpload size={22} className="mt-0.5 shrink-0 text-sky-300" />
+        )}
         <div className="min-w-0 flex-1">
           <p className="font-semibold text-ink-100">
-            {github ? 'Publication' : 'Envoi'} sur {TARGET_NAMES[publication.target]}
+            {deleting ? 'Suppression' : `${github ? 'Publication' : 'Envoi'} sur ${TARGET_NAMES[publication.target]}`}
             <span className="font-normal text-ink-300"> · {publication.subject}</span>
           </p>
           <p className="mt-1 flex items-center gap-2 text-sm text-ink-300">
@@ -77,16 +88,21 @@ export function PublicationsTray() {
   // La fenêtre de suivi montre déjà la publication sur GitHub.
   const following = usePublications((s) => s.following);
   return running
-    .filter((p) => !(following && p.target === 'github'))
+    .filter((p) => !(following && isGitHubPublication(p)))
     .map((publication) => <PublicationCard key={publication.id} publication={publication} />);
 }
 
-/** Pied d'une fenêtre de publication : prévient qu'un autre envoi est en cours (le moteur en fait un à la fois). */
-export function PublicationBusyNote({ busy }: { busy: Publication | null }) {
+/**
+ * Pied d'une fenêtre de publication ou de suppression : prévient qu'un autre envoi ou une suppression est en cours
+ * (le moteur en fait un à la fois). `verb` : ce qui attend (« publie », « supprime »).
+ */
+export function PublicationBusyNote({ busy, verb = 'publie' }: { busy: Publication | null; verb?: string }) {
   if (!busy) return <div className="flex-1" />;
   return (
     <p className="flex-1 text-sm text-amber-glow">
-      Un envoi sur {TARGET_NAMES[busy.target]} est en cours : publie une fois qu’il est terminé.
+      {busy.kind === 'delete'
+        ? `Une suppression est en cours : ${verb} une fois qu’elle est terminée.`
+        : `Un envoi sur ${TARGET_NAMES[busy.target]} est en cours : ${verb} une fois qu’il est terminé.`}
     </p>
   );
 }

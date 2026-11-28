@@ -90,6 +90,12 @@ de supprimer tout de suite, après une confirmation qui dit exactement ce qui va
 - **Retirer maintenant**, sur un modpack dont le dossier n’existe plus, ou **la corbeille** d’une version
   « Sera retirée » : ses releases sont retirées sans rien toucher sur le PC.
 
+Une fois la suppression confirmée, la fenêtre se ferme et la suppression continue en arrière-plan : l’application
+reste utilisable pendant ce temps. Comme une publication, elle est suivie dans l’encart en bas à droite de la
+fenêtre (« Suppression », ce qui est supprimé et l’étape en cours), et sa fin est annoncée par une notification ; un
+échec reste affiché avec son message jusqu’à ce qu’il soit fermé (voir
+[Publication en arrière-plan](#publication-en-arrière-plan)).
+
 Ce sont exactement les suppressions qu’une publication ferait. Elles demandent le rôle de publieur et un compte
 GitHub connecté qui peut publier sur le dépôt : GitHub est vérifié avant de toucher au dossier. Si GitHub refuse la
 suppression après coup, le dossier est déjà à jour : la release sera retirée à la publication suivante.
@@ -123,7 +129,9 @@ La fin de l’envoi est annoncée par une notification. Un échec reste affiché
 message d’erreur ; pour GitHub, **Voir le détail** rouvre le suivi pour voir quelle étape a échoué.
 
 Tant qu’un envoi est en cours, le bouton **Publier** des autres fenêtres de publication est grisé (« Un envoi sur …
-est en cours : publie une fois qu’il est terminé. ») : voir [Une opération à la fois](#une-opération-à-la-fois).
+est en cours : publie une fois qu’il est terminé. »). De même pendant une suppression (« Une suppression est en
+cours : … »), et le bouton de confirmation d’une suppression attend la fin d’un envoi : voir
+[Une opération à la fois](#une-opération-à-la-fois).
 
 ## Une opération à la fois
 

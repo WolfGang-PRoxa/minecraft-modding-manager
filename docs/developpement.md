@@ -577,7 +577,9 @@ fenêtre ni de processus. Interface et messages en français.
   `ProfileDetail` (état et action : créer le modpack, créer la version suivante, lier, confirmer un lien deviné) et
   `UnlinkedPackDetail` ; `useStudio.selection` (`all` / `profile` / `pack`), `useStudio.library` relu avec l'aperçu.
   `StudioView` : deux colonnes, chacune avec son défilement. `studio/publications.ts` : publications en arrière-plan
-  (GitHub, CurseForge, Modrinth, Hangar) : la fenêtre se ferme au clic sur « Publier », `PublicationsTray` (au-dessus
+  (GitHub, CurseForge, Modrinth, Hangar) et suppressions confirmées dans `DeleteDialog` (`runDeletion`, `kind:
+'delete'` ; `isGitHubPublication` les écarte du suivi GitHub) : la fenêtre se ferme au clic sur « Publier » ou sur
+  la confirmation, `PublicationsTray` (au-dessus
   des notifications, dans toutes les vues) suit l'envoi, `PublishFollowDialog` en montre le détail pour GitHub ; le
   résultat arrive en notification (échec : `sticky`). Fermer la fenêtre pendant une opération du studio demande
   confirmation (`windowStudioTask`, `index.ts`). `studio/ProfileUpdates.tsx` : mises à jour des mods du

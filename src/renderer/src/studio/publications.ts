@@ -7,7 +7,8 @@ import { errorMessage, useStudio } from './store';
 /**
  * Publications lancées depuis le Studio. Une fois « Publier » cliqué, la fenêtre se ferme et l'envoi continue en
  * arrière-plan : il est suivi dans un encart au-dessus des notifications (`PublicationsTray`), dans toutes les vues,
- * et son résultat arrive en notification. Le moteur n'accepte qu'une opération d'écriture à la fois (`exclusive`).
+ * et son résultat arrive en notification. Les suppressions (version, modpack, releases) passent par le même chemin
+ * une fois confirmées. Le moteur n'accepte qu'une opération d'écriture à la fois (`exclusive`).
  */
 
 export type PublicationTarget = 'github' | 'curseforge' | 'modrinth' | 'hangar';
@@ -22,7 +23,9 @@ export const TARGET_NAMES: Record<PublicationTarget, string> = {
 export interface Publication {
   id: number;
   target: PublicationTarget;
-  /** Ce qui part : « Mon pack, v3 », « 4 changements »… */
+  /** Envoi, ou suppression confirmée dans sa fenêtre (dossier à la corbeille, releases retirées de GitHub). */
+  kind: 'publish' | 'delete';
+  /** Ce qui part : « Mon pack, v3 », « 4 changements »… ou ce qui est supprimé : « v3 de Mon pack ». */
   subject: string;
   /** Étape en cours d'un envoi vers CurseForge, Modrinth ou Hangar. */
   step: string | null;
@@ -54,6 +57,11 @@ export const usePublications = create<PublicationsState>((set) => ({
   },
 }));
 
+/** Publication sur GitHub (et non suppression) : la seule qui a un suivi détaillé et peut être arrêtée. */
+export function isGitHubPublication(publication: Publication): boolean {
+  return publication.target === 'github' && publication.kind === 'publish';
+}
+
 /** Libellé de l'opération en cours, pour expliquer pourquoi une autre publication attend. */
 export function useRunningPublication(): Publication | null {
   return usePublications((s) => s.running[0] ?? null);
@@ -66,12 +74,17 @@ function update(id: number, patch: Partial<Publication>): void {
   usePublications.setState((s) => ({ running: s.running.map((p) => (p.id === id ? { ...p, ...patch } : p)) }));
 }
 
-function start(target: PublicationTarget, subject: string): number {
+function start(
+  target: PublicationTarget,
+  subject: string,
+  kind: Publication['kind'] = 'publish',
+  step: string | null = null,
+): number {
   if (!listening) {
     listening = true;
     window.studio.onPublishProgress((progress) => {
       usePublications.setState((s) => ({
-        running: s.running.map((p) => (p.target === 'github' ? { ...p, progress } : p)),
+        running: s.running.map((p) => (isGitHubPublication(p) ? { ...p, progress } : p)),
         github: s.github && !s.github.result ? { ...s.github, progress } : s.github,
       }));
     });
@@ -83,7 +96,7 @@ function start(target: PublicationTarget, subject: string): number {
   }
   const id = ++nextId;
   usePublications.setState((s) => ({
-    running: [...s.running, { id, target, subject, step: null, progress: null, stopping: false }],
+    running: [...s.running, { id, target, kind, subject, step, progress: null, stopping: false }],
   }));
   return id;
 }
@@ -138,7 +151,7 @@ export async function publishToGitHub(fingerprint: string, changes: number): Pro
 
 /** Arrête la publication sur GitHub en cours : l'étape en cours est annulée proprement. */
 export function stopGitHubPublication(): void {
-  const current = usePublications.getState().running.find((p) => p.target === 'github');
+  const current = usePublications.getState().running.find(isGitHubPublication);
   if (!current || current.stopping) return;
   update(current.id, { stopping: true });
   void window.studio.cancelPublish();
@@ -168,6 +181,40 @@ export async function runPublication<R extends { ok: true }>(options: {
       kind: 'error',
       title: `Envoi sur ${TARGET_NAMES[options.target]} impossible`,
       message: `${options.subject} : ${(result as { error: string }).error}`,
+      sticky: true,
+    });
+  }
+}
+
+/**
+ * Suppression confirmée dans sa fenêtre : la fenêtre se ferme aussitôt et la suppression continue en arrière-plan,
+ * suivie dans l'encart des publications, sans bloquer l'application. Comme pour un envoi, un échec reste affiché
+ * jusqu'à ce qu'on le ferme.
+ */
+export async function runDeletion(options: {
+  subject: string;
+  /** Ce que montre l'encart pendant la suppression (« Retrait de GitHub… »). */
+  step: string;
+  run: () => Promise<PublishResult>;
+  success: (done: number) => { title: string; message: string };
+}): Promise<void> {
+  const id = start('github', options.subject, 'delete', options.step);
+  let result: PublishResult;
+  try {
+    result = await options.run();
+  } catch (err) {
+    result = { ok: false, cancelled: false, error: errorMessage(err), done: 0 };
+  }
+  finish(id);
+  // La bibliothèque montre tout de suite que la version n'est plus en ligne.
+  if (result.done > 0) void useStore.getState().refresh(true);
+  const { pushToast } = useStudio.getState();
+  if (result.ok) pushToast({ kind: 'success', ...options.success(result.done) });
+  else {
+    pushToast({
+      kind: 'error',
+      title: 'Suppression impossible',
+      message: `${options.subject} : ${result.error}`,
       sticky: true,
     });
   }

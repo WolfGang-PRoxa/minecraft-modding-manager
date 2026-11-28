@@ -3,17 +3,25 @@ import { CircleAlert, Trash2, TriangleAlert } from 'lucide-react';
 import type { PublishResult, RemoteStatus, StudioOverview } from '../../../shared/studio';
 import { CONTENT_KINDS } from '../../../shared/content';
 import { Button } from '../components/Button';
-import { useStore } from '../store';
 import { Modal, Spinner } from './Modal';
-import { errorMessage, useStudio, type DeleteTarget } from './store';
+import { runDeletion, useRunningPublication } from './publications';
+import { PublicationBusyNote } from './PublicationsTray';
+import { useStudio, type DeleteTarget } from './store';
 
 const ONLINE: RemoteStatus[] = ['published', 'update'];
+
+const TRASH_AND_GITHUB = 'Mise à la corbeille et retrait de GitHub…';
+const TRASH_ONLY = 'Mise à la corbeille…';
 
 const plural = (n: number, singular: string, pluralForm = `${singular}s`) => (n > 1 ? pluralForm : singular);
 
 interface Description {
   title: string;
   subtitle: string;
+  /** Ce qui est supprimé, pour l'encart de suivi et la notification d'échec (« v3 de Mon pack »). */
+  subject: string;
+  /** Étape montrée par l'encart pendant la suppression. */
+  step: string;
   /** Ce qui va se passer, dans l'ordre. */
   points: string[];
   warning: string | null;
@@ -32,6 +40,8 @@ function describe(target: DeleteTarget, overview: StudioOverview): Description |
           ? `Retirer « ${target.name} » de GitHub ?`
           : `Retirer la v${target.versions[0]} de GitHub ?`,
       subtitle: several || target.orphan ? target.versions.map((v) => `v${v}`).join(', ') : target.name,
+      subject: several || target.orphan ? `« ${target.name} »` : `v${target.versions[0]} de ${target.name}`,
+      step: 'Retrait de GitHub…',
       points: [
         `${several ? 'Les releases sont supprimées' : 'La release est supprimée'} de GitHub tout de suite, avec ${several ? 'leurs tags' : 'son tag'}, sans attendre la prochaine publication.`,
         target.orphan
@@ -60,6 +70,8 @@ function describe(target: DeleteTarget, overview: StudioOverview): Description |
     return {
       title: `Supprimer « ${pack.name} » ?`,
       subtitle: `${versions.length} ${plural(versions.length, 'version')} dans le dossier ${pack.folder}`,
+      subject: `« ${pack.name} »`,
+      step: online > 0 ? TRASH_AND_GITHUB : TRASH_ONLY,
       points: [
         online > 0
           ? pack.type !== 'modpack'
@@ -91,6 +103,8 @@ function describe(target: DeleteTarget, overview: StudioOverview): Description |
     return {
       title: `Supprimer la ${pack.type === 'mod' ? 'version ' : 'v'}${modVersion.version} ?`,
       subtitle: pack.name,
+      subject: `${pack.type === 'mod' ? 'version ' : 'v'}${modVersion.version} de ${pack.name}`,
+      step: online || modVersion.remote === 'unknown' ? TRASH_AND_GITHUB : TRASH_ONLY,
       points: [
         online
           ? 'Sa release est retirée de GitHub tout de suite, avec son tag.'
@@ -128,6 +142,8 @@ function describe(target: DeleteTarget, overview: StudioOverview): Description |
   return {
     title: `Supprimer la v${version.number} ?`,
     subtitle: pack.name,
+    subject: `v${version.number} de ${pack.name}`,
+    step: online || version.remote === 'unknown' ? TRASH_AND_GITHUB : TRASH_ONLY,
     points: [
       online
         ? 'Sa release est retirée de GitHub tout de suite, avec son tag : les joueurs ne la voient plus. Ceux qui l’ont installée gardent leur profil CurseForge.'
@@ -162,35 +178,18 @@ export function DeleteDialog({ target }: { target: DeleteTarget }) {
   const overview = useStudio((s) => s.overview);
   const checking = useStudio((s) => s.checkingGitHub);
   const close = useStudio((s) => s.closeDialog);
-  const refresh = useStudio((s) => s.refresh);
-  const pushToast = useStudio((s) => s.pushToast);
+  // Le moteur ne fait qu'une opération d'écriture à la fois : une suppression attend la fin d'un envoi en cours.
+  const busy = useRunningPublication();
   // Figée à l'ouverture : la version disparaît de la vue dès que son zip part à la corbeille.
   const [description] = useState(() => (overview ? describe(target, overview) : null));
-  const [running, setRunning] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   if (!overview || !description) return null;
   const blocked = blocker(overview);
   const waiting = checking || overview.github.state === 'unchecked';
 
-  async function confirm() {
-    setRunning(true);
-    setError(null);
-    let result: PublishResult;
-    try {
-      result = await description!.run();
-    } catch (err) {
-      result = { ok: false, cancelled: false, error: errorMessage(err), done: 0 };
-    }
-    setRunning(false);
-    void refresh();
-    // La bibliothèque montre tout de suite que la version n'est plus en ligne.
-    if (result.done > 0) void useStore.getState().refresh(true);
-    if (!result.ok) {
-      setError(result.error);
-      return;
-    }
-    pushToast({ kind: 'success', ...description!.success(result.done) });
+  function confirm() {
+    // La fenêtre se ferme : la suppression continue en arrière-plan, suivie dans l'encart des publications.
     close();
+    void runDeletion(description!);
   }
 
   return (
@@ -199,24 +198,21 @@ export function DeleteDialog({ target }: { target: DeleteTarget }) {
       subtitle={description.subtitle}
       onClose={close}
       width="max-w-xl"
-      closable={!running}
       footer={
         <>
-          <div className="flex-1" />
-          <Button variant="ghost" disabled={running} onClick={close}>
-            {error ? 'Fermer' : 'Annuler'}
+          <PublicationBusyNote busy={busy} verb="supprime" />
+          <Button variant="ghost" onClick={close}>
+            Annuler
           </Button>
-          {!error && (
-            <Button
-              variant="danger"
-              icon={running || waiting ? undefined : Trash2}
-              disabled={running || waiting || blocked !== null}
-              onClick={() => void confirm()}
-            >
-              {(running || waiting) && <Spinner />}
-              {running ? 'Suppression…' : waiting ? 'Vérification de GitHub…' : description.confirm}
-            </Button>
-          )}
+          <Button
+            variant="danger"
+            icon={waiting ? undefined : Trash2}
+            disabled={waiting || blocked !== null || busy !== null}
+            onClick={confirm}
+          >
+            {waiting && <Spinner />}
+            {waiting ? 'Vérification de GitHub…' : description.confirm}
+          </Button>
         </>
       }
     >
@@ -234,10 +230,10 @@ export function DeleteDialog({ target }: { target: DeleteTarget }) {
           {description.warning}
         </p>
       )}
-      {(error ?? blocked) && (
+      {blocked && (
         <p className="mt-5 flex items-start gap-2.5 rounded-xl bg-red-500/10 px-4 py-3 text-sm text-red-300 ring-1 ring-inset ring-red-400/25">
           <CircleAlert size={16} className="mt-0.5 shrink-0" />
-          <span className="select-text">{error ?? blocked}</span>
+          <span className="select-text">{blocked}</span>
         </p>
       )}
     </Modal>

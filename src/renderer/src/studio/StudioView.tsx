@@ -40,7 +40,7 @@ import { FromProfileDialog, ImportDialog, NewPackDialog, NotesDialog, PackInfoDi
 import { PackSettingsDialog, StripDialog } from './PackSettingsDialog';
 import { ProfileDetail, ProfilesSidebar, UnlinkedPackDetail } from './Profiles';
 import { PublishDialog } from './PublishDialog';
-import { usePublications } from './publications';
+import { isGitHubPublication, usePublications } from './publications';
 import { RangerDialog } from './RangerDialog';
 import { useStore } from '../store';
 import { openPath, useStudio } from './store';
@@ -176,7 +176,7 @@ function SyncPanel({ overview }: { overview: StudioOverview }) {
   const refresh = useStudio((s) => s.refresh);
   const openDialog = useStudio((s) => s.openDialog);
   const openSettings = useStudio((s) => s.openSettings);
-  const publishing = usePublications((s) => s.running.find((p) => p.target === 'github') ?? null);
+  const publishing = usePublications((s) => s.running.find(isGitHubPublication) ?? null);
   const follow = usePublications((s) => s.follow);
   const { github, plan } = overview;
 
@@ -369,7 +369,7 @@ function WorkspaceView({ overview }: { overview: StudioOverview }) {
 
 function WorkspaceColumn({ overview }: { overview: StudioOverview }) {
   const openDialog = useStudio((s) => s.openDialog);
-  const publishing = usePublications((s) => s.running.some((p) => p.target === 'github'));
+  const publishing = usePublications((s) => s.running.some(isGitHubPublication));
   const follow = usePublications((s) => s.follow);
 
   const { plan, strayZips, orphanPacks, toRange, settings } = overview;

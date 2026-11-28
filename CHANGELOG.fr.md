@@ -10,6 +10,13 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Pour te
 
 ## [Non publié]
 
+### Améliorations
+
+- Supprimer une version (ou un modpack, ou des releases restées sur GitHub) ne bloque plus l’application : une fois
+  la suppression confirmée, la fenêtre se ferme et la suppression continue en arrière-plan, suivie dans l’encart en
+  bas à droite comme une publication. Son résultat arrive en notification ; un échec reste affiché jusqu’à ce qu’il
+  soit fermé.
+
 ## [2.6.0] - 2026-11-21
 
 ### Ajouts
