@@ -10,6 +10,11 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Pour te
 
 ## [Non publié]
 
+### Corrections
+
+- Test avec des joueurs : une erreur réseau d’un mod juste avant la connexion ne fait plus relancer puis abandonner
+  un joueur qui vient de rejoindre le serveur.
+
 ## [2.7.0] - 2026-11-28
 
 ### Ajouts

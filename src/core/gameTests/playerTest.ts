@@ -127,18 +127,28 @@ interface RunningClient {
   kicked: string | null;
   /** Refusé par le serveur faute des mêmes mods : espaces de noms des canaux refusés (souvent l'id du mod). */
   refused: string[] | null;
-  /** La connexion au serveur a échoué avant de rejoindre (le jeu attend sur l'écran de déconnexion). */
-  connectFailed: boolean;
+  /**
+   * Moment où le journal du jeu a signalé une connexion échouée avant de rejoindre (le jeu attend alors sur l'écran de
+   * déconnexion). Une erreur réseau d'un mod peut y ressembler : elle ne compte que si le joueur n'a toujours pas
+   * rejoint après `CONNECT_GRACE_MS`.
+   */
+  connectFailed: number | null;
   /** Relancé une fois après un échec de connexion : un second échec est définitif. */
   retried: boolean;
 }
+
+const CONNECT_GRACE_MS = 20_000;
+
+/** La connexion a échoué pour de bon : signalée, et toujours pas rejoint un moment après. */
+const connectionLost = (c: RunningClient) =>
+  c.connectFailed !== null && c.joinedAt === null && Date.now() - c.connectFailed > CONNECT_GRACE_MS;
 
 const gone = (c: RunningClient) =>
   c.exitedAt !== null ||
   c.loadingFailed !== null ||
   c.kicked !== null ||
   c.refused !== null ||
-  (c.connectFailed && c.retried);
+  (c.retried && connectionLost(c));
 
 function startClient(
   java: string,
@@ -160,7 +170,7 @@ function startClient(
     joinedAt: null,
     kicked: null,
     refused: null,
-    connectFailed: false,
+    connectFailed: null,
     retried: previous !== null,
   };
   let buffer = '';
@@ -182,7 +192,7 @@ function startClient(
           client.refused = [...new Set([...(client.refused ?? []), ...namespaces.filter(Boolean)])];
         } else if (MISMATCHED_MODS.test(line)) client.refused ??= [];
         else if (CONNECTING.test(line)) connecting = true;
-        else if (connecting && CONNECT_FAILED.test(line)) client.connectFailed = true;
+        else if (connecting && CONNECT_FAILED.test(line)) client.connectFailed ??= Date.now();
       }
     }
   };
@@ -362,7 +372,7 @@ async function runPlayerTestOnce(
           // Connexion échouée (serveur encore occupé par un autre joueur) : le jeu reste sur l'écran de déconnexion.
           // Il est relancé une fois ; un second échec compte.
           for (const [index, client] of clients.entries()) {
-            if (!client.connectFailed || client.retried || client.joinedAt !== null || gone(client)) continue;
+            if (client.retried || !connectionLost(client) || gone(client)) continue;
             step(`Nouvelle tentative de connexion de ${client.name}`);
             client.child.kill();
             for (let i = 0; i < 20 && client.exitedAt === null; i++) await sleep(500);
@@ -470,7 +480,7 @@ async function runPlayerTestOnce(
         crashReport: null,
         logTail: tail,
       };
-    } else if (client.joinedAt === null && client.connectFailed && client.retried) {
+    } else if (client.joinedAt === null && client.connectFailed !== null && client.retried) {
       player = {
         name,
         outcome: 'not-joined',

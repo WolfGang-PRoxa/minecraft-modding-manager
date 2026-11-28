@@ -11,6 +11,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). To 
 
 ## [Unreleased]
 
+### Fixed
+
+- Player test: a network error from a mod right before connecting no longer makes a player who has just joined the
+  server get restarted and then given up on.
+
 ## [2.7.0] - 2026-11-28
 
 ### Added
