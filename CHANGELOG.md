@@ -11,6 +11,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). To 
 
 ## [Unreleased]
 
+## [2.7.0] - 2026-11-28
+
 ### Added
 
 - A fully configurable automatic update calendar for each modpack, in its **Réglages**: every N days, every N weeks on
@@ -542,7 +544,8 @@ First public release.
 - Application updates offered at the top of the window, whatever the view: verified download, automatic installation
   and restart.
 
-[Unreleased]: https://github.com/WolfGang-PRoxa/minecraft-modding-manager/compare/app-v2.6.0...HEAD
+[Unreleased]: https://github.com/WolfGang-PRoxa/minecraft-modding-manager/compare/app-v2.7.0...HEAD
+[2.7.0]: https://github.com/WolfGang-PRoxa/minecraft-modding-manager/compare/app-v2.6.0...app-v2.7.0
 [2.6.0]: https://github.com/WolfGang-PRoxa/minecraft-modding-manager/compare/app-v2.5.0...app-v2.6.0
 [2.5.0]: https://github.com/WolfGang-PRoxa/minecraft-modding-manager/compare/app-v2.4.1...app-v2.5.0
 [2.4.1]: https://github.com/WolfGang-PRoxa/minecraft-modding-manager/compare/app-v2.4.0...app-v2.4.1
