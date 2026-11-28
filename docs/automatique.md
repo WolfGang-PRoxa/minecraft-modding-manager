@@ -1,8 +1,8 @@
 # Mises à jour automatiques
 
-Le Studio peut tenir les modpacks à jour tout seul : à son tour, chaque modpack reçoit les nouvelles versions de ses
-mods, packs de textures et shaders, essayées sur une copie de son profil et testées, puis une nouvelle version prête à
-valider, ou publiée directement si le modpack est réglé ainsi.
+Le Studio peut tenir les modpacks à jour tout seul : aux jours et heures de son calendrier, chaque modpack reçoit les
+nouvelles versions de ses mods, packs de textures et shaders, essayées sur une copie de son profil et testées, puis une
+nouvelle version prête à valider, ou publiée directement si le modpack est réglé ainsi.
 
 ## Ce que fait un passage
 
@@ -41,21 +41,55 @@ plus : le jeu ne démarrerait pas sans lui.
 
 ## Régler un modpack
 
-Sur la carte du modpack, la ligne **Mises à jour…** dit son rythme et la date du prochain passage. La fréquence dit
-seulement quand le modpack doit passer : c’est la [tâche planifiée](#la-tâche-planifiée) qui lance les passages. Tant
-qu’elle n’existe pas, la ligne n’annonce pas de date mais **Pas de tâche planifiée : rien ne se lancera seul**, avec
-**Activer la tâche**, qui ouvre son réglage. **Réglages** ouvre :
+Sur la carte du modpack, la ligne **Mises à jour…** dit son rythme et la date du prochain passage (ou **en attente
+depuis…** pour un passage manqué, PC éteint, que la tâche fera dès que possible). Le calendrier dit seulement quand le
+modpack doit passer : c’est la [tâche planifiée](#la-tâche-planifiée) qui lance les passages. Tant qu’elle n’existe
+pas, la ligne n’annonce pas de date mais **Pas de tâche planifiée : rien ne se lancera seul**, avec **Activer la
+tâche**, qui ouvre son réglage. **Calendrier** ouvre le [calendrier de tous les modpacks](#le-calendrier-des-mises-à-jour).
+**Réglages** ouvre :
 
-- **Fréquence** : chaque semaine, toutes les deux semaines, chaque mois, **à la demande** (réglage par défaut :
-  seulement sur demande explicite) ou **jamais** ;
+- **Calendrier** : **Selon un calendrier**, **À la demande** (réglage par défaut : seulement sur demande explicite, et
+  aux passages ajoutés un par un) ou **Jamais** (aucun passage, pas même quand tous les modpacks sont mis à jour d’un
+  coup). Le calendrier se règle entièrement :
+  - la répétition : tous les N jours, toutes les N semaines (aux jours choisis, du lundi au dimanche) ou tous les N
+    mois (un jour du mois, du 1er au dernier jour : un jour qui manque à un mois plus court devient son dernier jour) ;
+  - l’heure du passage, en heure du PC ;
+  - la période : à partir d’un premier jour, d’où se comptent aussi les « tous les N », et jusqu’à un dernier jour, ou
+    sans limite ;
+  - le mois affiché dessous montre les passages prévus : un clic sur un passage le retire ce jour-là (un second clic le
+    rétablit), un clic sur un jour vide y ajoute un passage ; **Ajouter un passage** en ajoute un à un jour et une
+    heure précis. Les passages ajoutés et les jours retirés à venir sont listés, chacun avec de quoi l’annuler ;
 - **Accepter les versions bêta des mods** : sinon, seulement les versions stables ;
 - **Publier seul quand les tests passent** : désactivé par défaut. Une version envoyée sur CurseForge ne se retire que
   depuis le site ;
 - **Mods figés** : des mods gardés exprès dans leur version, jamais mis à jour. Ils se cherchent par leur nom parmi
   les mods de la dernière version.
 
-**Rechercher maintenant** lance tout de suite un passage pour ce modpack, quelle que soit sa fréquence. **Arrêter**
+Un passage manqué (PC éteint, session fermée) se fait au passage suivant de la tâche, une seule fois même si plusieurs
+ont été manqués. Un modpack jamais passé ne rattrape que les passages du dernier jour.
+
+Les rythmes des versions précédentes deviennent des calendriers : chaque semaine devient chaque lundi, toutes les deux
+semaines un lundi sur deux, chaque mois le 1er du mois, à 4 h.
+
+**Rechercher maintenant** lance tout de suite un passage pour ce modpack, quel que soit son calendrier. **Arrêter**
 l’interrompt.
+
+## Le calendrier des mises à jour
+
+**Calendrier**, en haut de **Mes contenus** (ou sur la carte d’un modpack), montre mois par mois tous les passages
+prévus, une couleur par modpack, ainsi que le dernier passage de chaque modpack sur son jour (en rouge s’il a
+échoué). Un passage ajouté un par un porte un « + » ; un passage retiré reste visible, barré, tant que **Passages
+retirés** est activé. Tout s’y règle :
+
+- glisser un passage sur un autre jour le déplace, à la même heure ;
+- un clic sur un jour montre ses passages à droite : **Déplacer** (autre jour, autre heure), **Retirer** ou
+  **Rétablir** ; **Ajouter un passage ce jour-là** en ajoute un pour le modpack et à l’heure choisis (en plus de sa
+  règle, ou seul pour un modpack à la demande) ;
+- un clic sur un modpack de la liste ouvre son calendrier à droite (rythme, répétition, jours, heure, période),
+  enregistré par **Enregistrer**.
+
+Chaque changement est enregistré aussitôt, et la tâche planifiée suit d’elle-même les heures des calendriers. Un
+modpack réglé sur **Jamais** ne reçoit aucun passage.
 
 ## Valider une mise à jour
 
@@ -83,9 +117,11 @@ la mise à jour en attente de la carte. Si le dossier de l’essai a disparu aut
 ## La tâche planifiée
 
 Pour que les passages se fassent seuls, activer la tâche planifiée dans
-[Paramètres → Mises à jour automatiques](parametres.md#mises-à-jour-automatiques) : chaque jour à l’heure choisie,
-Windows lance l’application sans fenêtre, qui passe les modpacks dont le tour est venu. Une notification résume
-ensuite ce qui a changé ; un clic dessus ouvre le Studio.
+[Paramètres → Mises à jour automatiques](parametres.md#mises-à-jour-automatiques) : chaque jour, aux heures des
+calendriers des modpacks (et des passages ajoutés à venir), Windows lance l’application sans fenêtre, qui passe les
+modpacks dont le tour est venu. La tâche suit d’elle-même les calendriers : un calendrier changé dans l’application,
+dans un terminal ou par Claude change ses heures, sans rien réenregistrer. Une notification résume ensuite ce qui a
+changé ; un clic dessus ouvre le Studio.
 
 - La tâche tourne sous le compte Windows du publieur, seulement quand sa session est ouverte (verrouillée suffit) :
   il lui faut les connexions GitHub et CurseForge, et de quoi fermer et rouvrir CurseForge.
@@ -93,7 +129,8 @@ ensuite ce qui a changé ; un clic dessus ouvre le Studio.
   minuteurs de réveil » soit activé dans les options d’alimentation de Windows (Panneau de configuration → Options
   d’alimentation → Modifier les paramètres du mode → Paramètres d’alimentation avancés → Veille).
 - PC éteint à l’heure prévue : le passage se fait au prochain démarrage.
-- Un passage ne démarre pas si un autre tourne déjà (depuis la fenêtre, un terminal ou Claude).
+- Un passage ne démarre pas si un autre tourne déjà (depuis la fenêtre, un terminal ou Claude). Les modpacks dont le
+  tour vient pendant un passage de la tâche sont passés dans la foulée.
 
 ## Claude dans la boucle
 

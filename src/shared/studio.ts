@@ -392,12 +392,56 @@ export interface TrialResult {
   skipped: Array<{ update: AddonUpdate; reason: string }>;
 }
 
-/** Rythme des mises à jour automatiques : `manual` seulement à la demande, `never` jamais (pas même « tous »). */
-export type UpdateFrequency = 'weekly' | 'biweekly' | 'monthly' | 'manual' | 'never';
+/**
+ * Rythme des mises à jour automatiques : `scheduled` selon le calendrier du modpack ; `manual` seulement à la demande
+ * (et aux passages ajoutés un par un au calendrier) ; `never` jamais (pas même « tous »).
+ */
+export type UpdateFrequency = 'scheduled' | 'manual' | 'never';
+
+/** Répétition du calendrier : tous les N jours, toutes les N semaines (certains jours), tous les N mois. */
+export type ScheduleRepeat = 'days' | 'weeks' | 'months';
+
+/**
+ * Calendrier des mises à jour automatiques d'un modpack, en heure locale du PC. Les passages de la règle (répétition,
+ * jours, heure, période) moins les jours retirés (`skipped`), plus les passages ajoutés un par un (`added`). Déplacer
+ * un passage = retirer son jour et en ajouter un autre.
+ */
+export interface UpdateSchedule {
+  repeat: ScheduleRepeat;
+  /** Tous les `every` jours, semaines ou mois. */
+  every: number;
+  /** Semaines : jours du passage, 1 = lundi … 7 = dimanche. */
+  weekdays: number[];
+  /** Mois : jour du passage, 1 à 31 (le dernier jour d'un mois plus court). */
+  monthDay: number;
+  /** Heure du passage, « HH:MM ». */
+  time: string;
+  /** Premier jour possible (« AAAA-MM-JJ »), d'où se comptent les « tous les N » ; null : sans limite. */
+  start: string | null;
+  /** Dernier jour possible ; null : sans fin. */
+  end: string | null;
+  /** Jours où le passage de la règle est retiré (« AAAA-MM-JJ »). */
+  skipped: string[];
+  /** Passages ajoutés en plus de la règle (« AAAA-MM-JJTHH:MM »). */
+  added: string[];
+}
+
+export const DEFAULT_SCHEDULE: UpdateSchedule = {
+  repeat: 'weeks',
+  every: 1,
+  weekdays: [1],
+  monthDay: 1,
+  time: '04:00',
+  start: null,
+  end: null,
+  skipped: [],
+  added: [],
+};
 
 /** Réglages des mises à jour d'un modpack (pack.json `updates`, écrit seulement s'il change quelque chose). */
 export interface PackUpdates {
   frequency: UpdateFrequency;
+  schedule: UpdateSchedule;
   channel: UpdateChannel;
   /** Projets CurseForge laissés tels quels (mod figé volontairement). */
   pinned: Array<{ projectId: number; name: string }>;
@@ -407,6 +451,7 @@ export interface PackUpdates {
 
 export const DEFAULT_PACK_UPDATES: PackUpdates = {
   frequency: 'manual',
+  schedule: DEFAULT_SCHEDULE,
   channel: 'release',
   pinned: [],
   autoPublish: false,
@@ -452,7 +497,7 @@ export interface PackMaintenance {
   updates: PackUpdates;
   /** Dernière recherche de mises à jour (un passage `skipped` ne compte pas). */
   checkedAt: string | null;
-  /** Prochain passage prévu (null : `manual` ou `never`). */
+  /** Prochain passage prévu (null : aucun dans l'année), ou celui qui attend la tâche planifiée. */
   dueAt: string | null;
   last: MaintenanceRecord | null;
 }
@@ -460,8 +505,8 @@ export interface PackMaintenance {
 /** La tâche planifiée de Windows qui lance les passages automatiques. */
 export interface MaintenanceTask {
   installed: boolean;
-  /** Heure du passage quotidien, « HH:MM ». */
-  time: string | null;
+  /** Heures auxquelles Windows lance la tâche chaque jour (« HH:MM ») : celles des calendriers des modpacks. */
+  times: string[];
   /** Réveille le PC en veille. */
   wake: boolean;
   lastRunAt: string | null;
@@ -872,9 +917,9 @@ export interface StudioApi {
     publish: boolean,
   ): Promise<{ ok: true; record: MaintenanceRecord } | { ok: false; error: string }>;
   discardUpdate(folder: string): Promise<{ ok: true; record: MaintenanceRecord } | { ok: false; error: string }>;
-  /** Crée (ou remplace) la tâche planifiée, ou la retire (null). */
+  /** Crée (ou remplace) la tâche planifiée aux heures des calendriers, ou la retire (null). */
   scheduleMaintenance(
-    schedule: { time: string; wake: boolean } | null,
+    schedule: { wake: boolean } | null,
   ): Promise<{ ok: true; task: MaintenanceTask } | { ok: false; error: string }>;
   setMaintenanceClaude(enabled: boolean): Promise<void>;
   /** Vérifie les fichiers du profil sans lancer le jeu. */

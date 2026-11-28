@@ -17,15 +17,16 @@ import {
   summarize,
   type MaintenanceOptions,
 } from '../src/core/maintenance/pipeline';
-import { dueAt, isDue } from '../src/core/maintenance/schedule';
 import { readMaintenanceState } from '../src/core/maintenance/state';
 import { maintenanceLock } from '../src/core/operations';
 import { useSettingsFile } from '../src/core/settings';
 import { StudioService } from '../src/core/studio/service';
 import { promoteTrial, trialPathOf } from '../src/core/trialUpdates';
 import { maintenanceStatusCommand } from '../src/core/commands/maintenance';
+import { timeKey } from '../src/shared/updateSchedule';
 import {
   DEFAULT_PACK_UPDATES,
+  DEFAULT_SCHEDULE,
   type LogIssue,
   type MaintenanceStatus,
   type MaintenanceTask,
@@ -194,35 +195,24 @@ describe('mises à jour automatiques', () => {
     await root.cleanup();
   });
 
-  it('calcule le tour de chaque modpack', () => {
-    const weekly = { ...DEFAULT_PACK_UPDATES, frequency: 'weekly' as const };
-    const now = new Date('2026-10-20T04:00:00Z');
-    assert.equal(isDue(weekly, null, now), true);
-    assert.equal(
-      isDue(weekly, '2026-10-13T04:05:00Z', now),
-      true,
-      'quelques minutes d’avance ne font pas sauter un jour',
-    );
-    assert.equal(isDue(weekly, '2026-10-15T04:00:00Z', now), false);
-    assert.equal(isDue(DEFAULT_PACK_UPDATES, null, now), false, 'à la demande : jamais seul');
-    assert.equal(
-      dueAt({ ...weekly, frequency: 'monthly' }, '2026-10-01T00:00:00Z')?.toISOString(),
-      '2026-10-31T00:00:00.000Z',
-    );
-  });
-
   it('enregistre les réglages seulement s’ils servent', async () => {
     const packFile = join(root.dir, 'Modpacks', 'Mon_Pack', 'pack.json');
     assert.equal(JSON.parse(await readFile(packFile, 'utf8')).updates, undefined);
-    const updates = await service.updatePackUpdates('Mon_Pack', { frequency: 'weekly' });
-    assert.deepEqual(updates, { ...DEFAULT_PACK_UPDATES, frequency: 'weekly' });
+    const updates = await service.updatePackUpdates('Mon_Pack', { frequency: 'scheduled' });
+    assert.deepEqual(updates, { ...DEFAULT_PACK_UPDATES, frequency: 'scheduled' });
     assert.deepEqual(JSON.parse(await readFile(packFile, 'utf8')).updates, updates);
   });
 
   it('rien à faire : le modpack est à jour', async () => {
+    // Un passage chaque jour, prévu il y a une minute : son tour est venu.
+    const time = timeKey(new Date(Date.now() - 60_000));
+    await service.updatePackUpdates('Mon_Pack', {
+      frequency: 'scheduled',
+      schedule: { ...DEFAULT_SCHEDULE, repeat: 'days', time },
+    });
     const [record] = await runMaintenance({ due: true }, options);
     assert.equal(record.outcome, 'up-to-date');
-    assert.deepEqual(await runMaintenance({ due: true }, options), [], 'son tour ne revient que dans une semaine');
+    assert.deepEqual(await runMaintenance({ due: true }, options), [], 'son tour ne revient que demain');
   });
 
   it('une mise à jour testée attend d’être validée', async () => {
@@ -398,12 +388,12 @@ describe('maintenance status, affiché', () => {
     name: 'Mon Pack',
     updates: { ...DEFAULT_PACK_UPDATES, frequency },
     checkedAt: null,
-    dueAt: frequency === 'manual' ? null : '2026-11-13T00:30:00.000Z',
+    dueAt: frequency === 'scheduled' ? '2026-11-13T00:30:00.000Z' : null,
     last: null,
   });
   const task = (installed: boolean): MaintenanceTask => ({
     installed,
-    time: installed ? '04:00' : null,
+    times: installed ? ['04:00'] : [],
     wake: installed,
     lastRunAt: null,
     nextRunAt: null,
@@ -411,14 +401,14 @@ describe('maintenance status, affiché', () => {
   });
   const print = (status: MaintenanceStatus) => String(maintenanceStatusCommand.print!(status as never));
 
-  it('sans tâche planifiée, une fréquence n’annonce pas de prochain passage', () => {
-    const text = print({ packs: [pack('biweekly'), pack('manual')], task: task(false), running: null });
-    assert.match(text, /1 modpack a une fréquence, mais rien ne se lancera seul/);
+  it('sans tâche planifiée, un calendrier n’annonce pas de prochain passage', () => {
+    const text = print({ packs: [pack('scheduled'), pack('manual')], task: task(false), running: null });
+    assert.match(text, /1 modpack a un calendrier, mais rien ne se lancera seul/);
     assert.match(text, /prochaine : aucune, pas de tâche planifiée/);
   });
 
   it('avec la tâche, la date du prochain passage est annoncée', () => {
-    const text = print({ packs: [pack('biweekly')], task: task(true), running: null });
+    const text = print({ packs: [pack('scheduled')], task: task(true), running: null });
     assert.doesNotMatch(text, /rien ne se lancera seul|pas de tâche planifiée/);
     assert.match(text, /prochaine : \d\d\/\d\d\/2026/);
   });

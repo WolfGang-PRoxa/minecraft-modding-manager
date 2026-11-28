@@ -25,7 +25,8 @@ leurs modpacks, mods, packs de ressources, shaders et plugins de serveur avec le
   CurseForge, suivi de la modération).
 - **Mises à jour des mods** d'un profil, essayées sur une copie avant d'être gardées, et **tests avant publication** :
   vérification des fichiers (dépendances, versions, incompatibilités), serveur de test, puis partie avec de vrais
-  jeux hors ligne. Les **mises à jour automatiques** enchaînent le tout, à la fréquence choisie.
+  jeux hors ligne. Les **mises à jour automatiques** enchaînent le tout, selon un calendrier entièrement réglable
+  pour chaque modpack, avec un calendrier général de tous les passages prévus.
 - **Claude Code** peut piloter le Studio (serveur MCP) ; les mêmes opérations existent en ligne de commande (`mpm`).
 - **Mises à jour de l'application** proposées en haut de la fenêtre, avec leurs nouveautés, et installées en un clic.
 - **Aide intégrée** (`F1`) : toute la documentation et l'historique des versions, avec une recherche.

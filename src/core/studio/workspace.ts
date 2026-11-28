@@ -3,6 +3,7 @@ import { basename, dirname, extname, join, resolve } from 'node:path';
 import { CONTENT_KINDS, CONTENT_KIND_IDS, isContentKind, type ContentKind } from '../../shared/content';
 import { normalizeExclusions } from '../../shared/exclusions';
 import { isValidModpackId, slugify } from '../../shared/releases';
+import { legacySchedule, normalizeSchedule } from '../../shared/updateSchedule';
 import {
   DEFAULT_PACK_UPDATES,
   type DisabledMod,
@@ -320,7 +321,7 @@ export function normalizeHangar(value: unknown): PackHangar | null {
   };
 }
 
-const FREQUENCIES: UpdateFrequency[] = ['weekly', 'biweekly', 'monthly', 'manual', 'never'];
+const FREQUENCIES: UpdateFrequency[] = ['scheduled', 'manual', 'never'];
 
 /** Réglages des mises à jour lus dans pack.json (ou reçus d'une commande), remis au propre. */
 export function normalizePackUpdates(value: unknown): PackUpdates {
@@ -331,10 +332,15 @@ export function normalizePackUpdates(value: unknown): PackUpdates {
     if (!Number.isInteger(projectId) || projectId <= 0 || pinned.has(projectId)) continue;
     pinned.set(projectId, typeof item.name === 'string' && item.name.trim() ? item.name.trim() : `Projet ${projectId}`);
   }
+  // Avant le calendrier (2.6 et avant) : chaque semaine, toutes les deux semaines, chaque mois.
+  const legacy = data.schedule === undefined ? legacySchedule(String(data.frequency)) : null;
   return {
-    frequency: FREQUENCIES.includes(data.frequency as UpdateFrequency)
-      ? (data.frequency as UpdateFrequency)
-      : DEFAULT_PACK_UPDATES.frequency,
+    frequency: legacy
+      ? 'scheduled'
+      : FREQUENCIES.includes(data.frequency as UpdateFrequency)
+        ? (data.frequency as UpdateFrequency)
+        : DEFAULT_PACK_UPDATES.frequency,
+    schedule: legacy ?? normalizeSchedule(data.schedule),
     channel: data.channel === 'beta' ? 'beta' : 'release',
     pinned: [...pinned].map(([projectId, name]) => ({ projectId, name })),
     autoPublish: data.autoPublish === true,
@@ -343,6 +349,7 @@ export function normalizePackUpdates(value: unknown): PackUpdates {
 
 const isDefaultUpdates = (u: PackUpdates) =>
   u.frequency === DEFAULT_PACK_UPDATES.frequency &&
+  JSON.stringify(u.schedule) === JSON.stringify(DEFAULT_PACK_UPDATES.schedule) &&
   u.channel === DEFAULT_PACK_UPDATES.channel &&
   !u.pinned.length &&
   !u.autoPublish;

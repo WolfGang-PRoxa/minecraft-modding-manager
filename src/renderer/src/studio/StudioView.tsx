@@ -3,6 +3,7 @@ import {
   ArrowDownWideNarrow,
   Blocks,
   BookOpen,
+  CalendarDays,
   CircleCheck,
   CircleX,
   CloudOff,
@@ -36,6 +37,7 @@ import { HangarDialog, PublishHangarDialog } from './HangarPanel';
 import { PackCard } from './PackCard';
 import { CurseForgeDialog, CurseForgeVersionsDialog, PublishCurseForgeDialog } from './CurseForgePanel';
 import { UpdatesDialog } from './MaintenancePanel';
+import { UpdatesCalendarDialog } from './UpdatesCalendar';
 import { FromProfileDialog, ImportDialog, NewPackDialog, NotesDialog, PackInfoDialog } from './PackDialogs';
 import { PackSettingsDialog, StripDialog } from './PackSettingsDialog';
 import { ProfileDetail, ProfilesSidebar, UnlinkedPackDetail } from './Profiles';
@@ -393,6 +395,15 @@ function WorkspaceColumn({ overview }: { overview: StudioOverview }) {
           <Button variant="ghost" icon={BookOpen} onClick={() => showDocs('studio')}>
             Guide
           </Button>
+          {overview.packs.some((p) => p.type === 'modpack') && (
+            <Button
+              icon={CalendarDays}
+              title="Les mises à jour automatiques prévues de tous les modpacks"
+              onClick={() => openDialog({ kind: 'calendar' })}
+            >
+              Calendrier
+            </Button>
+          )}
           <Button icon={FolderPlus} onClick={() => openDialog({ kind: 'new-pack' })}>
             Nouveau modpack
           </Button>
@@ -584,6 +595,8 @@ function Dialogs() {
       );
     case 'updates':
       return <UpdatesDialog key={dialog.folder} folder={dialog.folder} />;
+    case 'calendar':
+      return <UpdatesCalendarDialog folder={dialog.folder} />;
     case 'from-profile':
       return (
         <FromProfileDialog key={dialog.profilePath} profilePath={dialog.profilePath} profileName={dialog.profileName} />

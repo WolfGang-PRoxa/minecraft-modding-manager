@@ -10,8 +10,23 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Pour te
 
 ## [Non publié]
 
+### Ajouts
+
+- Calendrier des mises à jour automatiques de chaque modpack, entièrement réglable dans ses **Réglages** : tous les
+  N jours, toutes les N semaines aux jours choisis ou tous les N mois, à l’heure voulue, sur une période ; un passage
+  se retire d’un jour ou s’ajoute à un jour et une heure précis, directement sur le mois affiché. Un modpack à la
+  demande peut aussi recevoir des passages ajoutés un par un. Les anciens rythmes deviennent des calendriers (chaque
+  lundi, un lundi sur deux, le 1er du mois, à 4 h).
+- **Calendrier** dans **Mes contenus** : tous les passages prévus de tous les modpacks, mois par mois, avec le dernier
+  passage de chacun. Un passage se déplace en le glissant sur un autre jour ; un clic sur un jour permet de déplacer,
+  retirer, rétablir ou ajouter un passage, et chaque calendrier s’y règle aussi. Commande `maintenance calendar`, et
+  `maintenance configure` règle le calendrier.
+
 ### Améliorations
 
+- La tâche planifiée passe aux heures des calendriers des modpacks, qu’elle suit d’elle-même : plus d’heure unique à
+  régler dans **Paramètres → Mises à jour automatiques**. Un modpack dont le tour vient pendant un passage est passé
+  dans la foulée.
 - Supprimer une version (ou un modpack, ou des releases restées sur GitHub) ne bloque plus l’application : une fois
   la suppression confirmée, la fenêtre se ferme et la suppression continue en arrière-plan, suivie dans l’encart en
   bas à droite comme une publication. Son résultat arrive en notification ; un échec reste affiché jusqu’à ce qu’il

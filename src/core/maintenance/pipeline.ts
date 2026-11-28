@@ -9,7 +9,7 @@ import { parseVersionNumber } from '../studio/workspace';
 import { pathExists } from '../fsutil';
 import { describeIssue, newIssues } from '../gameTests/logIssues';
 import { changeLine, versionNotes } from './notes';
-import { dueAt, isDue } from './schedule';
+import { isDue, nextRun } from '../../shared/updateSchedule';
 import { currentRecord, readMaintenanceState, saveRecord } from './state';
 
 export interface MaintenanceOptions {
@@ -261,23 +261,29 @@ async function withRunLock<T>(options: MaintenanceOptions, run: () => Promise<T>
   }
 }
 
-/** Les modpacks demandés, passés l'un après l'autre ; chaque résultat est enregistré dès qu'il est connu. */
+/**
+ * Les modpacks demandés, passés l'un après l'autre ; chaque résultat est enregistré dès qu'il est connu. Avec `due`
+ * (tâche planifiée), la liste est relue après chaque modpack : un passage prévu pendant qu'un autre tournait (la
+ * tâche ne se relance pas tant qu'elle tourne) se fait dans la foulée.
+ */
 export function runMaintenance(request: MaintenanceRequest, options: MaintenanceOptions): Promise<MaintenanceRecord[]> {
   return withRunLock(options, async () => {
-    const overview = await options.service.overview();
-    if (!overview.settings.workspaceDir)
-      throw new StudioError('Aucun dossier des contenus : choisis-le dans l’application.');
-    const state = await readMaintenanceState();
-    const now = new Date();
-    const packs = overview.packs.filter((pack) => {
-      if (pack.type !== 'modpack') return false;
-      if (request.folders) return request.folders.includes(pack.folder);
-      if (request.due) return isDue(pack.updates, state[pack.id]?.checkedAt ?? null, now);
-      return pack.updates.frequency !== 'never';
-    });
     const records: MaintenanceRecord[] = [];
-    for (const pack of packs) {
-      if (options.signal?.aborted) break;
+    const done = new Set<string>();
+    for (;;) {
+      const overview = await options.service.overview();
+      if (!overview.settings.workspaceDir)
+        throw new StudioError('Aucun dossier des contenus : choisis-le dans l’application.');
+      const state = await readMaintenanceState();
+      const now = new Date();
+      const pack = overview.packs.find((pack) => {
+        if (pack.type !== 'modpack' || done.has(pack.id)) return false;
+        if (request.folders) return request.folders.includes(pack.folder);
+        if (request.due) return isDue(pack.updates, state[pack.id]?.checkedAt ?? null, now);
+        return pack.updates.frequency !== 'never';
+      });
+      if (!pack || options.signal?.aborted) break;
+      done.add(pack.id);
       const record = await maintainPack(pack, options);
       await saveRecord(record);
       records.push(record);
@@ -375,7 +381,7 @@ export async function maintenanceStatus(
       .filter((pack) => pack.type === 'modpack')
       .map((pack) => {
         const stored = state[pack.id];
-        const due = dueAt(pack.updates, stored?.checkedAt ?? null);
+        const due = nextRun(pack.updates, stored?.checkedAt ?? null);
         return {
           folder: pack.folder,
           packId: pack.id,

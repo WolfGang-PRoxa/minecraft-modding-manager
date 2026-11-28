@@ -24,7 +24,8 @@ Hangar).
   CurseForge format, moderation tracking).
 - **Mod updates** for a profile, tried on a copy before being kept, and **tests before publishing**: file checks
   (dependencies, versions, incompatibilities), a test server, then a test session with real offline game clients.
-  **Automatic updates** chain all of this at the chosen frequency.
+  **Automatic updates** chain all of this on a fully configurable calendar for each modpack, with an overview
+  calendar of every planned run.
 - **Claude Code** can drive the Studio (MCP server); the same operations are available on the command line (`mpm`).
 - **Application updates** offered at the top of the window, with their release notes, and installed in one click.
 - **Built-in help** (`F1`): the whole documentation and the version history, with search.

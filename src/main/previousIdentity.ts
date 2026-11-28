@@ -90,13 +90,13 @@ async function retargetShortcuts(): Promise<number> {
 
 /**
  * La tâche planifiée de l'ancien nom, qui lançait un ancien exécutable, est remplacée par celle de ce nom, qui lance
- * celui-ci à la même heure.
+ * celui-ci aux mêmes heures.
  */
 async function retargetMaintenanceTask(): Promise<void> {
   const executable = await maintenanceTaskExecutable(PREVIOUS_PRODUCT.maintenanceTask);
   if (!executable || !isPrevious(executable)) return;
   const task = await readMaintenanceTask(null, PREVIOUS_PRODUCT.maintenanceTask);
-  if (task.time) await installMaintenanceTask(maintenanceLauncher(), { time: task.time, wake: task.wake });
+  await installMaintenanceTask(maintenanceLauncher(), { times: task.times, wake: task.wake });
   await removeMaintenanceTask(PREVIOUS_PRODUCT.maintenanceTask);
 }
 

@@ -11,8 +11,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). To 
 
 ## [Unreleased]
 
+### Added
+
+- A fully configurable automatic update calendar for each modpack, in its **Réglages**: every N days, every N weeks on
+  chosen days or every N months, at the chosen time, over a period; a run can be removed from a day or added on a
+  precise day and time, directly on the displayed month. A modpack set to on demand can also get runs added one by
+  one. The previous rhythms become calendars (every Monday, every other Monday, the 1st of the month, at 4 AM).
+- **Calendrier** in **Mes contenus**: every planned run of every modpack, month by month, with the last run of each.
+  A run is moved by dragging it onto another day; clicking a day shows its runs, to move, remove, restore or add one;
+  each calendar can be set there too. New `maintenance calendar` command, and `maintenance configure` sets the calendar.
+
 ### Changed
 
+- The scheduled task runs at the times of the modpack calendars and follows them by itself: no single time to set in
+  **Paramètres → Mises à jour automatiques** any more. A modpack whose turn comes during a run is handled right after.
 - Deleting a version (or a modpack, or releases left on GitHub) no longer blocks the application: once confirmed, the
   window closes and the deletion continues in the background, followed in the box at the bottom right like a
   publication. Its result arrives as a notification; a failure stays displayed until it is closed.

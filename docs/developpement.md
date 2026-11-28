@@ -304,7 +304,10 @@ fenêtre ni de processus. Interface et messages en français.
     `runScheduledMaintenance` (publieur seulement ; passages `due` ; Claude pour les échecs si `maintenanceClaude` ;
     notification, un clic lance l'app avec `--studio`) puis quitte. Canaux `maintenance:*` de la vue Studio ;
     `maintenanceTask` fait attendre la mise à jour de l'app. Interface : `studio/MaintenancePanel.tsx` (`UpdatesLine`
-    sur la carte, essai à valider, `UpdatesDialog`), `studio/maintenanceStore.ts`, `MaintenanceSetting` (Paramètres).
+    sur la carte, essai à valider, `UpdatesDialog`), `studio/UpdatesCalendar.tsx` (`PackScheduleEditor` : calendrier
+    d'un modpack ; `UpdatesCalendarDialog`, dialogue `calendar` : tous les modpacks, glisser-déposer `moveRun`, panneau
+    du jour, enregistrement immédiat par `configureUpdates` de `maintenanceStore.ts`), `MaintenanceSetting`
+    (Paramètres : réveil seulement, les heures viennent des calendriers).
   - `claudeCode.ts` : connexion à Claude Code (canaux `claude:*`, Paramètres → Claude Code et terminal) :
     `claude mcp add --scope user modding-manager --env ELECTRON_RUN_AS_NODE=1 -- <exécutable> <app.asar>/out/main/cli.js mcp`
     (`claude.exe` natif de `~/.local/bin`, sinon `where claude`, `.cmd` par cmd.exe). « Connecté » = `claude mcp get`
@@ -527,13 +530,23 @@ fenêtre ni de processus. Interface et messages en français.
   `finishPending` / `discardPending` (essai en attente), `maintenanceStatus`, `summarize`. Un passage tient
   `maintenance.lock` (`maintenanceLock`, distinct d'`operation.lock` que prend chaque étape). `state.ts` :
   `maintenance.json` à côté des réglages (`checkedAt` et dernier passage par id de modpack ; un `skipped` ne remplace
-  pas un essai `ready` / `failed` en attente). `schedule.ts` : `dueAt` / `isDue` (marge de 6 h). `scheduledTask.ts` :
-  tâche Windows `Modding Manager - mises a jour des modpacks` (racine, compte de l'utilisateur, `Interactive`,
-  `Limited`, quotidienne, `WakeToRun`, `StartWhenAvailable` ; PowerShell par stdin en UTF-8, sans droits
-  d'administrateur : vérifié le 2026-10-11) ; `foreign` si elle lance une autre installation. `claude.ts` : demande
+  pas un essai `ready` / `failed` en attente). Calendrier dans `shared/updateSchedule.ts` (partagé avec la fenêtre) :
+  `plannedRuns` (règle `repeat` / `every` / `weekdays` / `monthDay` / `time` / `start` / `end` moins `skipped`, plus
+  `added` ; heure locale ; « tous les N » comptés depuis `start`, sinon depuis le lundi 2024-01-01), `pendingRun` /
+  `isDue` (dernier passage prévu entre `checkedAt` et maintenant + 5 min ; jamais passé : le dernier jour seulement ;
+  au plus 400 jours), `nextRun`, `taskTimes`, `describeUpdates`, `normalizeSchedule`, `legacySchedule` (`weekly`,
+  `biweekly`, `monthly` d'avant la 2.7 : lundi, un lundi sur deux, le 1er, à 04:00). `runMaintenance` `due` relit la
+  liste après chaque modpack (passage prévu pendant le passage : la tâche, `IgnoreNew`, ne se relance pas).
+  `scheduledTask.ts` : tâche Windows `Modding Manager - mises a jour des modpacks` (racine, compte de l'utilisateur,
+  `Interactive`, `Limited`, un déclencheur quotidien par heure de `taskTimes` (48 au plus, aucun possible),
+  `WakeToRun`, `StartWhenAvailable` ; PowerShell par stdin en UTF-8, sans droits d'administrateur : vérifié le
+  2026-10-11) ; `foreign` si elle lance une autre installation. `syncMaintenanceTask` la réenregistre si ses heures
+  diffèrent des calendriers : à chaque `maintenance:status`, après `maintenance:configure` et `maintenance configure`,
+  et à la fin d'un passage planifié. `claude.ts` : demande
   à Claude pour un échec et outils MCP en lecture permis (`ANALYSIS_TOOLS`). `pack.json` `updates` (`PackUpdates` :
-  `frequency`, `channel`, `pinned`, `autoPublish`), écrit seulement s'il diffère de `DEFAULT_PACK_UPDATES`
-  (`manual`). Commandes `maintenance *` (`commands/maintenance.ts`), contexte `maintenanceLock` et `launcher`
+  `frequency` (`scheduled`, `manual` : passages `added` seulement, `never`), `schedule`, `channel`, `pinned`,
+  `autoPublish`), écrit seulement s'il diffère de `DEFAULT_PACK_UPDATES` (`manual`) ; `updatePackUpdates` retire les
+  exceptions passées depuis plus de 90 jours (`pruneSchedule`). Commandes `maintenance *` (`commands/maintenance.ts`), contexte `maintenanceLock` et `launcher`
   (mpm de l'app installée : `<exe> --maintenance`).
 - `src/core/commands/` — registre des commandes (`registry.ts` :
   `command({ name, summary, description, params: zod, kind: read | write | destructive, run, print })`,

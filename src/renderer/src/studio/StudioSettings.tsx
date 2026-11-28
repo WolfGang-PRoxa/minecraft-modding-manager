@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import type { MaintenanceTask } from '../../../shared/studio';
+import { needsTask, timeFr } from '../../../shared/updateSchedule';
 import type {
   ClaudeCodeStatus,
   CurseForgeAuthStatus,
@@ -443,7 +444,6 @@ export function MaintenanceSetting() {
   const pushToast = useStore((s) => s.pushToast);
   const status = useMaintenance((s) => s.status);
   const refresh = useMaintenance((s) => s.refresh);
-  const [time, setTime] = useState<string | null>(null);
   const [wake, setWake] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -452,20 +452,16 @@ export function MaintenanceSetting() {
   }, [refresh]);
 
   const task: MaintenanceTask | null = status?.task ?? null;
-  const shownTime = time ?? task?.time ?? '04:00';
   const shownWake = wake ?? (task?.installed ? task.wake : true);
-  const scheduled = (status?.packs ?? []).filter((p) =>
-    ['weekly', 'biweekly', 'monthly'].includes(p.updates.frequency),
-  ).length;
+  const scheduled = (status?.packs ?? []).filter((p) => needsTask(p.updates)).length;
+  const times = task?.times.map(timeFr).join(', ') ?? '';
 
-  async function schedule(next: { time: string; wake: boolean } | null) {
+  async function schedule(next: { wake: boolean } | null) {
     setBusy(true);
     try {
       const result = await window.studio.scheduleMaintenance(next);
       if (!result.ok) pushToast({ kind: 'error', title: 'Tâche planifiée impossible', message: result.error });
-      else
-        pushToast({ kind: 'success', title: next ? `Passage chaque jour à ${next.time}` : 'Tâche planifiée retirée' });
-      setTime(null);
+      else pushToast({ kind: 'success', title: next ? 'Tâche planifiée enregistrée' : 'Tâche planifiée retirée' });
       setWake(null);
       await refresh();
     } finally {
@@ -482,15 +478,17 @@ export function MaintenanceSetting() {
             {!status
               ? 'Lecture de la tâche planifiée…'
               : task?.installed
-                ? `Chaque jour à ${task.time ?? '?'}${task.wake ? ', en réveillant le PC' : ''}, les modpacks dont le tour est venu sont mis à jour et testés.`
+                ? task.times.length
+                  ? `Chaque jour à ${times}${task.wake ? ', en réveillant le PC' : ''}, les modpacks dont le tour est venu selon leur calendrier sont mis à jour et testés.`
+                  : 'La tâche planifiée est prête, mais aucun modpack n’a de calendrier : elle ne se lance pas.'
                 : 'Pas de tâche planifiée : les mises à jour ne se font qu’à la demande.'}
           </p>
           <p className="mt-0.5 text-xs text-ink-400">
             {task?.installed && task.nextRunAt ? `Prochain passage : ${formatTime(task.nextRunAt)}. ` : ''}
             {task?.lastRunAt ? `Dernier : ${formatTime(task.lastRunAt)}. ` : ''}
             {scheduled
-              ? `${scheduled} modpack${scheduled > 1 ? 's ont' : ' a'} une fréquence.`
-              : 'Règle la fréquence de chaque modpack sur sa carte.'}
+              ? `${scheduled} modpack${scheduled > 1 ? 's ont' : ' a'} un calendrier ; la tâche suit d’elle-même leurs heures.`
+              : 'Règle le calendrier de chaque modpack sur sa carte, ou dans le calendrier du Studio.'}
           </p>
           {task?.foreign && (
             <p className="mt-1 text-xs text-amber-glow">
@@ -501,15 +499,6 @@ export function MaintenanceSetting() {
       </div>
       <div className="mt-4 flex flex-wrap items-center gap-4">
         <label className="flex items-center gap-2 text-sm text-ink-200">
-          Heure
-          <input
-            type="time"
-            value={shownTime}
-            onChange={(e) => setTime(e.target.value)}
-            className="rounded-lg bg-ink-950/60 px-2.5 py-1.5 text-sm text-ink-100 ring-1 ring-tint/10 ring-inset focus:ring-grass-400/60 focus:outline-none"
-          />
-        </label>
-        <label className="flex items-center gap-2 text-sm text-ink-200">
           <Toggle size="sm" label="Réveiller le PC" checked={shownWake} onChange={setWake} />
           Réveiller le PC en veille
         </label>
@@ -519,7 +508,7 @@ export function MaintenanceSetting() {
           size="sm"
           icon={AlarmClock}
           disabled={busy || !status}
-          onClick={() => void schedule({ time: shownTime, wake: shownWake })}
+          onClick={() => void schedule({ wake: shownWake })}
         >
           {task?.installed ? 'Enregistrer' : 'Activer'}
         </Button>

@@ -1,7 +1,9 @@
-// La tâche planifiée de Windows qui lance chaque jour les passages dont le tour est venu. Elle tourne sous le compte
-// de l'utilisateur, seulement quand sa session est ouverte (verrouillée ou non) : il faut sa session pour lire ses
-// jetons (DPAPI) et pour fermer et rouvrir CurseForge. Elle peut réveiller le PC en veille.
-import type { MaintenanceTask } from '../../shared/studio';
+// La tâche planifiée de Windows qui lance les passages dont le tour est venu, chaque jour aux heures des calendriers
+// des modpacks (un déclencheur quotidien par heure). Elle tourne sous le compte de l'utilisateur, seulement quand sa
+// session est ouverte (verrouillée ou non) : il faut sa session pour lire ses jetons (DPAPI) et pour fermer et
+// rouvrir CurseForge. Elle peut réveiller le PC en veille.
+import type { MaintenanceTask, PackUpdates } from '../../shared/studio';
+import { isTimeKey, taskTimes } from '../../shared/updateSchedule';
 import { powershell } from '../powershell';
 
 export const MAINTENANCE_TASK_NAME = 'Modding Manager - mises a jour des modpacks';
@@ -21,19 +23,21 @@ $t=Get-ScheduledTask -TaskPath '\\' -TaskName $n -ErrorAction SilentlyContinue
 if (-not $t) { 'null'; exit }
 $i=Get-ScheduledTaskInfo -InputObject $t
 $a=$t.Actions | Select-Object -First 1
-$g=$t.Triggers | Select-Object -First 1
+$g=@($t.Triggers | ForEach-Object { [string]$_.StartBoundary })
 function d($x) { if ($x -and $x.Year -gt 2000) { $x.ToString('o') } else { $null } }
-[pscustomobject]@{ execute=$a.Execute; arguments=$a.Arguments; start=$g.StartBoundary; wake=[bool]$t.Settings.WakeToRun;
+[pscustomobject]@{ execute=$a.Execute; arguments=$a.Arguments; starts=$g; wake=[bool]$t.Settings.WakeToRun;
   lastRun=(d $i.LastRunTime); nextRun=(d $i.NextRunTime) } | ConvertTo-Json -Compress`;
 
 const REGISTER = `${UTF8}
 $d=[Console]::In.ReadToEnd() | ConvertFrom-Json
 $a=New-ScheduledTaskAction -Execute $d.execute -Argument $d.arguments
-$g=New-ScheduledTaskTrigger -Daily -At ([datetime]::ParseExact($d.time,'HH:mm',$null))
+$g=@($d.times | ForEach-Object { New-ScheduledTaskTrigger -Daily -At ([datetime]::ParseExact($_,'HH:mm',$null)) })
 $s=New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Hours 8) -MultipleInstances IgnoreNew
 $s.WakeToRun=[bool]$d.wake
 $p=New-ScheduledTaskPrincipal -UserId ([Security.Principal.WindowsIdentity]::GetCurrent().Name) -LogonType Interactive -RunLevel Limited
-Register-ScheduledTask -TaskPath '\\' -TaskName $d.name -Description $d.description -Action $a -Trigger $g -Settings $s -Principal $p -Force | Out-Null`;
+$r=@{ TaskPath='\\'; TaskName=$d.name; Description=$d.description; Action=$a; Settings=$s; Principal=$p }
+if ($g.Count) { $r.Trigger=$g }
+Register-ScheduledTask @r -Force | Out-Null`;
 
 const UNREGISTER = `${UTF8}
 $n=[Console]::In.ReadToEnd().Trim()
@@ -50,15 +54,16 @@ export async function readMaintenanceTask(
   const raw = JSON.parse((await powershell(READ, name)) || 'null') as {
     execute?: string;
     arguments?: string;
-    start?: string;
+    starts?: string[] | string | null;
     wake?: boolean;
     lastRun?: string | null;
     nextRun?: string | null;
   } | null;
-  if (!raw) return { installed: false, time: null, wake: false, lastRunAt: null, nextRunAt: null, foreign: false };
+  if (!raw) return { installed: false, times: [], wake: false, lastRunAt: null, nextRunAt: null, foreign: false };
+  const starts = Array.isArray(raw.starts) ? raw.starts : raw.starts ? [raw.starts] : [];
   return {
     installed: true,
-    time: /T(\d\d:\d\d)/.exec(raw.start ?? '')?.[1] ?? null,
+    times: [...new Set(starts.map((s) => /T(\d\d:\d\d)/.exec(s ?? '')?.[1]).filter((t) => t !== undefined))].sort(),
     wake: raw.wake === true,
     lastRunAt: raw.lastRun ?? null,
     nextRunAt: raw.nextRun ?? null,
@@ -72,25 +77,44 @@ export async function maintenanceTaskExecutable(name = MAINTENANCE_TASK_NAME): P
   return raw?.execute ?? null;
 }
 
-/** Crée (ou remplace) la tâche : un passage par jour à `time` (« HH:MM »). */
+/** Crée (ou remplace) la tâche : un passage par jour à chacune des heures `times` (« HH:MM »), aucune possible. */
 export async function installMaintenanceTask(
   launcher: MaintenanceLauncher,
-  options: { time: string; wake: boolean },
+  options: { times: string[]; wake: boolean },
   name = MAINTENANCE_TASK_NAME,
 ): Promise<void> {
-  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(options.time))
-    throw new Error(`Heure invalide : « ${options.time} » (attendu : HH:MM).`);
+  const invalid = options.times.find((t) => !isTimeKey(t));
+  if (invalid !== undefined) throw new Error(`Heure invalide : « ${invalid} » (attendu : HH:MM).`);
   await powershell(
     REGISTER,
     JSON.stringify({
       name,
-      description: 'Mises a jour automatiques des modpacks de Modding Manager (modpacks dont le tour est venu).',
+      description:
+        'Mises a jour automatiques des modpacks de Modding Manager, aux heures de leurs calendriers (modpacks dont le tour est venu).',
       execute: launcher.execute,
       arguments: launcher.arguments,
-      time: options.time,
+      times: [...new Set(options.times)].sort().slice(0, 48),
       wake: options.wake,
     }),
   );
+}
+
+/**
+ * Remet les heures de la tâche d'accord avec les calendriers des modpacks, si elle existe et lance cette installation.
+ * Ne touche à rien si elles le sont déjà. Renvoie la tâche telle qu'elle est ensuite.
+ */
+export async function syncMaintenanceTask(
+  launcher: MaintenanceLauncher,
+  packs: Array<Pick<PackUpdates, 'frequency' | 'schedule'>>,
+  current?: MaintenanceTask,
+  now = new Date(),
+): Promise<MaintenanceTask> {
+  const task = current ?? (await readMaintenanceTask(launcher));
+  if (!task.installed || task.foreign) return task;
+  const times = taskTimes(packs, now);
+  if (times.join(',') === task.times.join(',')) return task;
+  await installMaintenanceTask(launcher, { times, wake: task.wake });
+  return readMaintenanceTask(launcher);
 }
 
 export async function removeMaintenanceTask(name = MAINTENANCE_TASK_NAME): Promise<void> {

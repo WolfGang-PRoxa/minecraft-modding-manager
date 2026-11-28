@@ -1,31 +1,38 @@
 // Mises à jour automatiques d'un modpack, sur sa carte : rythme et dernier passage, passage immédiat, essai prêt à
-// valider (ou qui a échoué), et la fenêtre de réglages (fréquence, bêtas, publication automatique, mods figés).
+// valider (ou qui a échoué), et la fenêtre de réglages (calendrier, bêtas, publication automatique, mods figés).
 import { useEffect, useMemo, useState } from 'react';
-import { Bot, Check, FolderOpen, Pin, Search, Square, Trash2, Upload, X } from 'lucide-react';
-import type {
-  MaintenanceRecord,
-  PackMaintenance,
-  PackUpdates,
-  PackView,
-  UpdateFrequency,
-  ZipMod,
+import { Bot, CalendarDays, Check, FolderOpen, Pin, Search, Square, Trash2, Upload, X } from 'lucide-react';
+import {
+  DEFAULT_PACK_UPDATES,
+  type MaintenanceRecord,
+  type PackMaintenance,
+  type PackUpdates,
+  type PackView,
+  type ZipMod,
 } from '../../../shared/studio';
+import { describeUpdates } from '../../../shared/updateSchedule';
 import { Button } from '../components/Button';
 import { Toggle } from '../components/Toggle';
 import { formatDate } from '../lib/format';
-import { openMaintenanceSettings, useMaintenance, useTaskMissing } from './maintenanceStore';
+import { configureUpdates, openMaintenanceSettings, useMaintenance, useTaskMissing } from './maintenanceStore';
 import { Field, Modal, Spinner, TextInput } from './Modal';
 import { openPath, useStudio } from './store';
+import { PackScheduleEditor } from './UpdatesCalendar';
 
-export const FREQUENCIES: Array<{ value: UpdateFrequency; label: string; hint: string }> = [
-  { value: 'weekly', label: 'Chaque semaine', hint: '' },
-  { value: 'biweekly', label: 'Toutes les deux semaines', hint: '' },
-  { value: 'monthly', label: 'Chaque mois', hint: '' },
-  { value: 'manual', label: 'À la demande', hint: 'Seulement quand tu le lances (ici, ou en demandant à Claude).' },
-  { value: 'never', label: 'Jamais', hint: 'Pas même quand tous les modpacks sont mis à jour d’un coup.' },
-];
+const DUE_FORMAT = new Intl.DateTimeFormat('fr-FR', {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+  hour: 'numeric',
+  minute: '2-digit',
+});
 
-const frequencyLabel = (f: UpdateFrequency) => FREQUENCIES.find((x) => x.value === f)!.label.toLowerCase();
+/** « lundi 30 novembre à 04:00 », ou « en attente depuis … » pour un passage manqué que la tâche fera. */
+function dueLabel(iso: string): string {
+  const due = new Date(iso);
+  const text = DUE_FORMAT.format(due);
+  return due.getTime() < Date.now() - 5 * 60_000 ? `en attente depuis ${text}` : `prochaine le ${text}`;
+}
 
 function usePackMaintenance(folder: string): PackMaintenance | null {
   return useMaintenance((s) => s.status?.packs.find((p) => p.folder === folder) ?? null);
@@ -156,23 +163,21 @@ export function UpdatesLine({ pack }: { pack: PackView }) {
   const pending = last && (last.outcome === 'ready' || last.outcome === 'failed') && last.trialPath ? last : null;
   const mine = running === pack.folder;
   // Sans tâche planifiée, aucun passage ne se lancera seul : pas de date de prochain passage, mais un avertissement.
-  const taskMissing = useTaskMissing(updates.frequency);
+  const taskMissing = useTaskMissing(updates);
 
   return (
     <div className="mt-1.5 text-sm text-ink-300">
       <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <span className={`size-1.5 shrink-0 rounded-full ${taskMissing ? 'bg-amber-glow' : 'bg-sky-400'}`} />
         <span>
-          Mises à jour {frequencyLabel(updates.frequency)}
-          {!taskMissing && info?.dueAt && updates.frequency !== 'manual' && updates.frequency !== 'never'
-            ? ` · prochaine le ${formatDate(info.dueAt)}`
-            : ''}
+          Mises à jour {describeUpdates(updates)}
+          {!taskMissing && info?.dueAt ? ` · ${dueLabel(info.dueAt)}` : ''}
           {updates.autoPublish ? ' · publiées seules' : ''}
         </span>
         {taskMissing && (
           <span
             className="text-xs text-amber-glow"
-            title="La fréquence dit quand le modpack doit passer ; c’est la tâche planifiée de Windows qui lance les passages."
+            title="Le calendrier dit quand le modpack doit passer ; c’est la tâche planifiée de Windows qui lance les passages."
           >
             Pas de tâche planifiée : rien ne se lancera seul.
           </span>
@@ -192,6 +197,13 @@ export function UpdatesLine({ pack }: { pack: PackView }) {
           onClick={() => openDialog({ kind: 'updates', folder: pack.folder })}
         >
           Réglages
+        </button>
+        <button
+          type="button"
+          className="text-xs font-semibold text-grass-300 hover:text-grass-400"
+          onClick={() => openDialog({ kind: 'calendar', folder: pack.folder })}
+        >
+          Calendrier
         </button>
         {!mine && !pending && (
           <button
@@ -244,12 +256,12 @@ function useLatestMods(pack: PackView | null): ZipMod[] | null {
 export function UpdatesDialog({ folder }: { folder: string }) {
   const pack = useStudio((s) => s.overview?.packs.find((p) => p.folder === folder) ?? null);
   const close = useStudio((s) => s.closeDialog);
-  const run = useStudio((s) => s.run);
+  const openDialog = useStudio((s) => s.openDialog);
   const [updates, setUpdates] = useState<PackUpdates | null>(pack?.updates ?? null);
   const [query, setQuery] = useState('');
   const [busy, setBusy] = useState(false);
   const mods = useLatestMods(pack);
-  const taskMissing = useTaskMissing(updates?.frequency ?? 'manual');
+  const taskMissing = useTaskMissing(updates ?? DEFAULT_PACK_UPDATES);
   const pinnedIds = useMemo(() => new Set(updates?.pinned.map((p) => p.projectId)), [updates]);
   if (!pack || !updates) return null;
 
@@ -261,10 +273,7 @@ export function UpdatesDialog({ folder }: { folder: string }) {
 
   async function save() {
     setBusy(true);
-    const ok = await run(
-      window.studio.configureUpdates(folder, updates!).then((r) => (r.ok ? { ok: true as const } : r)),
-      'Mises à jour automatiques enregistrées',
-    );
+    const ok = await configureUpdates(folder, updates!, 'Mises à jour automatiques enregistrées');
     setBusy(false);
     if (ok) close();
   }
@@ -289,31 +298,25 @@ export function UpdatesDialog({ folder }: { folder: string }) {
     >
       <div className="space-y-6">
         <div>
-          <p className="mb-2 text-xs font-semibold tracking-widest text-ink-400 uppercase">Fréquence</p>
-          <div className="grid gap-1.5 sm:grid-cols-2">
-            {FREQUENCIES.map((f) => (
-              <label
-                key={f.value}
-                className={`flex cursor-pointer items-start gap-2.5 rounded-xl px-3 py-2.5 ring-1 ring-inset ${updates.frequency === f.value ? 'bg-grass-400/10 ring-grass-400/40' : 'ring-tint/[0.06] hover:bg-tint/[0.04]'}`}
-              >
-                <input
-                  type="radio"
-                  name="frequency"
-                  className="mt-1 accent-grass-400"
-                  checked={updates.frequency === f.value}
-                  onChange={() => set({ frequency: f.value })}
-                />
-                <span>
-                  <span className="block text-sm text-ink-100">{f.label}</span>
-                  {f.hint && <span className="block text-xs text-ink-400">{f.hint}</span>}
-                </span>
-              </label>
-            ))}
+          <div className="mb-2 flex items-center justify-between gap-3">
+            <p className="text-xs font-semibold tracking-widest text-ink-400 uppercase">Calendrier</p>
+            <button
+              type="button"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-grass-300 hover:text-grass-400"
+              onClick={() => openDialog({ kind: 'calendar', folder })}
+              title="Les modifications non enregistrées ici sont perdues"
+            >
+              <CalendarDays size={13} /> Calendrier de tous les modpacks
+            </button>
           </div>
-          <p className={`mt-2 text-xs ${taskMissing ? 'text-amber-glow' : 'text-ink-400'}`}>
+          <PackScheduleEditor
+            value={{ frequency: updates.frequency, schedule: updates.schedule }}
+            onChange={(value) => set(value)}
+          />
+          <p className={`mt-3 text-xs ${taskMissing ? 'text-amber-glow' : 'text-ink-400'}`}>
             {taskMissing
-              ? 'Aucune tâche planifiée pour l’instant : ce rythme ne lancera rien tant qu’elle n’est pas activée dans Paramètres → Mises à jour automatiques.'
-              : 'Les passages automatiques demandent la tâche planifiée : Paramètres → Mises à jour automatiques.'}
+              ? 'Aucune tâche planifiée pour l’instant : ce calendrier ne lancera rien tant qu’elle n’est pas activée dans Paramètres → Mises à jour automatiques.'
+              : 'Les passages automatiques demandent la tâche planifiée (Paramètres → Mises à jour automatiques) : elle suit d’elle-même les heures des calendriers.'}
           </p>
         </div>
 

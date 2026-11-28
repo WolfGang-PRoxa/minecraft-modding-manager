@@ -131,7 +131,7 @@ describe('dossier d’un autre type que le modpack', () => {
       () => service.updatePackSettings('Mon_Mod', { exclude: [], disabledMods: [], keepPlayerConfigs: true }),
       /contient des mods, pas un modpack/,
     );
-    await assert.rejects(() => service.updatePackUpdates('Mon_Mod', { frequency: 'weekly' }), /pas un modpack/);
+    await assert.rejects(() => service.updatePackUpdates('Mon_Mod', { frequency: 'scheduled' }), /pas un modpack/);
   });
 
   it('garde le type dans pack.json quand la fiche change', async () => {

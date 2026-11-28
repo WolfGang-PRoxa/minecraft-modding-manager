@@ -13,6 +13,7 @@ import type { ModrinthClient } from '../modrinth';
 import type { HangarClient } from '../hangar';
 import { compareVersions, modpackTag, releaseVersion } from '../../shared/releases';
 import { repoSlug, repoUrl, sameRepo } from '../../shared/repo';
+import { pruneSchedule } from '../../shared/updateSchedule';
 import {
   DEFAULT_PACK_UPDATES,
   type ExcludedInZip,
@@ -1749,6 +1750,7 @@ export class StudioService {
       const { dir, meta } = await loadPackMeta(this.requireWorkspace(), folder);
       requireModpack(meta, folder);
       next = normalizePackUpdates({ ...meta.updates, ...updates });
+      next = { ...next, schedule: pruneSchedule(next.schedule) };
       if (next.autoPublish && !meta.github && !meta.curseforge)
         throw new StudioError('Ce modpack n’est publié nulle part.');
       await writePackFile(dir, { ...meta, updates: next });

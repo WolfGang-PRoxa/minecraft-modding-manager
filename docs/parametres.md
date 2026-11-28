@@ -171,9 +171,10 @@ compte), **Retirer** la supprime, et elle est chiffrée par Windows sans jamais 
 
 ## Mises à jour automatiques
 
-Réservé aux publieurs. **Activer** crée la tâche planifiée de Windows qui fait chaque jour, à l’**heure** choisie, les
-passages des modpacks dont le tour est venu ; **Réveiller le PC en veille** le sort de veille pour cela.
-**Enregistrer** change l’heure ou le réveil, **Retirer la tâche** la supprime. **Confier les échecs à Claude Code**
+Réservé aux publieurs. **Activer** crée la tâche planifiée de Windows qui fait, aux heures des calendriers des
+modpacks, les passages dont le tour est venu ; la section dit à quelles heures elle passe. Les heures se règlent dans
+le calendrier de chaque modpack, et la tâche les suit d’elle-même. **Réveiller le PC en veille** le sort de veille
+pour cela. **Enregistrer** change le réveil, **Retirer la tâche** la supprime. **Confier les échecs à Claude Code**
 fait analyser par Claude Code une mise à jour qui échoue aux tests. Voir [Mises à jour automatiques](automatique.md).
 
 ## Claude Code et terminal

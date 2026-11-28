@@ -7,6 +7,7 @@ import {
 } from './curseforge';
 import { curseforgeStatus, journal, status } from './general';
 import {
+  maintenanceCalendar,
   maintenanceConfigure,
   maintenanceDiscard,
   maintenanceRun,
@@ -84,6 +85,7 @@ export const COMMANDS = [
   testsAll,
   maintenanceStatusCommand,
   maintenanceConfigure,
+  maintenanceCalendar,
   maintenanceRun,
   maintenanceValidate,
   maintenanceDiscard,

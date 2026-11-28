@@ -3,7 +3,7 @@
 // src/core/maintenance/.
 import { app, ipcMain, Notification, type BrowserWindow } from 'electron';
 import { spawn } from 'node:child_process';
-import type { MaintenanceRecord, PackUpdates } from '../shared/studio';
+import type { MaintenanceRecord, MaintenanceTask, PackUpdates } from '../shared/studio';
 import { createCommandRuntime } from '../core/commands/context';
 import { ANALYSIS_TOOLS, failurePrompt } from '../core/maintenance/claude';
 import {
@@ -18,8 +18,10 @@ import {
   installMaintenanceTask,
   readMaintenanceTask,
   removeMaintenanceTask,
+  syncMaintenanceTask,
   type MaintenanceLauncher,
 } from '../core/maintenance/scheduledTask';
+import { taskTimes } from '../shared/updateSchedule';
 import { saveRecord } from '../core/maintenance/state';
 import { maintenanceLock, operationTools } from '../core/operations';
 import { getSettings, updateSettings } from '../core/settings';
@@ -91,6 +93,27 @@ function notify(body: string): Promise<void> {
   });
 }
 
+/** Calendriers de tous les modpacks : ce que la tâche planifiée doit suivre. */
+async function packSchedules(service: StudioService) {
+  return (await service.overview()).packs.filter((p) => p.type === 'modpack').map((p) => p.updates);
+}
+
+/**
+ * Remet les heures de la tâche planifiée d'accord avec les calendriers (Windows seulement, cette installation
+ * seulement). Ne lève jamais : la tâche se relit ensuite telle qu'elle est.
+ */
+export async function syncTask(
+  service: StudioService,
+  current?: MaintenanceTask | null,
+): Promise<MaintenanceTask | null> {
+  if (process.platform !== 'win32') return current ?? null;
+  try {
+    return await syncMaintenanceTask(maintenanceLauncher(), await packSchedules(service), current ?? undefined);
+  } catch {
+    return current ?? null;
+  }
+}
+
 /** Passage de la tâche planifiée : les modpacks dont le tour est venu, puis une notification s'il y a du nouveau. */
 export async function runScheduledMaintenance(): Promise<void> {
   try {
@@ -103,6 +126,8 @@ export async function runScheduledMaintenance(): Promise<void> {
       siteDownload: downloadFromCurseForgeSite,
     });
     const records = await runMaintenance({ due: true }, { service, lock: maintenanceLock(holder) });
+    // Les heures des passages ajoutés un par un, maintenant passés, ne servent plus.
+    await syncTask(service);
     if (settings.maintenanceClaude) await analyzeFailures(records, holder);
     const summary = summarize(records);
     if (summary) await notify(summary);
@@ -150,12 +175,18 @@ export function registerMaintenanceIpc(service: () => StudioService, window: () 
   const task = () =>
     process.platform === 'win32' ? readMaintenanceTask(maintenanceLauncher()).catch(() => null) : Promise.resolve(null);
 
+  // La tâche se remet d'accord avec les calendriers à chaque lecture : un calendrier changé ailleurs (commande, Claude,
+  // pack.json d'une version précédente) n'attend pas qu'on le réenregistre ici.
   ipcMain.handle('maintenance:status', async () => ({
-    ...(await maintenanceStatus(service(), lock, await task())),
+    ...(await maintenanceStatus(service(), lock, await syncTask(service(), await task()))),
     claude: (await getSettings()).maintenanceClaude,
   }));
   ipcMain.handle('maintenance:configure', (_e, folder: string, changes: Partial<PackUpdates>) =>
-    outcome(async () => ({ updates: await service().updatePackUpdates(folder, changes ?? {}) })),
+    outcome(async () => {
+      const updates = await service().updatePackUpdates(folder, changes ?? {});
+      await syncTask(service());
+      return { updates };
+    }),
   );
   ipcMain.handle('maintenance:run', (_e, folders: string[]) =>
     outcome(async () => {
@@ -176,11 +207,11 @@ export function registerMaintenanceIpc(service: () => StudioService, window: () 
   ipcMain.handle('maintenance:discard', (_e, folder: string) =>
     outcome(async () => ({ record: await discardPending(await packView(folder), options()) })),
   );
-  ipcMain.handle('maintenance:schedule', (_e, schedule: { time: string; wake: boolean } | null) =>
+  ipcMain.handle('maintenance:schedule', (_e, schedule: { wake: boolean } | null) =>
     outcome(async () => {
       if (schedule)
         await installMaintenanceTask(maintenanceLauncher(), {
-          time: String(schedule.time),
+          times: taskTimes(await packSchedules(service())),
           wake: schedule.wake === true,
         });
       else await removeMaintenanceTask();

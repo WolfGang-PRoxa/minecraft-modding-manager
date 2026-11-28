@@ -41,6 +41,8 @@ export type Dialog =
   | { kind: 'curseforge-publish'; folder: string; version: number }
   /** Réglages des mises à jour automatiques d'un modpack. */
   | { kind: 'updates'; folder: string }
+  /** Calendrier de tous les modpacks ; `folder` : modpack dont le calendrier s'ouvre à côté. */
+  | { kind: 'calendar'; folder?: string }
   /** Créer un modpack (et sa v1) depuis un profil CurseForge. */
   | { kind: 'from-profile'; profilePath: string; profileName: string }
   | { kind: 'ranger' }
