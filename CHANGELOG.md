@@ -16,6 +16,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). To 
 - Deleting a version (or a modpack, or releases left on GitHub) no longer blocks the application: once confirmed, the
   window closes and the deletion continues in the background, followed in the box at the bottom right like a
   publication. Its result arrives as a notification; a failure stays displayed until it is closed.
+- Automatic updates: a modpack left aside because a trial is waiting for a decision is now mentioned in the run’s
+  notification, instead of being skipped silently.
+
+### Fixed
+
+- Player test: a mod tagged “Client” on CurseForge although the server needs it (The Man From The Fog, for example)
+  made the server refuse the players. The test is run again once with that mod on the server.
+- Player test: a player whose connection fails while the server is welcoming the other one no longer stays 10 minutes
+  on the disconnection screen before failing: their game is restarted once.
 
 ## [2.6.0] - 2026-11-21
 

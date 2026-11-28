@@ -16,6 +16,15 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Pour te
   la suppression confirmée, la fenêtre se ferme et la suppression continue en arrière-plan, suivie dans l’encart en
   bas à droite comme une publication. Son résultat arrive en notification ; un échec reste affiché jusqu’à ce qu’il
   soit fermé.
+- Mises à jour automatiques : un modpack laissé de côté parce qu’un essai attend ta décision est rappelé dans la
+  notification du passage, au lieu d’être sauté sans prévenir.
+
+### Corrections
+
+- Test avec des joueurs : un mod marqué « Client » sur CurseForge alors que le serveur en a besoin (The Man From The
+  Fog, par exemple) faisait refuser les joueurs. Le test est refait une fois avec ce mod sur le serveur.
+- Test avec des joueurs : un joueur dont la connexion échoue pendant que le serveur accueille l’autre ne reste plus
+  10 minutes sur l’écran de déconnexion avant d’échouer : son jeu est relancé une fois.
 
 ## [2.6.0] - 2026-11-21
 

@@ -99,6 +99,20 @@ async function prepareGameDir(profilePath: string, dir: string, jars: string[]) 
 const LOADING_FAILED =
   /Mod loading has failed|Error loading mods|Incompatible mods? found|FormattedException|LoadingFailedException|---- Minecraft Crash Report ----/;
 
+/**
+ * Le serveur a refusé le client parce que leurs mods diffèrent (Forge : « Channels [man:man] rejected their server
+ * side version number », puis « mismatched mod list »). Les canaux cités disent quels mods manquent d'un côté.
+ */
+const REJECTED_CHANNELS = /Channels \[([^\]]+)\] rejected their (?:server|client) side version/;
+const MISMATCHED_MODS = /mismatched mod list/i;
+
+/**
+ * La connexion au serveur n'a pas abouti : le jeu reste sur l'écran de déconnexion au lieu de réessayer. Arrive quand
+ * plusieurs clients chargés de mods se connectent en même temps à un serveur encore occupé.
+ */
+const CONNECT_FAILED = /ReadTimeoutException|Couldn't connect to server|ConnectException|Connection timed out/;
+const CONNECTING = /\bConnecting to 127\.0\.0\.1\b/;
+
 interface RunningClient {
   name: string;
   dir: string;
@@ -111,25 +125,47 @@ interface RunningClient {
   loadingFailed: string | null;
   joinedAt: number | null;
   kicked: string | null;
+  /** Refusé par le serveur faute des mêmes mods : espaces de noms des canaux refusés (souvent l'id du mod). */
+  refused: string[] | null;
+  /** La connexion au serveur a échoué avant de rejoindre (le jeu attend sur l'écran de déconnexion). */
+  connectFailed: boolean;
+  /** Relancé une fois après un échec de connexion : un second échec est définitif. */
+  retried: boolean;
 }
 
-const gone = (c: RunningClient) => c.exitedAt !== null || c.loadingFailed !== null || c.kicked !== null;
+const gone = (c: RunningClient) =>
+  c.exitedAt !== null ||
+  c.loadingFailed !== null ||
+  c.kicked !== null ||
+  c.refused !== null ||
+  (c.connectFailed && c.retried);
 
-function startClient(java: string, args: string[], name: string, dir: string): RunningClient {
+function startClient(
+  java: string,
+  args: string[],
+  name: string,
+  dir: string,
+  previous: RunningClient | null = null,
+): RunningClient {
   const child = spawn(java, args, { cwd: dir, windowsHide: true });
   const client: RunningClient = {
     name,
     dir,
     child,
-    launchedAt: Date.now(),
-    lines: [],
-    issues: new LogIssueCollector(),
+    launchedAt: previous?.launchedAt ?? Date.now(),
+    lines: previous ? [...previous.lines, '--- Connexion au serveur échouée : le jeu est relancé une fois ---'] : [],
+    issues: previous?.issues ?? new LogIssueCollector(),
     exitedAt: null,
     loadingFailed: null,
     joinedAt: null,
     kicked: null,
+    refused: null,
+    connectFailed: false,
+    retried: previous !== null,
   };
   let buffer = '';
+  /** Le jeu a commencé à se connecter au serveur : une erreur réseau d'avant (vérification de version d'un mod) ne compte pas. */
+  let connecting = false;
   const onData = (chunk: Buffer) => {
     buffer += chunk.toString();
     const parts = buffer.split(/\r?\n/);
@@ -139,6 +175,15 @@ function startClient(java: string, args: string[], name: string, dir: string): R
       if (client.lines.length > 200) client.lines.shift();
       client.issues.add(line);
       if (client.loadingFailed === null && LOADING_FAILED.test(line)) client.loadingFailed = line.trim().slice(0, 300);
+      if (client.joinedAt === null) {
+        const channels = REJECTED_CHANNELS.exec(line);
+        if (channels) {
+          const namespaces = channels[1].split(',').map((c) => c.trim().split(':')[0].toLowerCase());
+          client.refused = [...new Set([...(client.refused ?? []), ...namespaces.filter(Boolean)])];
+        } else if (MISMATCHED_MODS.test(line)) client.refused ??= [];
+        else if (CONNECTING.test(line)) connecting = true;
+        else if (connecting && CONNECT_FAILED.test(line)) client.connectFailed = true;
+      }
     }
   };
   child.stdout?.on('data', onData);
@@ -175,7 +220,34 @@ async function clearDir(dir: string) {
 /** Mémoire de chaque client : celle du profil, bornée (un client de test n'a pas besoin de 15 Go). */
 const clientMemory = (instance: Json) => Math.min(Math.max(Number(instance.allocatedMemory) || 4096, 3072), 8192);
 
+/**
+ * Le test avec des joueurs. Si le serveur refuse les clients parce qu'il lui manque des mods écartés comme « du
+ * client » (fichier CurseForge marqué « Client » à tort, alors que le mod sert aussi au serveur), le test est refait
+ * une fois avec ces mods sur le serveur.
+ */
 export async function runPlayerTest(profilePath: string, options: PlayerTestOptions): Promise<PlayerTestReport> {
+  const first = await runPlayerTestOnce(profilePath, options, []);
+  if (!first.refused.length || options.signal?.aborted) return first.report;
+  const { jars, clientOnly } = await readProfileMods(profilePath);
+  const refused = new Set(first.refused);
+  const missing = clientOnly.filter((file) =>
+    jars.find((j) => j.file === file)?.meta?.mods.some((m) => refused.has(m.id.toLowerCase())),
+  );
+  if (!missing.length) return first.report;
+  options.onStep?.(
+    `Le serveur refuse les joueurs sans ${missing.join(', ')} : nouveau test avec ces mods sur le serveur`,
+  );
+  const second = await runPlayerTestOnce(profilePath, options, missing);
+  const note = `Mis aussi sur le serveur, qui refusait les joueurs sans eux : ${missing.join(', ')}.`;
+  return { ...second.report, message: `${second.report.message} ${note}` };
+}
+
+/** Un test avec des joueurs ; `refused` : canaux que le serveur a refusés aux clients (mods absents d'un côté). */
+async function runPlayerTestOnce(
+  profilePath: string,
+  options: PlayerTestOptions,
+  keepOnServer: string[],
+): Promise<{ report: PlayerTestReport; refused: string[] }> {
   const started = Date.now();
   const step = options.onStep ?? (() => {});
   const signature = (await modsOf(profilePath))?.signature ?? null;
@@ -185,14 +257,17 @@ export async function runPlayerTest(profilePath: string, options: PlayerTestOpti
     startedAt: new Date(started).toISOString(),
     modsSignature: signature,
   };
-  const unavailable = (message: string): PlayerTestReport => ({
-    ...base,
-    durationMs: Date.now() - started,
-    outcome: 'unavailable',
-    message,
-    players: [],
-    server: null,
-    clientIssues: [],
+  const unavailable = (message: string) => ({
+    report: {
+      ...base,
+      durationMs: Date.now() - started,
+      outcome: 'unavailable' as const,
+      message,
+      players: [],
+      server: null,
+      clientIssues: [],
+    },
+    refused: [],
   });
 
   const { instance, jars } = await readProfileMods(profilePath);
@@ -240,6 +315,7 @@ export async function runPlayerTest(profilePath: string, options: PlayerTestOpti
 
   const server = await runServerTest(profilePath, {
     ...options,
+    keepOnServer,
     whileRunning: async (session: ServerSession) => {
       const stopListening = session.onLine((line) => {
         for (const client of clients) {
@@ -283,6 +359,21 @@ export async function runPlayerTest(profilePath: string, options: PlayerTestOpti
         };
         while (!options.signal?.aborted && !serverDown && Date.now() < deadline) {
           await pushBack();
+          // Connexion échouée (serveur encore occupé par un autre joueur) : le jeu reste sur l'écran de déconnexion.
+          // Il est relancé une fois ; un second échec compte.
+          for (const [index, client] of clients.entries()) {
+            if (!client.connectFailed || client.retried || client.joinedAt !== null || gone(client)) continue;
+            step(`Nouvelle tentative de connexion de ${client.name}`);
+            client.child.kill();
+            for (let i = 0; i < 20 && client.exitedAt === null; i++) await sleep(500);
+            clients[index] = startClient(
+              java,
+              await argsFor(client.name, session.port),
+              client.name,
+              client.dir,
+              client,
+            );
+          }
           const waiting = clients.filter((c) => c.joinedAt === null && !gone(c));
           if (!waiting.length) break;
           const joined = clients.filter((c) => c.joinedAt !== null).length;
@@ -370,6 +461,24 @@ export async function runPlayerTest(profilePath: string, options: PlayerTestOpti
         crashReport: crash,
         logTail: tail,
       };
+    } else if (client.joinedAt === null && client.refused !== null) {
+      player = {
+        name,
+        outcome: 'not-joined',
+        message: `Refusé par le serveur : leurs mods diffèrent${client.refused.length ? ` (${client.refused.join(', ')})` : ''}.`,
+        joinedAfterMs: null,
+        crashReport: null,
+        logTail: tail,
+      };
+    } else if (client.joinedAt === null && client.connectFailed && client.retried) {
+      player = {
+        name,
+        outcome: 'not-joined',
+        message: 'N’a pas pu se connecter au serveur, même après une nouvelle tentative.',
+        joinedAfterMs: null,
+        crashReport: null,
+        logTail: tail,
+      };
     } else if (client.joinedAt === null) {
       player = {
         name,
@@ -402,12 +511,15 @@ export async function runPlayerTest(profilePath: string, options: PlayerTestOpti
         : failedPlayers.map((p) => `${p.name} : ${p.message}`).join(' ');
   const clientIssues: LogIssue[] = clients[0]?.issues.list() ?? [];
   return {
-    ...base,
-    durationMs: Date.now() - started,
-    outcome: passed ? 'passed' : 'failed',
-    message,
-    players,
-    server,
-    clientIssues,
+    report: {
+      ...base,
+      durationMs: Date.now() - started,
+      outcome: passed ? 'passed' : 'failed',
+      message,
+      players,
+      server,
+      clientIssues,
+    },
+    refused: [...new Set(clients.flatMap((c) => c.refused ?? []))],
   };
 }

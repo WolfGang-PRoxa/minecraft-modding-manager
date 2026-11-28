@@ -400,6 +400,10 @@ export function summarize(records: MaintenanceRecord[]): string | null {
     ...count('created').map((r) => `${r.name} : ${r.message}`),
     ...count('failed').map((r) => `${r.name} : échec (${r.message})`),
     ...count('manual').map((r) => `${r.name} : ${r.message}`),
+    // Passé sans rien faire parce qu'un essai attend : sans ce rappel, le modpack ne serait plus jamais mis à jour.
+    ...count('skipped')
+      .filter((r) => r.trialPath)
+      .map((r) => `${r.name} : un essai des mises à jour attend ta décision (le garder ou l’abandonner).`),
   ];
   return parts.length ? parts.join('\n') : null;
 }

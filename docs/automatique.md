@@ -73,7 +73,8 @@ Une mise à jour qui échoue aux tests s’affiche en rouge, avec la raison. **V
 **Valider quand même** crée la version sans la publier (après une vérification à la main), **Abandonner** retire
 l’essai.
 
-Tant qu’un essai attend une décision, les passages suivants laissent ce modpack de côté.
+Tant qu’un essai attend une décision, les passages suivants laissent ce modpack de côté, et la notification de chaque
+passage le rappelle.
 
 Un essai gardé ou abandonné ailleurs (depuis les mises à jour du profil, dans un terminal ou par Claude) retire aussi
 la mise à jour en attente de la carte. Si le dossier de l’essai a disparu autrement, la carte cesse de la montrer, et

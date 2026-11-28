@@ -14,6 +14,7 @@ import {
   finishPending,
   maintenanceStatus,
   runMaintenance,
+  summarize,
   type MaintenanceOptions,
 } from '../src/core/maintenance/pipeline';
 import { dueAt, isDue } from '../src/core/maintenance/schedule';
@@ -233,6 +234,11 @@ describe('mises à jour automatiques', () => {
     const [again] = await runMaintenance({ folders: ['Mon_Pack'] }, options);
     assert.equal(again.outcome, 'skipped');
     assert.equal((await status()).last?.outcome, 'ready', 'un passage remis à plus tard ne fait pas oublier l’essai');
+    assert.match(
+      summarize([again]) ?? '',
+      /un essai des mises à jour attend ta décision/,
+      'le passage sauté le rappelle dans la notification',
+    );
   });
 
   it('valider crée la version suivante, avec ses notes, et la publie', async () => {

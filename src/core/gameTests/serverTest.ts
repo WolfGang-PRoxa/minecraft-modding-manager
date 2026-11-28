@@ -96,12 +96,20 @@ export interface ServerTestOptions {
   signal?: AbortSignal;
   /** Une fois le serveur démarré, avant de l'arrêter : la partie du test avec des joueurs. */
   whileRunning?(session: ServerSession): Promise<void>;
+  /**
+   * Jars pris pour des mods du client mais à mettre quand même sur le serveur : le test avec des joueurs les y remet
+   * quand le serveur a refusé les clients faute de ces mods (fichier CurseForge marqué « Client » à tort).
+   */
+  keepOnServer?: string[];
 }
 
 export async function runServerTest(profilePath: string, options: ServerTestOptions): Promise<ServerTestReport> {
   const started = Date.now();
   const step = options.onStep ?? (() => {});
-  const { instance, jars, clientOnly } = await readProfileMods(profilePath);
+  const profileMods = await readProfileMods(profilePath);
+  const { instance, jars } = profileMods;
+  const kept = new Set(options.keepOnServer ?? []);
+  const clientOnly = profileMods.clientOnly.filter((file) => !kept.has(file));
   const signature = (await modsOf(profilePath))?.signature ?? null;
   const minecraftVersion = typeof instance.gameVersion === 'string' ? instance.gameVersion : null;
   const modLoader = ((instance.baseModLoader as Json | null)?.name as string | undefined) ?? null;

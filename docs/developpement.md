@@ -407,7 +407,11 @@ fenêtre ni de processus. Interface et messages en français.
     `baseModLoader.versionJson`). `playerTest.ts` (`runPlayerTest` : serveur, puis clients `Testeur1`… dans
     `%LOCALAPPDATA%\Modding Manager\test-clients\<nom>` (mods en liens durs, configurations, `options.txt` allégé, sans
     shaders), connexion lue dans le journal du serveur (« joined the game », « lost connection » avec ou sans adresse),
-    échec du chargement lu dans celui du client (Forge et Fabric affichent une fenêtre et attendent), `gamemode`,
+    échec du chargement lu dans celui du client (Forge et Fabric affichent une fenêtre et attendent) ; connexion
+    échouée après « Connecting to 127.0.0.1 » (`ReadTimeoutException`… : deux clients lourds à la fois) = jeu relancé
+    une fois ; refus « Channels [x:y] rejected their server side version » / « mismatched mod list » = client fini, et
+    si un jar écarté du serveur comme mod du client déclare l'un de ces ids, le test entier est refait une fois avec ce
+    jar sur le serveur (`keepOnServer` de `serverTest.ts`) ; `gamemode`,
     `time set midnight`, `spreadplayers`, puis fin ; `unavailable` si le jeu n'est pas installé ou la mémoire manque ;
     fenêtres passées derrière celles de l'utilisateur pendant le chargement (`sendWindowsToBack`) ; `stopProcessTrees`
     arrête aussi les Java orphelins lancés pendant le test, comme celui de Crash Assistant). Essayé le 2026-10-19 avec

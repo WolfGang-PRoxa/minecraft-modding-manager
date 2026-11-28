@@ -212,7 +212,10 @@ essai, elle teste l’essai lui-même. **Tout tester** enchaîne les trois tests
   qui le rejoignent avec tous les mods du profil, ceux du jeu compris. Une fois connectés, les joueurs sont dispersés
   loin les uns des autres, de nuit, pour charger du terrain neuf et faire apparaître des monstres ; au bout d’une
   minute et demie, le test vérifie qu’aucun jeu n’a planté et que personne n’a été déconnecté (mods différents entre
-  le jeu et le serveur, par exemple). Compter deux à cinq minutes.
+  le jeu et le serveur, par exemple). Compter deux à cinq minutes. Un joueur dont la connexion échoue (serveur encore
+  occupé par un autre) est relancé une fois. Si le serveur refuse les joueurs parce qu’il lui manque un mod laissé de
+  côté comme « réservé au jeu » (fichier marqué « Client » sur CurseForge alors que le serveur en a besoin), la partie
+  est refaite une fois avec ce mod sur le serveur, et le résultat le signale.
 
 > [!NOTE]
 > Les joueurs du test (**Testeur1**, **Testeur2**…) n’ont pas de compte : ce sont des jeux lancés hors ligne, qui ne
