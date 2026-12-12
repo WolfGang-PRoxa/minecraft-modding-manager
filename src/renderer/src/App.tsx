@@ -11,6 +11,7 @@ import { TitleBar } from './components/TitleBar';
 import { Toasts } from './components/Toasts';
 import { UpdateBar } from './components/UpdateBar';
 import { SetupView } from './components/Usage';
+import { useLanguage } from './lib/i18n';
 import { DocsCenter } from './docs/DocsCenter';
 import { useDocs } from './docs/store';
 import { PublicationsTray } from './studio/PublicationsTray';
@@ -63,8 +64,10 @@ function Library() {
 export function App() {
   const init = useStore((s) => s.init);
   const refreshLocal = useStore((s) => s.refreshLocal);
-  // Premier lancement : le rôle n'est pas encore choisi.
-  const needsSetup = useStore((s) => s.settings !== null && s.settings.role === null);
+  // Premier lancement : la langue ou le rôle ne sont pas encore choisis.
+  const needsSetup = useStore((s) => s.settings !== null && (s.settings.language === null || s.settings.role === null));
+  // Un changement de langue ré-affiche toute la fenêtre.
+  useLanguage();
   const studio = useStore((s) => s.view === 'studio' && s.settings?.role === 'publisher');
   const appearance = useStore((s) => s.settings?.appearance);
 

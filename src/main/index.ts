@@ -9,7 +9,7 @@ import { setHangarApiOverride } from '../core/hangar';
 import { setGitHubApiOverride } from '../core/githubEnv';
 import { registerIpc } from './ipc';
 import { MAINTENANCE_SWITCH, runScheduledMaintenance } from './maintenance';
-import { getSettings, updateSettings, useSettingsFile } from '../core/settings';
+import { getSettings, initLanguage, updateSettings, useSettingsFile } from '../core/settings';
 import { findTheme, windowBackground } from '../shared/appearance';
 import { enablePreviousIdentityMigration, migrateDataDir } from '../core/previousIdentity';
 import { migratePreviousInstallation } from './previousIdentity';
@@ -212,8 +212,9 @@ if (process.argv.includes(MAINTENANCE_SWITCH)) {
   // Les fenêtres cachées du téléchargement depuis le site de CurseForge ne doivent pas arrêter le passage en se
   // fermant : il quitte lui-même à la fin.
   app.on('window-all-closed', () => {});
-  void app.whenReady().then(() => {
+  void app.whenReady().then(async () => {
     app.setAppUserModelId(WINDOWS_APP_ID);
+    await initLanguage({ systemTags: app.getPreferredSystemLanguages(), persist: true });
     return runScheduledMaintenance();
   });
 } else if (!app.requestSingleInstanceLock()) {
@@ -236,6 +237,7 @@ if (process.argv.includes(MAINTENANCE_SWITCH)) {
     app.setAppUserModelId(WINDOWS_APP_ID);
     Menu.setApplicationMenu(null);
     restrictPermissions(session.defaultSession);
+    await initLanguage({ systemTags: app.getPreferredSystemLanguages(), persist: true });
     const launch = await noteRunningVersion();
     const settings = await getSettings();
     void syncLaunchAtStartup(settings.launchAtStartup);

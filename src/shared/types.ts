@@ -233,6 +233,8 @@ export type AppView = 'library' | 'studio';
 /** Fenêtre normale, agrandie (au lancement) ou en plein écran (F11). */
 export type WindowState = 'normal' | 'maximized' | 'fullscreen';
 
+import type { Language } from './i18n';
+
 export interface Settings {
   /** Dossier Instances choisi manuellement (null = détection automatique). */
   instancesDir: string | null;
@@ -272,6 +274,11 @@ export interface Settings {
   window: WindowPlacement;
   /** Style de couleurs, styles personnalisés et taille de l'interface. */
   appearance: AppearanceSettings;
+  /**
+   * Langue de l'interface. null : pas encore choisie (nouvelle installation, l'écran de choix s'affiche au lancement).
+   * Une installation d'avant la 2.8.0 (settings.json sans cette clé) garde le français.
+   */
+  language: Language | null;
 }
 
 /** D'où vient la connexion GitHub : connexion faite dans l'application, ou repli sur une session existante. */

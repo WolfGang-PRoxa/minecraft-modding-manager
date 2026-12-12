@@ -24,6 +24,7 @@ import { openFolder } from './openFolder';
 import { openReportInBrowser, reportInfo, submitReport } from './report';
 import { registerRoleIpc } from './roleIpc';
 import { getSettings, updateSettings } from '../core/settings';
+import { isLanguage, setLanguage } from '../shared/i18n';
 import { createShortcut, PLAYER_SHORTCUT, shortcutStatus } from './shortcut';
 import { syncLaunchAtStartup } from './startup';
 import { studioTask } from './studioIpc';
@@ -119,7 +120,9 @@ export function registerIpc(
     if (patch.launchMode === 'background' || patch.launchMode === 'window') allowed.launchMode = patch.launchMode;
     if (patch.window) allowed.window = normalizeWindowPlacement(patch.window);
     if (patch.appearance) allowed.appearance = normalizeAppearance(patch.appearance);
+    if (isLanguage(patch.language)) allowed.language = patch.language;
     return updateSettings(allowed).then((settings) => {
+      if (settings.language) setLanguage(settings.language);
       const win = getWindow();
       if (allowed.appearance && win) applyInterfaceScale(win, settings.appearance.scale);
       if (allowed.launchAtStartup === undefined) return settings;

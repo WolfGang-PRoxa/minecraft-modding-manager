@@ -22,6 +22,7 @@ import type { ToastItem as Toast } from './components/Toasts';
 import { changelog, CHANGELOG_PAGE } from './docs/content';
 import { showDocs, useDocs } from './docs/store';
 import { APP_NAME } from '../../shared/config';
+import { applyLanguage } from './lib/i18n';
 import type { AppearanceSettings } from '../../shared/appearance';
 
 interface State {
@@ -419,6 +420,11 @@ export const useStore = create<State>((set, get) => ({
     set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) }));
   },
 }));
+
+// Langue de la fenêtre : appliquée à la lecture des réglages, puis à chaque changement du réglage `language`.
+useStore.subscribe((state, previous) => {
+  if (state.settings && state.settings.language !== previous.settings?.language) applyLanguage(state.settings.language);
+});
 
 /** Notification de fin d'une installation : lancée à la main, ou mise à jour automatique (`auto`). */
 function announceInstall(version: ModpackVersion, result: InstallResult, auto: boolean): void {

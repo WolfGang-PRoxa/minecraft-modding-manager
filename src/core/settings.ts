@@ -6,6 +6,7 @@ import { APP_REPO } from '../shared/config';
 import { isRepoRef } from '../shared/repo';
 import { DEFAULT_WINDOW_PLACEMENT, normalizeWindowPlacement } from '../shared/windowPlacement';
 import type { Settings } from '../shared/types';
+import { isLanguage, languageFromTags, setLanguage, type Language } from '../shared/i18n';
 import { readJson, writeJsonAtomic } from './fsutil';
 import { currentRepoName, migrateDataDir } from './previousIdentity';
 
@@ -28,7 +29,17 @@ const DEFAULTS: Settings = {
   backgroundHintShown: false,
   window: DEFAULT_WINDOW_PLACEMENT,
   appearance: DEFAULT_APPEARANCE,
+  language: null,
 };
+
+/**
+ * Langue enregistrée. Un settings.json sans clé `language` vient d'une version d'avant la 2.8.0, en français : il garde
+ * le français, sans rien demander. Sans settings.json (nouvelle installation), la langue reste à choisir (null).
+ */
+function storedLanguage(stored: Partial<Settings> | null): Language | null {
+  if (isLanguage(stored?.language)) return stored.language;
+  return stored && !('language' in stored) ? 'fr' : null;
+}
 
 // Réglages de l'application (rôle, dépôt, dossier des contenus…), lus aussi par les scripts `modpacks:*` :
 // le fichier n'est pas gardé en mémoire, pour voir tout de suite un changement fait par un script.
@@ -69,6 +80,7 @@ export async function getSettings(): Promise<Settings> {
     backgroundHintShown: stored?.backgroundHintShown === true,
     window: normalizeWindowPlacement(stored?.window),
     appearance: normalizeAppearance(stored?.appearance),
+    language: storedLanguage(stored),
   };
 }
 
@@ -76,4 +88,31 @@ export async function updateSettings(patch: Partial<Settings>): Promise<Settings
   const next: Settings = { ...(await getSettings()), ...patch };
   await writeJsonAtomic(settingsFile(), next);
   return next;
+}
+
+/** Langue du système d'après Node : variables LANG… puis la locale d'Intl. */
+export function systemLanguage(extraTags: readonly string[] = []): Language {
+  return languageFromTags([
+    ...extraTags,
+    process.env.LC_ALL,
+    process.env.LC_MESSAGES,
+    process.env.LANG,
+    Intl.DateTimeFormat().resolvedOptions().locale,
+  ]);
+}
+
+/**
+ * Règle la langue du processus d'après settings.json, sinon d'après le système (`systemTags` : langues préférées
+ * données par Electron). Avec `persist` (l'application), écrit la langue trouvée dans settings.json la première fois :
+ * 'fr' pour une installation d'avant la 2.8.0, null pour une nouvelle installation, qui verra l'écran de choix même si
+ * elle est quittée avant le choix. La ligne de commande ne l'écrit pas.
+ */
+export async function initLanguage(
+  options: { systemTags?: readonly string[]; persist?: boolean } = {},
+): Promise<Language | null> {
+  const stored = await readJson<Partial<Settings>>(settingsFile());
+  const { language } = await getSettings();
+  if (options.persist && !(stored && 'language' in stored)) await updateSettings({ language });
+  setLanguage(language ?? systemLanguage(options.systemTags));
+  return language;
 }

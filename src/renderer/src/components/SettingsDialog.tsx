@@ -19,6 +19,8 @@ import { formatDate } from '../lib/format';
 import { useStore } from '../store';
 import { Button, IconButton } from './Button';
 import { Toggle } from './Toggle';
+import { Select } from './Select';
+import { language, LANGUAGES, t } from '../lib/i18n';
 import { CheckInterval } from './CheckInterval';
 import {
   ClaudeCodeSetting,
@@ -101,6 +103,24 @@ export function SettingsDialog() {
   }, [open, setOpen]);
 
   if (!open || !settings) return null;
+
+  const languageSection = (
+    <Section key="language" title={t('language.title')}>
+      <div className="flex items-center justify-between gap-6">
+        <div>
+          <div className="text-sm font-medium text-ink-100">{t('settings.language.label')}</div>
+          <div className="mt-0.5 text-xs text-ink-400">{t('settings.language.hint')}</div>
+        </div>
+        <Select
+          size="sm"
+          label={t('settings.language.label')}
+          value={settings.language ?? language()}
+          options={LANGUAGES.map(({ id, name }) => ({ value: id, label: name }))}
+          onChange={(value) => void updateSettings({ language: value })}
+        />
+      </div>
+    </Section>
+  );
 
   const usage = (
     <Section key="usage" title="Utilisation">
@@ -386,6 +406,7 @@ export function SettingsDialog() {
   const sections = publisher
     ? [
         usage,
+        languageSection,
         appearanceSection,
         startup,
         windowSection,
@@ -400,7 +421,17 @@ export function SettingsDialog() {
         modrinthAccount,
         hangarAccount,
       ]
-    : [usage, appearanceSection, windowSection, curseForgeSection, instances, startup, shortcutSection, about];
+    : [
+        usage,
+        languageSection,
+        appearanceSection,
+        windowSection,
+        curseForgeSection,
+        instances,
+        startup,
+        shortcutSection,
+        about,
+      ];
   const threeColumns = publisher && wide;
 
   return (

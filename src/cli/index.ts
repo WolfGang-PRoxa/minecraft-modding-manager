@@ -23,9 +23,9 @@ import { setHangarApiOverride } from '../core/hangar';
 import { setGitHubApiOverride } from '../core/githubEnv';
 import { describeError, StudioError } from '../core/studio/analyze';
 import { startMcpServer } from '../mcp/server';
+import { initLanguage } from '../core/settings';
+import { language } from '../shared/i18n';
 import { commandHelp, parseParams } from './args';
-
-z.config(z.locales.fr());
 
 const GLOBAL_FLAGS = new Set(['--json', '--yes', '-y', '--help', '-h']);
 const GLOBAL_VALUES = new Set(['--dir', '--repo']);
@@ -177,6 +177,9 @@ async function interactive(name: 'ranger' | 'publier', runtime: Runtime, globals
 }
 
 async function main(): Promise<void> {
+  // Langue de l'application (settings.json), sinon celle du système.
+  await initLanguage();
+  z.config(language() === 'fr' ? z.locales.fr() : z.locales.en());
   // Le faux GitHub des tests (MM_GITHUB_API) n'est jamais pris en compte dans l'application installée.
   if (!/app\.asar/i.test(process.argv[1] ?? '')) {
     setGitHubApiOverride(process.env.MM_GITHUB_API);

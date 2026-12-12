@@ -1,4 +1,5 @@
 import { formatBytes } from '../../../shared/format';
+import { locale, t } from '../../../shared/i18n';
 
 export { formatBytes };
 
@@ -6,11 +7,14 @@ export function formatSpeed(bytesPerSecond: number): string {
   return bytesPerSecond > 0 ? `${formatBytes(bytesPerSecond)}/s` : '';
 }
 
-const dateFormatter = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
-const relativeFormatter = new Intl.RelativeTimeFormat('fr-FR', { numeric: 'auto' });
-
+/** « 12 December 2026 » / « 12 décembre 2026 ». */
 export function formatDate(iso: string): string {
-  return dateFormatter.format(new Date(iso));
+  return new Date(iso).toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: 'numeric' });
+}
+
+/** « 14:05 », dans la langue de l'interface. */
+export function formatTime(iso: string | Date): string {
+  return new Date(iso).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' });
 }
 
 export function formatRelative(iso: string): string {
@@ -24,9 +28,10 @@ export function formatRelative(iso: string): string {
     ['minute', 60],
   ];
   for (const [unit, span] of steps) {
-    if (Math.abs(seconds) >= span) return relativeFormatter.format(Math.round(seconds / span), unit);
+    if (Math.abs(seconds) >= span)
+      return new Intl.RelativeTimeFormat(locale(), { numeric: 'auto' }).format(Math.round(seconds / span), unit);
   }
-  return 'à l’instant';
+  return t('time.justNow');
 }
 
 export { formatLoader } from '../../../shared/format';

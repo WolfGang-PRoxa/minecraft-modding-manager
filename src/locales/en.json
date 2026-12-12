@@ -1,0 +1,14 @@
+{
+  "common.continue": "Continue",
+  "language.title": "Language",
+  "settings.language.hint": "Applied straight away, to the window, the notification area menu and the command line.",
+  "settings.language.label": "Interface language",
+  "setup.language.system": "System language",
+  "setup.language.text": "You can change it at any time in Settings.",
+  "setup.language.title": "Choose your language",
+  "time.justNow": "just now",
+  "units.bytes": "{n} B",
+  "units.gb": "{n} GB",
+  "units.kb": "{n} KB",
+  "units.mb": "{n} MB"
+}

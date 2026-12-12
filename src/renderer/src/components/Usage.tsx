@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { CloudUpload, Download, LoaderCircle, PencilLine, TriangleAlert } from 'lucide-react';
+import { CloudUpload, Download, Languages, LoaderCircle, PencilLine, TriangleAlert } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { APP_REPO } from '../../../shared/config';
 import { parseRepo, repoSlug, sameRepo } from '../../../shared/repo';
@@ -11,6 +11,7 @@ import { Avatar, GitHubAccount } from './GitHubAccount';
 import { refreshStudioIfOpen } from '../studio/store';
 import { APP_NAME } from '../../../shared/config';
 import { Logo } from './Logo';
+import { applyLanguage, language, LANGUAGES, systemLanguage, t, type Language } from '../lib/i18n';
 import type { ToastItem } from './Toasts';
 
 type RoleSuccess = Extract<RoleResult, { ok: true }>;
@@ -248,8 +249,73 @@ function usePlayerContext(): UsageContext {
 }
 
 /** Premier lancement (juste après l'installation) : récepteur ou publieur. */
+/** Premier écran d'une nouvelle installation : la langue, avant le rôle. La langue du système est proposée. */
+function LanguageSetup() {
+  const updateSettings = useStore((s) => s.updateSettings);
+  const [choice, setChoice] = useState<Language>(() => language());
+  const [busy, setBusy] = useState(false);
+  const system = systemLanguage();
+
+  function select(next: Language) {
+    setChoice(next);
+    // Aperçu immédiat ; enregistré par Continuer.
+    applyLanguage(next);
+  }
+
+  async function confirm() {
+    setBusy(true);
+    await updateSettings({ language: choice });
+    setBusy(false);
+  }
+
+  return (
+    <div className="animate-rise mx-auto flex min-h-full w-full max-w-4xl flex-col justify-center px-8 py-12">
+      <header className="text-center">
+        <div className="relative mx-auto w-fit">
+          <div className="absolute inset-0 scale-150 rounded-full bg-grass-400/20 blur-3xl" />
+          <Logo size={72} className="relative drop-shadow-2xl" />
+        </div>
+        <h1 className="mt-6 font-display text-4xl font-bold tracking-tight">{t('setup.language.title')}</h1>
+        <p className="mt-3 text-ink-300">{t('setup.language.text')}</p>
+      </header>
+
+      <div className="mt-10 grid gap-4 md:grid-cols-2">
+        {LANGUAGES.map(({ id, name }) => (
+          <RoleCard
+            key={id}
+            icon={Languages}
+            title={name}
+            badge={id === system ? t('setup.language.system') : undefined}
+            selected={choice === id}
+            onSelect={() => select(id)}
+          >
+            <span lang={id}>{LANGUAGE_BLURBS[id]}</span>
+          </RoleCard>
+        ))}
+      </div>
+
+      <div className="mt-8 flex justify-end">
+        <Button variant="primary" size="lg" disabled={busy} onClick={() => void confirm()}>
+          {t('common.continue')}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+/** Chaque langue se présente dans sa propre langue. */
+const LANGUAGE_BLURBS: Record<Language, string> = {
+  en: 'Use Modding Manager in English.',
+  fr: 'Utiliser Modding Manager en français.',
+};
+
 export function SetupView() {
   const settings = useStore((s) => s.settings)!;
+  if (settings.language === null) return <LanguageSetup />;
+  return <RoleSetup settings={settings} />;
+}
+
+function RoleSetup({ settings }: { settings: Settings }) {
   const ctx = usePlayerContext();
   const [role, setRole] = useState<UserRole>('receiver');
   const [busy, setBusy] = useState(false);

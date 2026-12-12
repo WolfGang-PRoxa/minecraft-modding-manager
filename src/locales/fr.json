@@ -1,0 +1,14 @@
+{
+  "common.continue": "Continuer",
+  "language.title": "Langue",
+  "settings.language.hint": "Appliquée tout de suite, à la fenêtre, au menu de la zone de notification et à la ligne de commande.",
+  "settings.language.label": "Langue de l’interface",
+  "setup.language.system": "Langue du système",
+  "setup.language.text": "Tu pourras la changer à tout moment dans les paramètres.",
+  "setup.language.title": "Choisis ta langue",
+  "time.justNow": "à l’instant",
+  "units.bytes": "{n} o",
+  "units.gb": "{n} Go",
+  "units.kb": "{n} Ko",
+  "units.mb": "{n} Mo"
+}

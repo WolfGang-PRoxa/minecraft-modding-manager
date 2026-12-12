@@ -1,3 +1,5 @@
+import { locale, t } from './i18n';
+
 /** « forge-47.2.0 » → « Forge 47.2.0 » */
 export function formatLoader(loader: string | null): string | null {
   if (!loader) return null;
@@ -9,12 +11,11 @@ export function formatLoader(loader: string | null): string | null {
   return version ? `${name} ${version}` : name;
 }
 
-const sizeFormatter = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 });
-
+/** Taille d'un fichier dans la langue de l'interface : « 1,5 Go » ou « 1.5 GB ». */
 export function formatBytes(bytes: number): string {
-  if (!bytes) return '0 o';
-  const units = ['o', 'Ko', 'Mo', 'Go'];
+  const units = ['units.bytes', 'units.kb', 'units.mb', 'units.gb'];
+  if (!bytes) return t(units[0], { n: 0 });
   const index = Math.min(units.length - 1, Math.floor(Math.log(bytes) / Math.log(1024)));
   const value = bytes / 1024 ** index;
-  return `${sizeFormatter.format(value)} ${units[index]}`;
+  return t(units[index], { n: value.toLocaleString(locale(), { maximumFractionDigits: 1 }) });
 }
