@@ -5,6 +5,7 @@ import { readdir, readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { pathExists, readJson } from '../fsutil';
 import { StudioError } from '../studio/analyze';
+import { t } from '../../shared/i18n';
 
 export interface JavaRequirement {
   /** Environnement de Mojang (« java-runtime-delta »), si la version le dit. */
@@ -64,7 +65,5 @@ export async function findJava(installDir: string, requirement: JavaRequirement)
     const java = join(home, 'bin', 'java.exe');
     if ((await releaseMajor(home)) === requirement.majorVersion && (await pathExists(java))) return java;
   }
-  throw new StudioError(
-    `Java ${requirement.majorVersion} introuvable : lance une fois ce profil depuis CurseForge (il installe le bon Java), ou installe Java ${requirement.majorVersion}.`,
-  );
+  throw new StudioError(t('engine.javaNotFound', { version: requirement.majorVersion }));
 }

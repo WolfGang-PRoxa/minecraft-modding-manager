@@ -17,6 +17,7 @@ import { startFakeGitHub, type FakeGitHub } from './support/fakeGitHub';
 import { startFakeModrinth, VALID_MODRINTH_TOKEN, type FakeModrinth } from './support/fakeModrinth';
 import { tempDir } from './support/fixtures';
 import { forgeToml, makeJar } from './support/jars';
+import './helpers/french';
 
 const noProgress = () => {};
 const signal = () => new AbortController().signal;

@@ -14,6 +14,7 @@ import { setGitHubApiOverride } from '../src/core/githubEnv';
 import { useSettingsFile } from '../src/core/settings';
 import { startFakeGitHub, type FakeGitHub } from './support/fakeGitHub';
 import { makeInstance, tempDir } from './support/fixtures';
+import './helpers/french';
 
 const byName = (name: string): Command => COMMANDS.find((c) => c.name === name)!;
 

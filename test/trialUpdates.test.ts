@@ -8,6 +8,7 @@ import type { CfFile, CfMod } from '../src/core/curseforgeApi';
 import { applyToTrial, PROMOTE_WORK_DIR, promoteTrial, trialPathOf, type TrialSource } from '../src/core/trialUpdates';
 import type { UpdatePlan } from '../src/shared/studio';
 import { makeInstance, tempDir } from './support/fixtures';
+import './helpers/french';
 
 const readJson = async (file: string) => JSON.parse(await readFile(file, 'utf8')) as Record<string, any>;
 

@@ -9,6 +9,7 @@ import type { CurseForgeAuthStatus, CurseForgeSecretKind, CurseForgeSecretStatus
 import { readJson, writeJsonAtomic } from './fsutil';
 import { protectSecret, unprotectSecret } from './powershell';
 import { settingsDir } from './settings';
+import { t } from '../shared/i18n';
 
 const CURSEFORGE_API = 'https://api.curseforge.com';
 const CURSEFORGE_UPLOAD_API = 'https://minecraft.curseforge.com/api';
@@ -93,16 +94,16 @@ export async function checkCurseForgeSecret(
       signal: AbortSignal.timeout(20_000),
     });
   } catch {
-    return { valid: null, error: 'CurseForge est injoignable. Vérifie ta connexion internet.' };
+    return { valid: null, error: t('engine.curseforgeUnreachable') };
   }
   if (res.ok) return { valid: true, error: null };
   if (res.status === 401 || res.status === 403) {
     return {
       valid: false,
-      error: kind === 'apiKey' ? 'CurseForge refuse cette clé d’API.' : 'CurseForge refuse ce jeton d’auteur.',
+      error: kind === 'apiKey' ? t('engine.curseforgeRefusesApiKey') : t('engine.curseforgeRefusesAuthorToken2'),
     };
   }
-  return { valid: null, error: `CurseForge a répondu ${res.status}.` };
+  return { valid: null, error: t('engine.curseforgeAnswered2', { status: res.status }) };
 }
 
 /** Où en sont la clé et le jeton : trouvés ou non, et acceptés par CurseForge. */
@@ -126,9 +127,9 @@ export async function saveCurseForgeSecret(kind: CurseForgeSecretKind, value: st
     delete data[kind];
   } else {
     const trimmed = value.trim();
-    if (!trimmed) throw new Error('Colle la clé (ou le jeton) avant d’enregistrer.');
+    if (!trimmed) throw new Error(t('engine.pasteKeyTokenBefore'));
     const { valid, error } = await checkCurseForgeSecret(kind, trimmed);
-    if (valid !== true) throw new Error(error ?? 'CurseForge n’a pas confirmé ce secret.');
+    if (valid !== true) throw new Error(error ?? t('engine.curseforgeDidnTConfirm'));
     data[kind] = { value: await protectSecret(trimmed), savedAt: new Date().toISOString() };
   }
   decrypted = null;

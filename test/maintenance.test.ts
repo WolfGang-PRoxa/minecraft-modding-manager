@@ -39,6 +39,7 @@ import {
 import { startFakeCurseForge, VALID_API_KEY, type FakeCurseForge } from './support/fakeCurseForge';
 import { startFakeGitHub, type FakeGitHub } from './support/fakeGitHub';
 import { makeInstance, tempDir } from './support/fixtures';
+import './helpers/french';
 
 /**
  * Le service, sans Java ni CurseForge réel : le serveur « démarre » selon `serverStarts`, les joueurs jouent selon

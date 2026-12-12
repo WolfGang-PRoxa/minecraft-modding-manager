@@ -11,6 +11,7 @@ import { BUILTIN_IDS, readModJar, type LoaderPreference } from '../gameTests/mod
 import { pathExists } from '../fsutil';
 import { openEntry, openZip, readEntries } from '../zip';
 import { describeError, StudioError } from './analyze';
+import { t } from '../../shared/i18n';
 
 export interface ContentAnalysis {
   sha256: string;
@@ -114,14 +115,14 @@ export async function analyzeJar(file: JarFile): Promise<ContentAnalysis> {
       zip.close();
     }
   } catch {
-    throw new StudioError('Ce fichier n’est pas un .jar lisible.');
+    throw new StudioError(t('engine.notReadableJar'));
   }
   const loaders = LOADER_FILES.filter(([, name]) => names.has(name)).map(([loader]) => loader);
   const prefer: LoaderPreference = loaders[0] === 'neoforge' ? 'neoforge' : loaders[0] === 'forge' ? 'forge' : 'fabric';
   const meta = await readModJar(file.path, prefer);
   const mod = meta?.mods[0];
-  if (!meta || !mod) throw new StudioError('Ce jar ne déclare aucun mod (ni fabric.mod.json, ni mods.toml).');
-  if (!mod.version) throw new StudioError(`Le mod « ${mod.id} » ne déclare pas sa version.`);
+  if (!meta || !mod) throw new StudioError(t('engine.jarDeclaresNoMod'));
+  if (!mod.version) throw new StudioError(t('engine.modDoesnTDeclare', { id: mod.id }));
   // NeoForge jusqu'à la 1.20.4 ne lit que mods.toml : un jar NeoForge a alors ce seul fichier (qui dépend de neoforge),
   // ou les deux pour couvrir aussi les versions suivantes. Ce n'est un mod Forge que si son mods.toml dépend de forge.
   if (loaders.includes('forge')) {
@@ -191,12 +192,9 @@ export async function scanModFolder(
   const good = jars.filter((j): j is LocalJar & { analysis: ContentAnalysis } => j.analysis !== null);
 
   const ids = [...new Set(good.map((j) => j.analysis.contentId))];
-  if (ids.length > 1)
-    errors.push(`Ce dossier mélange plusieurs mods ou plugins (${ids.join(', ')}) : un dossier par mod.`);
+  if (ids.length > 1) errors.push(t('engine.folderMixesSeveralMods', { join: ids.join(', ') }));
   if (badJars.length)
-    errors.push(
-      `${badJars.map((j) => j.fileName).join(', ')} : ${badJars.length > 1 ? 'illisibles' : 'illisible'} ou pas un mod (ni un plugin). Retire ${badJars.length > 1 ? 'ces fichiers' : 'ce fichier'} du dossier.`,
-    );
+    errors.push(t('engine.badJars', { count: badJars.length, files: badJars.map((j) => j.fileName).join(', ') }));
 
   const byVersion = new Map<string, LocalContentVersion>();
   for (const jar of good) {
@@ -208,7 +206,11 @@ export async function scanModFolder(
     );
     if (twin)
       errors.push(
-        `Deux jars pour la version ${jar.analysis.version} (${twin.fileName}, ${jar.fileName}) : n’en garde qu’un.`,
+        t('engine.twoJarsVersionKeep', {
+          version: jar.analysis.version,
+          fileName: twin.fileName,
+          fileName2: jar.fileName,
+        }),
       );
     else entry.files.push(jar);
     byVersion.set(jar.analysis.version, entry);
@@ -232,7 +234,7 @@ export async function sourceVersions(
   modId: string | null,
   analyze: JarAnalyzer = analyzeJar,
 ): Promise<SourceVersion[]> {
-  if (!(await pathExists(sourceDir))) throw new StudioError(`Le dossier lié ${sourceDir} est introuvable.`);
+  if (!(await pathExists(sourceDir))) throw new StudioError(t('engine.linkedFolderCanT', { sourceDir }));
   const jars = (await analyzed(await listJars(sourceDir), analyze)).filter(
     (j): j is LocalJar & { analysis: ContentAnalysis } => j.analysis !== null,
   );
@@ -308,7 +310,8 @@ export async function copyVersions(dir: string, versions: SourceVersion[]): Prom
   for (const version of versions) {
     for (const jar of version.files) {
       const target = join(dir, jar.fileName);
-      if (await pathExists(target)) throw new StudioError(`${jar.fileName} existe déjà dans le dossier du mod.`);
+      if (await pathExists(target))
+        throw new StudioError(t('engine.alreadyExistsModFolder', { fileName: jar.fileName }));
       await copyFile(jar.path, target);
       copied.push(jar.fileName);
     }

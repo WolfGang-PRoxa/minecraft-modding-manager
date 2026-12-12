@@ -3,6 +3,7 @@
 import { downloadCurseForgeFile } from './addonFiles';
 import { curseForgeApis, curseForgeSecret } from './curseforgeAuth';
 import { StudioError } from './studio/analyze';
+import { t } from '../shared/i18n';
 
 /** Catégories de projets CurseForge qu'un profil peut contenir (`categoryClassID` dans installedAddons). */
 export const CLASS_IDS = { mod: 6, resourcepack: 12, shader: 6552 } as const;
@@ -76,7 +77,7 @@ export class CurseForgeClient {
   static async create(options: { dotenvDir?: string } = {}): Promise<CurseForgeClient> {
     const key = await curseForgeSecret('apiKey', options);
     if (!key) {
-      throw new StudioError('Aucune clé de l’API CurseForge : enregistre-la dans Paramètres → Compte CurseForge.');
+      throw new StudioError(t('engine.noCurseforgeApiKey'));
     }
     return new CurseForgeClient(key.value);
   }
@@ -99,16 +100,14 @@ export class CurseForgeClient {
         signal: AbortSignal.timeout(30_000),
       });
     } catch {
-      throw new StudioError('CurseForge est injoignable. Vérifie ta connexion internet.');
+      throw new StudioError(t('engine.curseforgeUnreachable'));
     }
     if (res.status === 403) {
-      throw new CurseForgeApiError(
-        'CurseForge refuse la clé d’API : vérifie-la dans Paramètres → Compte CurseForge.',
-        403,
-      );
+      throw new CurseForgeApiError(t('engine.curseforgeRefusesApiKey2'), 403);
     }
-    if (res.status === 404) throw new CurseForgeApiError(`Introuvable sur CurseForge (${method} ${path}).`, 404);
-    if (!res.ok) throw new CurseForgeApiError(`CurseForge a répondu ${res.status} (${method} ${path}).`, res.status);
+    if (res.status === 404) throw new CurseForgeApiError(t('engine.notFoundCurseforge2', { method, path }), 404);
+    if (!res.ok)
+      throw new CurseForgeApiError(t('engine.curseforgeAnswered3', { status: res.status, method, path }), res.status);
     return (await res.json()) as T;
   }
 

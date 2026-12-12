@@ -9,6 +9,7 @@ import type { GhRelease } from '../src/shared/releases';
 import type { ContentRelease, InstanceMarker } from '../src/shared/types';
 import { carryOverExtras, installExtra, removeExtra, type ExtraDownload } from '../src/core/extras';
 import { tempDir } from './support/fixtures';
+import './helpers/french';
 
 const sha = (data: string) => createHash('sha256').update(data).digest('hex');
 
@@ -113,11 +114,11 @@ describe('contenus publiés', () => {
     );
     assert.match(
       incompatibility('mod', file, { minecraftVersion: '1.20.1', modLoader: 'fabric-0.16' })!,
-      /not 1\.20\.1/,
+      /pas 1\.20\.1/,
     );
     assert.match(
       incompatibility('mod', file, { minecraftVersion: '26.3', modLoader: 'neoforge-21.1' })!,
-      /not neoforge/,
+      /pas neoforge/,
     );
     assert.equal(
       incompatibility(

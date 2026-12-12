@@ -8,6 +8,7 @@ import { readJson, writeJsonAtomic } from '../fsutil';
 import { addonsByFile, MOD_PATH } from '../instanceAddons';
 import { isModJar, modsSignature } from '../modsSignature';
 import { findRootPrefix, openEntry, openZip, readEntries } from '../zip';
+import { t } from '../../shared/i18n';
 
 /** Mod d'un zip, tel que le studio le retient pour la publication (mods désactivés chez les joueurs). */
 export interface AnalyzedMod {
@@ -29,7 +30,7 @@ export const MAX_ASSET_SIZE = 2 * 1024 ** 3 - 1;
 
 /** Erreur d'un zip trop lourd pour GitHub, seulement si le modpack y est publié. */
 export function githubSizeError(size: number, github: boolean): string | null {
-  return github && size > MAX_ASSET_SIZE ? 'Zip de plus de 2 Go : GitHub refuse les fichiers de cette taille.' : null;
+  return github && size > MAX_ASSET_SIZE ? t('engine.zipLargerThan2') : null;
 }
 
 /** Erreur destinée à l'auteur du modpack : son message est affiché tel quel. */
@@ -39,9 +40,9 @@ export function describeError(err: unknown): string {
   if (err instanceof StudioError) return err.message;
   const code = (err as NodeJS.ErrnoException)?.code;
   if (code === 'EBUSY' || code === 'EPERM' || code === 'EACCES') {
-    return 'Un fichier est utilisé par un autre programme (copie en cours ?). Réessaie dans un instant.';
+    return t('engine.fileUsedAnotherProgram');
   }
-  if (code === 'ENOSPC') return 'Espace disque insuffisant.';
+  if (code === 'ENOSPC') return t('engine.notEnoughDiskSpace');
   return err instanceof Error ? err.message : String(err);
 }
 
@@ -70,7 +71,7 @@ export async function analyzeZip(file: string): Promise<CachedAnalysis> {
   try {
     zip = await openZip(file);
   } catch {
-    throw new StudioError('Zip illisible ou incomplet (copie encore en cours ?).');
+    throw new StudioError(t('engine.zipUnreadable'));
   }
   const info: Omit<CachedAnalysis, 'sha256'> = {
     minecraftVersion: null,
@@ -84,16 +85,14 @@ export async function analyzeZip(file: string): Promise<CachedAnalysis> {
     try {
       entries = await readEntries(zip);
     } catch {
-      throw new StudioError('Zip corrompu : son contenu est illisible.');
+      throw new StudioError(t('engine.zipCorrupted'));
     }
 
     const prefix = findRootPrefix(entries, CURSEFORGE_INSTANCE_FILE);
     if (prefix === null) {
       const isExport = entries.some((e) => /^([^/]+\/)?manifest\.json$/.test(e.fileName));
       throw new StudioError(
-        isExport
-          ? 'C’est un export CurseForge (manifest.json) : zippe plutôt le dossier de l’instance, ou utilise le bouton « Créer la v… depuis CurseForge » du modpack.'
-          : 'minecraftinstance.json introuvable : ce zip ne contient pas une instance CurseForge.',
+        isExport ? t('engine.curseforgeExportManifestJson') : t('engine.minecraftinstanceJsonNotFound'),
       );
     }
 
@@ -102,7 +101,7 @@ export async function analyzeZip(file: string): Promise<CachedAnalysis> {
     try {
       instance = JSON.parse(await readEntryText(zip, instanceEntry)) as Record<string, unknown>;
     } catch {
-      throw new StudioError('minecraftinstance.json est illisible dans ce zip.');
+      throw new StudioError(t('engine.minecraftinstanceJsonCanT'));
     }
     const loader = instance.baseModLoader as { name?: unknown } | null | undefined;
     info.minecraftVersion = typeof instance.gameVersion === 'string' ? instance.gameVersion : null;
@@ -133,15 +132,13 @@ export async function analyzeZip(file: string): Promise<CachedAnalysis> {
 
     const worlds = new Set(names.map((n) => /^saves\/([^/]+)\//i.exec(n)?.[1]).filter(Boolean));
     if (worlds.size > 0) {
-      info.warnings.push(
-        `${worlds.size} monde${worlds.size > 1 ? 's' : ''} inclus (dossier saves) : ${worlds.size > 1 ? 'ils seront installés' : 'il sera installé'} chez les joueurs.`,
-      );
+      info.warnings.push(t('engine.worldsIncluded', { count: worlds.size }));
     }
     const personal = PLAYER_DATA_DIRS.filter((dir) => names.some((n) => n.toLowerCase().startsWith(`${dir}/`)));
     if (personal.length > 0) {
-      info.warnings.push(`Contient ${personal.join(', ')} : inutile pour les joueurs, ça alourdit le zip.`);
+      info.warnings.push(t('engine.containsUselessPlayersMakes', { join: personal.join(', ') }));
     }
-    if (info.modCount === 0) info.warnings.push('Aucun mod dans le dossier mods.');
+    if (info.modCount === 0) info.warnings.push(t('studio.packSettings.noModModsFolder'));
   } finally {
     zip.close();
   }

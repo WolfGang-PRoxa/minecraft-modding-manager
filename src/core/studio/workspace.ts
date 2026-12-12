@@ -31,6 +31,7 @@ import {
 import { scanModFolder, type LocalJar, type LocalContentVersion } from './mods';
 import { scanPackFolder } from './packFiles';
 import { analyzePluginJar } from './pluginFiles';
+import { t } from '../../shared/i18n';
 
 /** Métadonnées d'un modpack, gérées par le studio dans son dossier. */
 export const PACK_FILE = 'pack.json';
@@ -228,16 +229,16 @@ async function readPackFile(
     };
     const error =
       data.type !== undefined && !isContentKind(data.type)
-        ? `Type « ${String(data.type)} » inconnu dans pack.json (${CONTENT_KIND_IDS.join(', ')}).`
+        ? t('engine.unknownTypePackJson', { type: String(data.type), join: CONTENT_KIND_IDS.join(', ') })
         : isValidModpackId(meta.id)
           ? null
-          : `Identifiant « ${meta.id} » invalide dans pack.json (lettres minuscules, chiffres et tirets).`;
+          : t('engine.invalidIdPackJson', { id: meta.id });
     return { meta, exists: true, error };
   } catch {
     return {
       meta: defaults,
       exists: true,
-      error: 'pack.json est illisible (JSON invalide) : corrige-le ou supprime-le.',
+      error: t('engine.packJsonCanT'),
     };
   }
 }
@@ -330,7 +331,10 @@ export function normalizePackUpdates(value: unknown): PackUpdates {
   for (const item of Array.isArray(data.pinned) ? (data.pinned as Array<Record<string, unknown>>) : []) {
     const projectId = Number(item?.projectId);
     if (!Number.isInteger(projectId) || projectId <= 0 || pinned.has(projectId)) continue;
-    pinned.set(projectId, typeof item.name === 'string' && item.name.trim() ? item.name.trim() : `Projet ${projectId}`);
+    pinned.set(
+      projectId,
+      typeof item.name === 'string' && item.name.trim() ? item.name.trim() : t('engine.project', { projectId }),
+    );
   }
   // Avant le calendrier (2.6 et avant) : chaque semaine, toutes les deux semaines, chaque mois.
   const legacy = data.schedule === undefined ? legacySchedule(String(data.frequency)) : null;
@@ -456,9 +460,7 @@ async function scanPack(
 
   // Type que le Studio ne sait pas encore lire : le dossier est montré, ses fichiers ne sont ni analysés ni publiés.
   if (!CONTENT_KINDS[meta.type].supported) {
-    errors.push(
-      `Les ${CONTENT_KINDS[meta.type].plural} ne sont pas encore pris en charge par le Studio : ce dossier est ignoré.`,
-    );
+    errors.push(t('engine.notSupportedStudioYet', { plural: CONTENT_KINDS[meta.type].plural }));
     return {
       folder,
       dir,
@@ -535,7 +537,7 @@ async function scanPack(
   const versions: LocalVersion[] = [];
   for (const [number, list] of [...byNumber].sort(([a], [b]) => a - b)) {
     if (list.length > 1) {
-      errors.push(`Plusieurs zips pour la v${number} (${list.map((f) => f.fileName).join(', ')}) : n’en garde qu’un.`);
+      errors.push(t('engine.severalZips', { number, join: list.map((f) => f.fileName).join(', ') }));
       continue;
     }
     versions.push({ ...(await analyze(folder, list[0], cache, meta.github, onAnalyze)), number });
@@ -595,7 +597,7 @@ export async function scanWorkspace(
     if (list.length < 2) continue;
     for (const pack of list) {
       const others = list.filter((p) => p !== pack).map((p) => p.folder);
-      pack.errors.push(`Identifiant « ${id} » déjà utilisé par ${others.join(', ')} : change « id » dans pack.json.`);
+      pack.errors.push(t('engine.idAlreadyUsedChange', { id, join: others.join(', ') }));
     }
   }
 
@@ -643,7 +645,7 @@ export function planRanger(workspace: LocalWorkspace, orders: RangerOrders = {})
     let next = nextVersionNumber(pack);
     for (const file of orderPending(pack.pending, orders[pack.folder])) {
       if (file.error) {
-        plan.errors.push(`${file.fileName} n’est pas rangé : ${file.error}`);
+        plan.errors.push(t('engine.isnTOrganized', { fileName: file.fileName, error: file.error }));
         continue;
       }
       const number = next++;
@@ -653,7 +655,7 @@ export function planRanger(workspace: LocalWorkspace, orders: RangerOrders = {})
         to: versionFileName(pack.folder, number),
         number,
         kind: 'new',
-        warning: older ? `Plus ancien que la v${newest.number} : il deviendra quand même la v${number}.` : null,
+        warning: older ? t('engine.olderThanVWill', { number: newest.number, number2: number }) : null,
       });
     }
     if (plan.renames.length || plan.errors.length) packs.push(plan);
@@ -669,11 +671,12 @@ export async function applyRanger(workspace: LocalWorkspace, plan: RangerPlan): 
     for (const rename of packPlan.renames) {
       const to = join(pack.dir, rename.to);
       const caseOnly = rename.from.toLowerCase() === rename.to.toLowerCase();
-      if (!caseOnly && (await pathExists(to))) throw new StudioError(`${pack.folder}\\${rename.to} existe déjà.`);
+      if (!caseOnly && (await pathExists(to)))
+        throw new StudioError(t('engine.alreadyExists', { folder: pack.folder, to: rename.to }));
       try {
         await renameWithRetry(join(pack.dir, rename.from), to);
       } catch (err) {
-        throw new StudioError(`Impossible de renommer ${rename.from} : ${describeError(err)}`);
+        throw new StudioError(t('engine.couldNotRename', { from: rename.from, describeError: describeError(err) }));
       }
       renamed++;
     }
@@ -690,7 +693,7 @@ export async function applyRanger(workspace: LocalWorkspace, plan: RangerPlan): 
 export async function loadPackMeta(root: string, folder: string): Promise<{ dir: string; meta: PackFile }> {
   const dir = resolve(root, folder);
   if (dirname(dir) !== resolve(root) || !(await pathExists(dir)))
-    throw new StudioError(`Le dossier ${folder} est introuvable.`);
+    throw new StudioError(t('engine.folderNotFound2', { folder }));
   const { meta, error, exists } = await readPackFile(dir, folder);
   if (exists && error) throw new StudioError(error);
   return { dir, meta };
@@ -699,7 +702,7 @@ export async function loadPackMeta(root: string, folder: string): Promise<{ dir:
 /** Refuse une opération propre aux modpacks (profil source, zips d'instance, CurseForge…) sur un autre contenu. */
 export function requireModpack(meta: PackFile, folder: string): void {
   if (meta.type !== 'modpack')
-    throw new StudioError(`${folder} contient des ${CONTENT_KINDS[meta.type].plural}, pas un modpack.`);
+    throw new StudioError(t('engine.containsNotModpack', { folder, plural: CONTENT_KINDS[meta.type].plural }));
 }
 
 function folderNameFor(name: string): string {
@@ -717,9 +720,9 @@ export async function createPack(workspace: LocalWorkspace, name: string, init: 
   const display = name.trim().replace(/\s+/g, ' ');
   const folder = folderNameFor(display);
   const kind = CONTENT_KINDS[init.type ?? 'modpack'].label;
-  if (!folder || folder.startsWith('.')) throw new StudioError(`Donne un nom au ${kind}.`);
+  if (!folder || folder.startsWith('.')) throw new StudioError(t('engine.giveName', { kind }));
   const dir = join(workspace.dir, folder);
-  if (await pathExists(dir)) throw new StudioError(`Le dossier ${folder} existe déjà.`);
+  if (await pathExists(dir)) throw new StudioError(t('engine.folderAlreadyExists', { folder }));
 
   const taken = new Set(workspace.packs.map((p) => p.meta.id));
   const wanted = init.id && isValidModpackId(init.id) ? init.id : null;
@@ -742,8 +745,7 @@ async function removeCoverFiles(dir: string): Promise<void> {
 export async function setCover(dir: string, source: string | null): Promise<void> {
   if (source) {
     const ext = extname(source).toLowerCase();
-    if (!COVER_EXTENSIONS.includes(ext))
-      throw new StudioError('Image non prise en charge : utilise un PNG, un JPG ou un WebP.');
+    if (!COVER_EXTENSIONS.includes(ext)) throw new StudioError(t('engine.unsupportedImageUsePng'));
     const target = join(dir, `cover${ext}`);
     if (resolve(source).toLowerCase() === target.toLowerCase()) return;
     await removeCoverFiles(dir);

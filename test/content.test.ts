@@ -10,6 +10,7 @@ import { setGitHubApiOverride } from '../src/core/githubEnv';
 import { StudioService } from '../src/core/studio/service';
 import { startFakeGitHub, type FakeGitHub } from './support/fakeGitHub';
 import { tempDir } from './support/fixtures';
+import './helpers/french';
 
 const releaseOf = (tag: string, assets: string[]): GhRelease => ({
   id: 900,

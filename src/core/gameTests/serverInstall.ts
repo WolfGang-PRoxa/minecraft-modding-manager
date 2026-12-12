@@ -10,6 +10,7 @@ import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { pathExists } from '../fsutil';
 import { StudioError } from '../studio/analyze';
+import { t } from '../../shared/i18n';
 
 export interface LoaderSpec {
   kind: 'fabric' | 'forge' | 'neoforge';
@@ -35,9 +36,9 @@ async function get(url: string, timeoutMs: number): Promise<Response> {
   try {
     res = await fetch(url, { signal: AbortSignal.timeout(timeoutMs) });
   } catch {
-    throw new StudioError(`Téléchargement impossible (${new URL(url).host}) : vérifie ta connexion internet.`);
+    throw new StudioError(t('engine.downloadFailedCheckInternet', { host: new URL(url).host }));
   }
-  if (!res.ok || !res.body) throw new StudioError(`Téléchargement refusé (${res.status}) : ${url}`);
+  if (!res.ok || !res.body) throw new StudioError(t('engine.downloadRefused', { status: res.status, url }));
   return res;
 }
 
@@ -45,7 +46,7 @@ async function get(url: string, timeoutMs: number): Promise<Response> {
 async function publishedSha256(url: string): Promise<string> {
   const text = await (await get(`${url}.sha256`, 30_000)).text();
   const hash = /^\s*([0-9a-f]{64})\b/i.exec(text)?.[1];
-  if (!hash) throw new StudioError(`Empreinte illisible pour ${url.split('/').pop()} : installation refusée.`);
+  if (!hash) throw new StudioError(t('engine.unreadableHashInstallationRefused', { pop: url.split('/').pop() }));
   return hash.toLowerCase();
 }
 
@@ -69,7 +70,7 @@ async function download(url: string, destination: string, sha256?: string): Prom
       createWriteStream(part),
     );
     if (sha256 && hash.digest('hex') !== sha256) {
-      throw new StudioError(`${url.split('/').pop()} ne correspond pas à l’empreinte publiée : installation refusée.`);
+      throw new StudioError(t('engine.doesnTMatchPublished', { pop: url.split('/').pop() }));
     }
     await rename(part, destination);
   } catch (err) {
@@ -97,7 +98,7 @@ async function latestFabricInstaller(): Promise<string> {
   }).catch(() => null);
   const list = res?.ok ? ((await res.json()) as Array<{ version: string; stable: boolean }>) : [];
   const stable = list.find((i) => i.stable) ?? list[0];
-  if (!stable) throw new StudioError('Impossible de lire les versions du lanceur Fabric (meta.fabricmc.net).');
+  if (!stable) throw new StudioError(t('engine.couldNotReadFabric'));
   return stable.version;
 }
 
@@ -109,8 +110,7 @@ export interface ServerLaunch {
 
 async function argsFile(dir: string, path: string[]): Promise<string[]> {
   const file = join(dir, 'libraries', ...path, 'win_args.txt');
-  if (!(await pathExists(file)))
-    throw new StudioError('Installation du serveur incomplète (win_args.txt introuvable).');
+  if (!(await pathExists(file))) throw new StudioError(t('engine.incompleteServerInstallationWin'));
   return [`@${join('libraries', ...path, 'win_args.txt')}`, 'nogui'];
 }
 
@@ -129,7 +129,7 @@ export async function ensureServer(
   if (kind === 'fabric') {
     const jar = join(dir, 'fabric-server-launch.jar');
     if (!installed) {
-      onStep('Téléchargement du lanceur de serveur Fabric');
+      onStep(t('engine.downloadingFabricServerLauncher'));
       const installer = await latestFabricInstaller();
       await download(`https://meta.fabricmc.net/v2/versions/loader/${mc}/${version}/${installer}/server/jar`, jar);
       await writeFile(join(dir, INSTALLED_MARK), new Date().toISOString());
@@ -145,7 +145,7 @@ export async function ensureServer(
   const libraryPath =
     kind === 'forge' ? ['net', 'minecraftforge', 'forge', full] : ['net', 'neoforged', 'neoforge', full];
   if (!installed) {
-    onStep(`Installation du serveur ${kind === 'forge' ? 'Forge' : 'NeoForge'} ${version} (une seule fois)`);
+    onStep(t('engine.installingServerOnlyOnce', { value: kind === 'forge' ? 'Forge' : 'NeoForge', version }));
     const installer = join(dir, 'installer.jar');
     const url = `${group}/${full}/${name}-${full}-installer.jar`;
     await download(url, installer, await publishedSha256(url));
@@ -153,7 +153,7 @@ export async function ensureServer(
     await rm(installer, { force: true });
     if (code !== 0)
       throw new StudioError(
-        `L’installeur du serveur a échoué (code ${code}) : ${tail.trim().split('\n').slice(-3).join(' ')}`,
+        t('engine.serverInstallerFailedCode', { code, join: tail.trim().split('\n').slice(-3).join(' ') }),
       );
     await writeFile(join(dir, INSTALLED_MARK), new Date().toISOString());
   }
@@ -163,6 +163,6 @@ export async function ensureServer(
   const universal = (await readdir(dir)).find(
     (f) => new RegExp(`^${name}-.*\\.jar$`, 'i').test(f) && !/installer/i.test(f),
   );
-  if (!universal) throw new StudioError('Installation du serveur incomplète : jar du serveur introuvable.');
+  if (!universal) throw new StudioError(t('engine.incompleteServerInstallationServer'));
   return { dir, args: ['-jar', universal, 'nogui'] };
 }

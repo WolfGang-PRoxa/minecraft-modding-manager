@@ -15,6 +15,7 @@ import {
 } from './curseforgeApi';
 import { baseModFile } from './instanceAddons';
 import { StudioError } from './studio/analyze';
+import { t } from '../shared/i18n';
 
 const KIND_BY_CLASS = new Map<number, AddonKind>(
   Object.entries(CLASS_IDS).map(([kind, id]) => [id, kind as AddonKind]),
@@ -45,7 +46,7 @@ export function installedAddons(instance: unknown): InstalledAddon[] {
     const classId = Number(addon.categoryClassID);
     addons.push({
       projectId,
-      name: typeof addon.name === 'string' && addon.name ? addon.name : `Projet ${projectId}`,
+      name: typeof addon.name === 'string' && addon.name ? addon.name : t('engine.project', { projectId }),
       // Les anciennes entrées n'ont pas toujours la catégorie : ce sont des mods.
       kind: KIND_BY_CLASS.get(classId) ?? 'mod',
       file: {
@@ -142,10 +143,10 @@ export async function checkUpdates(
       (await readFile(join(profilePath, CURSEFORGE_INSTANCE_FILE), 'utf8')).replace(/^﻿/, ''),
     ) as Json;
   } catch {
-    throw new StudioError(`${profilePath} n’est pas un profil CurseForge lisible.`);
+    throw new StudioError(t('engine.notReadableProfile2', { profilePath }));
   }
   const minecraftVersion = typeof instance.gameVersion === 'string' ? instance.gameVersion : null;
-  if (!minecraftVersion) throw new StudioError('Ce profil n’indique pas sa version de Minecraft.');
+  if (!minecraftVersion) throw new StudioError(t('engine.noMinecraftVersion'));
   const modLoader = ((instance.baseModLoader as Json | null)?.name as string | undefined) ?? null;
   const loader = loaderType(modLoader);
 
@@ -165,7 +166,7 @@ export async function checkUpdates(
   const tracked = addons.filter((a) => !pinned.has(a.projectId));
   if (!tracked.length) return plan;
   if (loader === null && tracked.some((a) => a.kind === 'mod')) {
-    plan.warnings.push(`Chargeur inconnu (${modLoader ?? 'aucun'}) : les mods ne sont pas vérifiés.`);
+    plan.warnings.push(t('engine.unknownLoader', { loader: modLoader ?? t('engine.none') }));
   }
 
   const mods = new Map((await client.getMods(tracked.map((a) => a.projectId))).map((m) => [m.id, m]));
@@ -177,7 +178,7 @@ export async function checkUpdates(
   for (const addon of tracked) {
     const mod = mods.get(addon.projectId);
     if (!mod || !mod.isAvailable) {
-      plan.warnings.push(`${addon.name} n’est plus disponible sur CurseForge : il reste tel quel.`);
+      plan.warnings.push(t('engine.noLongerAvailableCurseforge', { name: addon.name }));
       continue;
     }
     if (addon.kind === 'mod' && loader === null) continue;
@@ -209,7 +210,12 @@ export async function checkUpdates(
         : null;
       if (!best) {
         plan.warnings.push(
-          `${[...requiredBy].join(', ')} demande ${mod.name}, introuvable pour Minecraft ${minecraftVersion} : la mise à jour de ${[...requiredBy].join(', ')} est déconseillée.`,
+          t('engine.requiresNotFoundMinecraft', {
+            join: [...requiredBy].join(', '),
+            name: mod.name,
+            minecraftVersion,
+            join2: [...requiredBy].join(', '),
+          }),
         );
         continue;
       }

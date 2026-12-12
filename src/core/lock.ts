@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { mkdir, open, readFile, rm } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import { StudioError } from './studio/analyze';
+import { t } from '../shared/i18n';
 
 export interface LockInfo {
   /** « la publication »… */
@@ -83,13 +84,13 @@ export class OperationLock {
         const other = parse(await readFile(this.file, 'utf8').catch(() => ''));
         if (isLive(other)) {
           const where = other.pid === process.pid ? '' : ` (${other.holder})`;
-          throw new StudioError(`Patiente : ${other.operation}${where} est en cours.`);
+          throw new StudioError(t('main.pleaseWait', { busy: `${other.operation}${where}` }));
         }
         // Verrou abandonné (processus arrêté net) : on le retire et on réessaie une fois.
         await rm(this.file, { force: true });
       }
     }
-    throw new StudioError('Impossible de prendre le verrou des opérations : réessaie dans un instant.');
+    throw new StudioError(t('engine.couldNotTakeOperations'));
   }
 
   private async release(token: string): Promise<void> {

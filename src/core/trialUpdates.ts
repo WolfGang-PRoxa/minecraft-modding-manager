@@ -19,6 +19,7 @@ import { pathExists, readJson, renameWithRetry, writeJsonAtomic } from './fsutil
 import { StudioError } from './studio/analyze';
 import { createTrialCopy } from './trialProfile';
 import { installedAddons } from './updates';
+import { t } from '../shared/i18n';
 
 type Json = Record<string, unknown>;
 
@@ -29,7 +30,7 @@ async function readInstance(profilePath: string): Promise<Json> {
   try {
     return JSON.parse((await readFile(join(profilePath, CURSEFORGE_INSTANCE_FILE), 'utf8')).replace(/^﻿/, '')) as Json;
   } catch {
-    throw new StudioError(`${basename(profilePath)} n’est pas un profil CurseForge lisible.`);
+    throw new StudioError(t('engine.notReadableProfile', { basename: basename(profilePath) }));
   }
 }
 
@@ -52,12 +53,10 @@ export async function applyToTrial(
   options: { only?: number[]; onProgress?: (done: number, total: number, name: string) => void } = {},
 ): Promise<TrialResult> {
   const updates = options.only ? plan.updates.filter((u) => options.only!.includes(u.projectId)) : plan.updates;
-  if (!updates.length) throw new StudioError('Aucune mise à jour à appliquer.');
+  if (!updates.length) throw new StudioError(t('engine.noUpdateApply'));
   const trialPath = trialPathOf(plan.profilePath);
   if (await pathExists(trialPath)) {
-    throw new StudioError(
-      `L’essai « ${basename(trialPath)} » existe déjà : valide-le ou abandonne-le avant d’en créer un autre.`,
-    );
+    throw new StudioError(t('engine.trialAlreadyExistsApprove', { basename: basename(trialPath) }));
   }
   await createTrialCopy(plan.profilePath, basename(trialPath));
   const instance = await readInstance(trialPath);
@@ -75,19 +74,19 @@ export async function applyToTrial(
     const file = files.get(update.to.fileId);
     try {
       const missing = blocked.get(update.name);
-      if (missing) throw new StudioError(`il demande ${missing}, qui n’a pas pu être téléchargé`);
-      if (!file) throw new StudioError('fichier introuvable sur CurseForge');
+      if (missing) throw new StudioError(t('engine.requiresWhichCouldNot', { missing }));
+      if (!file) throw new StudioError(t('engine.fileNotFoundCurseforge'));
       const download = file.downloadUrl
         ? source.download
         : source.siteDownload && update.url
           ? siteDownloader(source.siteDownload, update.url)
           : null;
-      if (!download) throw new StudioError('son auteur n’autorise le téléchargement que depuis CurseForge');
+      if (!download) throw new StudioError(t('engine.authorOnlyAllowsDownloading'));
       if (update.from)
         await replaceAddonFile(trialPath, instance, update.projectId, update.kind, file as CfFile & Json, download);
       else {
         const mod = mods.get(update.projectId);
-        if (!mod) throw new StudioError('projet introuvable sur CurseForge');
+        if (!mod) throw new StudioError(t('engine.projectNotFoundCurseforge'));
         await addAddon(trialPath, instance, mod, update.kind, file as CfFile & Json, download);
       }
       result.applied.push(update);
@@ -145,9 +144,9 @@ const isBusy = (err: unknown) => ['EBUSY', 'EPERM', 'EACCES'].includes(String((e
 function busyMessage(err: unknown, profileName: string): string {
   const path = (err as NodeJS.ErrnoException).path;
   const what = path
-    ? `« ${basename(path)} » est utilisé par un autre programme`
-    : 'Un fichier est utilisé par un autre programme';
-  return `${what} (CurseForge, Minecraft, antivirus ?) : report annulé, ${profileName} est resté comme avant. Réessaie dans un instant.`;
+    ? t('engine.usedAnotherProgram', { basename: basename(path) })
+    : t('engine.fileUsedAnotherProgram2');
+  return t('engine.curseforgeMinecraftAntivirusCarrying', { what, profileName });
 }
 
 /**
@@ -162,7 +161,7 @@ function busyMessage(err: unknown, profileName: string): string {
 export async function promoteTrial(profilePath: string, options: { move?: Move } = {}): Promise<string[]> {
   const move: Move = options.move ?? ((from, to) => renameWithRetry(from, to));
   const trialPath = trialPathOf(profilePath);
-  if (!(await pathExists(trialPath))) throw new StudioError(`Pas d’essai pour ${basename(profilePath)}.`);
+  if (!(await pathExists(trialPath))) throw new StudioError(t('engine.noTrial', { basename: basename(profilePath) }));
   const work = join(trialPath, PROMOTE_WORK_DIR);
   await recoverPromote(profilePath, work, move);
   const [original, trial] = await Promise.all([readInstance(profilePath), readInstance(trialPath)]);
@@ -244,7 +243,7 @@ export async function promoteTrial(profilePath: string, options: { move?: Move }
       await undoPromote(profilePath, log, move);
     } catch {
       throw new StudioError(
-        `Le report dans ${profileName} a échoué (${err instanceof Error ? err.message : String(err)}) et n’a pas pu être défait entièrement. Ferme CurseForge et Minecraft, puis relance le report : il remettra d’abord le profil comme avant.`,
+        t('engine.carryingOverIntoFailed', { profileName, value: err instanceof Error ? err.message : String(err) }),
       );
     }
     await rm(work, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }).catch(() => {});

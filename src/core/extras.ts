@@ -8,6 +8,7 @@ import type { ContentRelease, ContentReleaseFile, InstalledExtra, InstanceMarker
 import { pathExists, removeQuietly, renameWithRetry, writeJsonAtomic } from './fsutil';
 import { readInstanceMarker } from './previousIdentity';
 import { StudioError } from './studio/analyze';
+import { t } from '../shared/i18n';
 
 /** Dossier du profil où va chaque type de contenu. */
 export const EXTRA_FOLDERS: Record<ContentRelease['kind'], string> = {
@@ -22,7 +23,7 @@ export type ExtraDownload = (url: string, destination: string, sha256: string) =
 
 async function markerOf(profilePath: string): Promise<InstanceMarker> {
   const marker = await readInstanceMarker<InstanceMarker>(profilePath);
-  if (!marker) throw new StudioError('Ce profil n’a pas été installé par l’application : rien ne peut y être ajouté.');
+  if (!marker) throw new StudioError(t('engine.profileWasnTInstalled'));
   return marker;
 }
 
@@ -48,17 +49,15 @@ export async function installExtra(
   const rel = `${folder}/${file.name}`;
   const target = resolve(profilePath, rel);
   if (dirname(target) !== resolve(profilePath, folder) || relative(profilePath, target).startsWith('..'))
-    throw new StudioError(`Nom de fichier refusé : ${file.name}.`);
+    throw new StudioError(t('engine.fileNameRefused', { name: file.name }));
   const extras = marker.extras ?? [];
   const previous = extras.find((e) => e.kind === release.kind && e.id === release.id) ?? null;
   if (previous?.version === release.version && (await presentPath(profilePath, previous.file))) {
-    throw new StudioError(`${release.name} ${release.version} est déjà dans ce profil.`);
+    throw new StudioError(t('engine.alreadyProfile2', { name: release.name, version: release.version }));
   }
   const owned = (path: string) => extras.some((e) => e.file.toLowerCase() === path.toLowerCase());
   if ((await presentPath(profilePath, rel)) && !owned(rel)) {
-    throw new StudioError(
-      `${rel} est déjà dans ce profil (fourni par le modpack ou ajouté à la main) : rien n’a été changé.`,
-    );
+    throw new StudioError(t('engine.alreadyProfileProvidedModpack', { rel }));
   }
   await mkdir(dirname(target), { recursive: true });
   const partial = `${target}.part`;
@@ -94,7 +93,7 @@ export async function removeExtra(profilePath: string, kind: ContentRelease['kin
   const marker = await markerOf(profilePath);
   const extras = marker.extras ?? [];
   const extra = extras.find((e) => e.kind === kind && e.id === id);
-  if (!extra) throw new StudioError('Ce contenu n’a pas été ajouté à ce profil depuis la Bibliothèque.');
+  if (!extra) throw new StudioError(t('engine.contentWasnTAdded'));
   const present = await presentPath(profilePath, extra.file);
   if (present) await rm(present, { force: true });
   await writeJsonAtomic(join(profilePath, INSTANCE_MARKER_FILE), {

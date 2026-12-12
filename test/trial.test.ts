@@ -11,6 +11,7 @@ import { writeCurseClientFile } from '../src/core/instanceIdentity';
 import { createTrialCopy } from '../src/core/trialProfile';
 import { startFakeCurseForge, type FakeCurseForge } from './support/fakeCurseForge';
 import { makeInstance, tempDir } from './support/fixtures';
+import './helpers/french';
 
 const download: Download = (file, destination) => downloadCurseForgeFile(file, destination, 'cle');
 const readJson = async (file: string) => JSON.parse(await readFile(file, 'utf8')) as Record<string, any>;

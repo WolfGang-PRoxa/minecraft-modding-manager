@@ -11,6 +11,7 @@ import { describeIssue, newIssues } from '../gameTests/logIssues';
 import { changeLine, versionNotes } from './notes';
 import { isDue, nextRun } from '../../shared/updateSchedule';
 import { currentRecord, readMaintenanceState, saveRecord } from './state';
+import { t } from '../../shared/i18n';
 
 export interface MaintenanceOptions {
   service: StudioService;
@@ -26,9 +27,7 @@ export interface MaintenanceRequest {
   due?: boolean;
 }
 
-const RUN_LABEL = 'les mises à jour automatiques';
-
-const plural = (n: number, one: string, many: string) => `${n} ${n > 1 ? many : one}`;
+const RUN_LABEL = () => t('engine.automaticUpdates2');
 
 function recordFor(
   pack: PackView,
@@ -71,40 +70,29 @@ export async function maintainPack(pack: PackView, options: MaintenanceOptions):
   try {
     if (pack.errors.length) return recordFor(pack, 'failed', pack.errors[0]);
     const profile = await sourceProfile(service, pack.folder);
-    if (!profile)
-      return recordFor(pack, 'skipped', 'Aucun profil CurseForge lié : lie le modpack à son profil source.');
+    if (!profile) return recordFor(pack, 'skipped', t('engine.noCurseforgeProfileLinked'));
     base = { profilePath: profile.path };
     if (profile.trialPath) {
-      return recordFor(pack, 'skipped', 'Un essai des mises à jour attend déjà : garde-le ou abandonne-le.', {
+      return recordFor(pack, 'skipped', t('engine.updateTrialAlreadyWaiting'), {
         ...base,
         trialPath: profile.trialPath,
       });
     }
 
-    step('recherche des mises à jour');
+    step(t('engine.lookingUpdates'));
     const { channel, pinned } = pack.updates;
     const pinnedIds = pinned.map((p) => p.projectId);
     const plan = await service.checkUpdates(profile.path, channel, pinnedIds);
     const manual = plan.updates.filter((u) => !u.downloadable).map(changeLine);
     if (!plan.updates.some((u) => u.downloadable)) {
       return manual.length
-        ? recordFor(
-            pack,
-            'manual',
-            `${plural(manual.length, 'mise à jour', 'mises à jour')} à faire dans CurseForge.`,
-            { ...base, manual },
-          )
-        : recordFor(
-            pack,
-            'up-to-date',
-            `Tout est à jour (${plural(plan.checked, 'projet vérifié', 'projets vérifiés')}).`,
-            base,
-          );
+        ? recordFor(pack, 'manual', t('engine.updatesToDoInCurseForge', { count: manual.length }), { ...base, manual })
+        : recordFor(pack, 'up-to-date', t('engine.allUpToDate', { count: plan.checked }), base);
     }
 
-    step('copie d’essai');
+    step(t('engine.trialCopy'));
     const trial = await service.applyUpdatesToTrial(profile.path, { channel, pinned: pinnedIds }, (done, total, name) =>
-      step(name ? `mise à jour de ${name} (${done}/${total})` : 'mises à jour appliquées'),
+      step(name ? t('engine.updating', { name, done, total }) : t('engine.updatesApplied2')),
     );
     base = {
       ...base,
@@ -116,16 +104,16 @@ export async function maintainPack(pack: PackView, options: MaintenanceOptions):
       ],
     };
 
-    step('vérification des fichiers');
+    step(t('engine.checkingFiles2'));
     const files = await service.checkProfile(trial.trialPath);
     const error = files.findings.find((f) => f.severity === 'error');
-    if (error) return recordFor(pack, 'failed', `Vérification des fichiers : ${error.message}`, base);
+    if (error) return recordFor(pack, 'failed', t('engine.fileCheck', { message: error.message }), base);
 
     // Référence : les tests du profil d'origine (ses mods actuels), pour ne relever que les erreurs nouvelles.
     const warnings: string[] = [];
     let reference = await service.currentTests(profile.path);
     if (!reference.players && !reference.server) {
-      step('test de référence du profil d’origine');
+      step(t('engine.referenceTestOriginalProfile'));
       const players = await service.testPlayers(profile.path, step, { signal: options.signal });
       reference =
         players.outcome === 'unavailable'
@@ -133,27 +121,25 @@ export async function maintainPack(pack: PackView, options: MaintenanceOptions):
           : { ...reference, players, server: players.server };
     }
 
-    step('partie de test');
+    step(t('engine.testGame2'));
     const players = await service.testPlayers(trial.trialPath, step, { signal: options.signal });
     let server = players.server;
-    let played = `${plural(players.players.length, 'joueur a', 'joueurs ont')} joué`;
+    let played = t('engine.playersPlayed', { count: players.players.length });
     if (players.outcome === 'unavailable') {
-      warnings.push(`Partie avec des joueurs impossible : ${players.message} Seul le serveur a été testé.`);
-      step('test du serveur');
+      warnings.push(t('engine.gamePlayersNotPossible2', { message: players.message }));
+      step(t('engine.serverTest3'));
       server = await service.testServer(trial.trialPath, step, { signal: options.signal });
-      played = 'pas de partie avec des joueurs';
+      played = t('engine.noGamePlayers');
     }
     if (!server || server.outcome !== 'started')
-      return recordFor(pack, 'failed', `Test du serveur : ${server?.message ?? players.message}`, base);
+      return recordFor(pack, 'failed', t('engine.serverTest2', { value: server?.message ?? players.message }), base);
     if (players.outcome === 'failed') {
       // Le profil d'origine ne passe pas non plus la partie : ce ne sont pas les mises à jour (jeu mal installé, test
       // qui ne sait pas lancer ce jeu…). Seul le serveur départage, et la publication automatique est retenue.
       if (reference.players?.outcome !== 'failed')
-        return recordFor(pack, 'failed', `Partie de test : ${players.message}`, base);
-      warnings.push(
-        `Partie avec des joueurs impossible, profil d’origine compris : ${reference.players.message} Seul le serveur a été comparé.`,
-      );
-      played = 'la partie avec des joueurs échoue aussi sur le profil d’origine';
+        return recordFor(pack, 'failed', t('engine.testGame', { message: players.message }), base);
+      warnings.push(t('engine.gamePlayersNotPossible', { message: reference.players.message }));
+      played = t('engine.gamePlayersAlsoFails');
     }
 
     // Seules les erreurs comptent : les avertissements changent trop d'un lancement à l'autre.
@@ -161,29 +147,24 @@ export async function maintainPack(pack: PackView, options: MaintenanceOptions):
     const freshErrors = [
       ...errorsOnly(
         newIssues(server.logIssues, reference.players?.server?.logIssues ?? reference.server?.logIssues),
-      ).map((i) => `Serveur : ${describeIssue(i)}`),
+      ).map((i) => t('engine.server', { describeIssue: describeIssue(i) })),
       ...(reference.players && players.outcome === 'passed'
-        ? errorsOnly(newIssues(players.clientIssues, reference.players.clientIssues)).map(
-            (i) => `Jeu : ${describeIssue(i)}`,
+        ? errorsOnly(newIssues(players.clientIssues, reference.players.clientIssues)).map((i) =>
+            t('engine.game', { describeIssue: describeIssue(i) }),
           )
         : []),
     ];
     if (freshErrors.length) {
-      warnings.push(
-        `${plural(freshErrors.length, 'nouvelle erreur', 'nouvelles erreurs')} dans les journaux depuis le profil d’origine :`,
-        ...freshErrors.slice(0, 8),
-      );
+      warnings.push(t('engine.newLogErrors', { count: freshErrors.length }), ...freshErrors.slice(0, 8));
     }
 
-    const ready = recordFor(
-      pack,
-      'ready',
-      `${plural(base.changes!.length, 'mise à jour testée', 'mises à jour testées')} : le serveur démarre, ${played}.`,
-      { ...base, warnings },
-    );
+    const ready = recordFor(pack, 'ready', t('engine.updatesTested', { count: base.changes!.length, played }), {
+      ...base,
+      warnings,
+    });
     if (!pack.updates.autoPublish) return ready;
     if (warnings.length)
-      return { ...ready, message: `${ready.message} Publication automatique retenue : regarde les points signalés.` };
+      return { ...ready, message: t('engine.automaticPublishingHeldBack', { message: ready.message }) };
     await saveRecord(ready);
     try {
       return await createVersion(pack, ready, { ...options, publish: true });
@@ -193,7 +174,10 @@ export async function maintainPack(pack: PackView, options: MaintenanceOptions):
       if (!(await pathExists(ready.trialPath!))) throw err;
       return {
         ...ready,
-        message: `${ready.message} Publication automatique impossible : ${describeError(err)} Valide-la depuis le Studio.`,
+        message: t('engine.automaticPublishingFailedApprove', {
+          message: ready.message,
+          describeError: describeError(err),
+        }),
       };
     }
   } catch (err) {
@@ -212,11 +196,11 @@ async function createVersion(
 ): Promise<MaintenanceRecord> {
   const { service } = options;
   const step = (text: string) => options.onStep?.(`${pack.name} : ${text}`);
-  if (!ready.profilePath || !ready.trialPath) throw new StudioError('Cet essai ne dit pas de quel profil il vient.');
+  if (!ready.profilePath || !ready.trialPath) throw new StudioError(t('engine.trialDoesnTSay'));
 
-  step('report de l’essai dans le profil');
+  step(t('engine.carryingTrialOverInto2'));
   await service.promoteTrial(ready.profilePath);
-  step('création de la version');
+  step(t('engine.creatingVersion2'));
   const fileName = await service.zipInstance(
     pack.folder,
     ready.profilePath,
@@ -225,35 +209,35 @@ async function createVersion(
     options.signal ?? new AbortController().signal,
   );
   const version = parseVersionNumber(fileName);
-  if (!version) throw new StudioError(`Version créée sous un nom inattendu : ${fileName}.`);
+  if (!version) throw new StudioError(t('engine.versionCreatedUnderUnexpected', { fileName }));
   await service.setNotes(pack.folder, version, versionNotes(ready));
   const done = { ...ready, at: new Date().toISOString(), trialPath: null, version };
-  if (!options.publish) return { ...done, outcome: 'created', message: `v${version} créée, à publier.` };
+  if (!options.publish) return { ...done, outcome: 'created', message: t('engine.vCreatedPublish', { version }) };
 
   const targets: string[] = [];
   const errors: string[] = [];
   if (pack.github) {
-    step('publication sur GitHub');
+    step(t('engine.publishingGithub'));
     const result = await service.publishPack(pack.folder, () => {}, options.signal ?? new AbortController().signal);
     if (result.ok) targets.push('GitHub');
-    else errors.push(`GitHub : ${result.error}`);
+    else errors.push(t('engine.github', { error: result.error }));
   }
   if (pack.curseforge) {
-    step('publication sur CurseForge');
+    step(t('engine.publishingCurseforge'));
     try {
       await service.publishToCurseForge(pack.folder, version, 'release', step);
-      targets.push('CurseForge (en modération)');
+      targets.push(t('engine.curseforgeModeration'));
     } catch (err) {
-      errors.push(`CurseForge : ${describeError(err)}`);
+      errors.push(t('engine.curseforge', { describeError: describeError(err) }));
     }
   }
   if (errors.length)
-    return { ...done, outcome: 'failed', message: `v${version} créée, mais pas publiée partout. ${errors.join(' ')}` };
-  return { ...done, outcome: 'published', message: `v${version} publiée sur ${targets.join(' et ')}.` };
+    return { ...done, outcome: 'failed', message: t('engine.vCreatedButNot', { version, join: errors.join(' ') }) };
+  return { ...done, outcome: 'published', message: t('engine.vPublished', { version, join: targets.join(' et ') }) };
 }
 
 async function withRunLock<T>(options: MaintenanceOptions, run: () => Promise<T>): Promise<T> {
-  const release = await options.lock.acquire(RUN_LABEL);
+  const release = await options.lock.acquire(RUN_LABEL());
   try {
     return await run();
   } finally {
@@ -272,8 +256,7 @@ export function runMaintenance(request: MaintenanceRequest, options: Maintenance
     const done = new Set<string>();
     for (;;) {
       const overview = await options.service.overview();
-      if (!overview.settings.workspaceDir)
-        throw new StudioError('Aucun dossier des contenus : choisis-le dans l’application.');
+      if (!overview.settings.workspaceDir) throw new StudioError(t('engine.noContentsFolderChoose'));
       const state = await readMaintenanceState();
       const now = new Date();
       const pack = overview.packs.find((pack) => {
@@ -304,7 +287,7 @@ async function pendingTrial(pack: PackView): Promise<{ pending: MaintenanceRecor
     return { cleared: current };
   }
   if (!last?.trialPath || (last.outcome !== 'ready' && last.outcome !== 'failed')) {
-    throw new StudioError(`${pack.name} n’a pas d’essai des mises à jour en attente.`);
+    throw new StudioError(t('engine.hasNoUpdateTrial', { name: pack.name }));
   }
   return { pending: last };
 }
@@ -320,8 +303,7 @@ export function finishPending(
 ): Promise<MaintenanceRecord> {
   return withRunLock(options, async () => {
     const found = await pendingTrial(pack);
-    if ('cleared' in found)
-      throw new StudioError(`L’essai de ${pack.name} n’existe plus : la mise à jour en attente est retirée.`);
+    if ('cleared' in found) throw new StudioError(t('engine.trialNoLongerExists', { name: pack.name }));
     const pending = found.pending;
     let record: MaintenanceRecord;
     try {
@@ -354,7 +336,7 @@ export function discardPending(pack: PackView, options: MaintenanceOptions): Pro
       ...pending,
       at: new Date().toISOString(),
       outcome: 'skipped',
-      message: 'Essai abandonné.',
+      message: t('engine.trialDropped'),
       trialPath: null,
     };
     await saveRecord(record, { replace: true });
@@ -402,14 +384,14 @@ export function summarize(records: MaintenanceRecord[]): string | null {
   const count = (outcome: MaintenanceRecord['outcome']) => records.filter((r) => r.outcome === outcome);
   const parts = [
     ...count('published').map((r) => `${r.name} : ${r.message}`),
-    ...count('ready').map((r) => `${r.name} : mise à jour prête, à valider.`),
+    ...count('ready').map((r) => t('engine.updateReadyApprove', { name: r.name })),
     ...count('created').map((r) => `${r.name} : ${r.message}`),
-    ...count('failed').map((r) => `${r.name} : échec (${r.message})`),
+    ...count('failed').map((r) => t('engine.failed', { name: r.name, message: r.message })),
     ...count('manual').map((r) => `${r.name} : ${r.message}`),
     // Passé sans rien faire parce qu'un essai attend : sans ce rappel, le modpack ne serait plus jamais mis à jour.
     ...count('skipped')
       .filter((r) => r.trialPath)
-      .map((r) => `${r.name} : un essai des mises à jour attend ta décision (le garder ou l’abandonner).`),
+      .map((r) => t('engine.updateTrialWaitingDecision', { name: r.name })),
   ];
   return parts.length ? parts.join('\n') : null;
 }

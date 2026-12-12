@@ -8,6 +8,7 @@ import { dirname, join } from 'node:path';
 import { pathExists, readJson } from '../fsutil';
 import { StudioError } from '../studio/analyze';
 import { openEntry, openZip, readEntries } from '../zip';
+import { t } from '../../shared/i18n';
 
 type Json = Record<string, unknown>;
 
@@ -88,9 +89,7 @@ async function versionChain(installDir: string, id: string): Promise<VersionFile
     const file = join(installDir, 'versions', next, `${next}.json`);
     const version = await readJson<VersionFile>(file);
     if (!version) {
-      throw new StudioError(
-        `Le jeu (${next}) n’est pas installé dans CurseForge. Lance une fois ce profil depuis CurseForge, puis refais le test.`,
-      );
+      throw new StudioError(t('engine.gameNotInstalledCurseforge2', { next }));
     }
     chain.push(version);
     next = version.inheritsFrom;
@@ -151,7 +150,7 @@ export async function clientArguments(options: ClientLaunchOptions): Promise<str
   const chain = await versionChain(options.installDir, options.versionId);
   const root = chain.at(-1)!;
   if (!chain.some((v) => v.arguments) && chain.some((v) => v.minecraftArguments)) {
-    throw new StudioError('Version de Minecraft trop ancienne pour le test avec des joueurs (avant la 1.13).');
+    throw new StudioError(t('engine.minecraftVersionTooOld'));
   }
   const librariesDir = join(options.installDir, 'libraries');
   await mkdir(options.nativesDir, { recursive: true });
@@ -173,9 +172,7 @@ export async function clientArguments(options: ClientLaunchOptions): Promise<str
       seen.add(key);
       const file = join(librariesDir, library.downloads?.artifact?.path ?? libraryPath(library.name));
       if (!(await pathExists(file))) {
-        throw new StudioError(
-          `Bibliothèque du jeu absente (${library.name}). Lance une fois ce profil depuis CurseForge, puis refais le test.`,
-        );
+        throw new StudioError(t('engine.gameLibraryMissingStart', { name: library.name }));
       }
       classpath.push(file);
     }
@@ -189,10 +186,7 @@ export async function clientArguments(options: ClientLaunchOptions): Promise<str
   let gameJar = join(options.installDir, 'versions', ownId, `${ownId}.jar`);
   if (!(await pathExists(gameJar))) {
     const rootJar = join(options.installDir, 'versions', rootId, `${rootId}.jar`);
-    if (!(await pathExists(rootJar)))
-      throw new StudioError(
-        `Le jeu (${root.id}) n’est pas installé dans CurseForge. Lance une fois ce profil depuis CurseForge.`,
-      );
+    if (!(await pathExists(rootJar))) throw new StudioError(t('engine.gameNotInstalledCurseforge', { id: root.id }));
     gameJar =
       chain.length > 1
         ? await versionJarCopy(rootJar, join(dirname(options.nativesDir), 'versions', ownId, `${ownId}.jar`))
@@ -246,7 +240,7 @@ export async function clientArguments(options: ClientLaunchOptions): Promise<str
   if (!game.includes('--quickPlayMultiplayer'))
     game.push('--server', options.server.host, '--port', String(options.server.port));
   const mainClass = chain.find((v) => v.mainClass)?.mainClass;
-  if (!mainClass) throw new StudioError(`Fichier de version incomplet (${chain[0].id}) : classe principale absente.`);
+  if (!mainClass) throw new StudioError(t('engine.incompleteVersionFileMain', { id: chain[0].id }));
   return [`-Xmx${options.memoryMb}M`, '-Xms512M', ...jvm, mainClass, ...game];
 }
 

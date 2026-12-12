@@ -8,6 +8,7 @@ import { readJson, writeJsonAtomic } from './fsutil';
 import { GITHUB_HEADERS, repoApiBase, userApiUrl } from './githubEnv';
 import { protectSecret as protect, unprotectSecret as unprotect } from './powershell';
 import { settingsDir } from './settings';
+import { t } from '../shared/i18n';
 
 // Connexion GitHub partagée par l'application, le studio et les scripts. Le jeton est chiffré par
 // Windows (DPAPI, lié à la session de l'utilisateur) : les trois processus peuvent le relire.
@@ -79,16 +80,15 @@ async function githubGet(url: string, token: string | null): Promise<Response> {
       signal: AbortSignal.timeout(20_000),
     });
   } catch {
-    throw new Error('Impossible de joindre GitHub. Vérifie ta connexion internet.');
+    throw new Error(t('main.canTReachGithub'));
   }
 }
 
 /** Compte GitHub correspondant à un jeton. */
 export async function accountFor(credential: Credential): Promise<GitHubAccount> {
   const res = await githubGet(userApiUrl(), credential.token);
-  if (res.status === 401)
-    throw new Error('GitHub refuse la connexion enregistrée (jeton expiré ou révoqué) : reconnecte-toi.');
-  if (!res.ok) throw new Error(`GitHub a répondu ${res.status}.`);
+  if (res.status === 401) throw new Error(t('engine.githubRefusesSavedSign'));
+  if (!res.ok) throw new Error(t('report.error.status', { status: res.status }));
   const user = (await res.json()) as { login: string; avatar_url?: string };
   return { login: user.login, avatarUrl: user.avatar_url ?? null, source: credential.source };
 }
@@ -139,8 +139,7 @@ export class RepoError extends Error {
 
 export function parseRepoInput(input: string): RepoRef {
   const repo = parseRepo(input);
-  if (!repo)
-    throw new RepoError('Format attendu : propriétaire/dépôt, par exemple WolfGang-PRoxa/minecraft-modding-manager.');
+  if (!repo) throw new RepoError(t('engine.expectedFormatOwnerRepository'));
   return repo;
 }
 
@@ -148,11 +147,10 @@ export function parseRepoInput(input: string): RepoRef {
 export async function checkPublicRepo(repo: RepoRef): Promise<RepoInfo> {
   const res = await githubGet(repoApiBase(repo), null);
   if (res.status === 404) {
-    throw new RepoError(`Dépôt ${repoSlug(repo)} introuvable. Vérifie le nom : il doit exister et être public.`);
+    throw new RepoError(t('engine.repositoryNotFoundCheck', { repoSlug: repoSlug(repo) }));
   }
-  if (res.status === 403 || res.status === 429)
-    throw new RepoError('Limite de requêtes GitHub atteinte : réessaie dans quelques minutes.');
-  if (!res.ok) throw new RepoError(`GitHub a répondu ${res.status}.`);
+  if (res.status === 403 || res.status === 429) throw new RepoError(t('engine.githubLimit'));
+  if (!res.ok) throw new RepoError(t('report.error.status', { status: res.status }));
   return repoInfo(repo, (await res.json()) as RepoResponse);
 }
 
@@ -167,17 +165,14 @@ export async function checkPublisherAccess(
   const res = await githubGet(repoApiBase(repo), credential.token);
   if (res.status === 404) {
     throw new RepoError(
-      `Dépôt ${repoSlug(repo)} introuvable pour le compte ${account.login}. Vérifie le nom, ou connecte-toi avec le compte propriétaire.`,
+      t('engine.repositoryNotFoundAccount', { repoSlug: repoSlug(repo), login: account.login }),
       true,
     );
   }
-  if (!res.ok) throw new RepoError(`GitHub a répondu ${res.status}.`);
+  if (!res.ok) throw new RepoError(t('report.error.status', { status: res.status }));
   const json = (await res.json()) as RepoResponse;
   if (!json.permissions?.push && !json.permissions?.admin) {
-    throw new RepoError(
-      `Le compte ${account.login} n’a pas le droit de publier sur ${repoSlug(repo)}. Connecte-toi avec le compte propriétaire du dépôt.`,
-      true,
-    );
+    throw new RepoError(t('engine.accountIsnTAllowed', { login: account.login, repoSlug: repoSlug(repo) }), true);
   }
   return { info: repoInfo(repo, json), account };
 }
@@ -206,19 +201,27 @@ async function oauthPost<T>(url: string, body: Record<string, string>, signal?: 
     body: new URLSearchParams(body).toString(),
     signal: signal ?? AbortSignal.timeout(20_000),
   });
-  if (!res.ok) throw new Error(`GitHub a répondu ${res.status}.`);
+  if (!res.ok) throw new Error(t('report.error.status', { status: res.status }));
   return (await res.json()) as T;
 }
 
 const DEVICE_ERRORS: Record<string, string> = {
-  expired_token: 'Le code a expiré : recommence la connexion.',
-  access_denied: 'Connexion refusée sur GitHub.',
-  device_flow_disabled: 'La connexion par code n’est pas activée pour cette application GitHub.',
-  incorrect_client_credentials: 'Identifiant d’application GitHub invalide.',
+  get expired_token() {
+    return t('engine.codeExpiredStartSign');
+  },
+  get access_denied() {
+    return t('engine.signRefusedGithub');
+  },
+  get device_flow_disabled() {
+    return t('engine.signCodeIsnT2');
+  },
+  get incorrect_client_credentials() {
+    return t('engine.invalidGithubAppId');
+  },
 };
 
 export async function startDeviceLogin(): Promise<DeviceLogin & { deviceCode: string; interval: number }> {
-  if (!GITHUB_OAUTH_CLIENT_ID) throw new Error('La connexion par code n’est pas configurée : utilise un jeton.');
+  if (!GITHUB_OAUTH_CLIENT_ID) throw new Error(t('engine.signCodeIsnT'));
   const data = await oauthPost<DeviceCode & { error?: string; error_description?: string }>(
     'https://github.com/login/device/code',
     {
@@ -250,7 +253,7 @@ export async function completeDeviceLogin(
         'abort',
         () => {
           clearTimeout(timer);
-          reject(new Error('Connexion annulée.'));
+          reject(new Error(t('engine.signCancelled')));
         },
         { once: true },
       );
@@ -270,6 +273,6 @@ export async function completeDeviceLogin(
       wait += 5;
       continue;
     }
-    throw new Error(DEVICE_ERRORS[data.error ?? ''] ?? data.error_description ?? 'Connexion impossible.');
+    throw new Error(DEVICE_ERRORS[data.error ?? ''] ?? data.error_description ?? t('engine.signFailed'));
   }
 }

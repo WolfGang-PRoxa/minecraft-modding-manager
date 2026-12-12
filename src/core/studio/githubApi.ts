@@ -7,6 +7,7 @@ import type { GhAsset, GhRelease } from '../../shared/releases';
 import type { RepoRef } from '../../shared/types';
 import { GITHUB_HEADERS, repoApiBase, userApiUrl } from '../githubEnv';
 import { StudioError } from './analyze';
+import { t } from '../../shared/i18n';
 
 export class GitHubError extends StudioError {
   constructor(
@@ -19,7 +20,7 @@ export class GitHubError extends StudioError {
 
 export class CancelledError extends StudioError {
   constructor() {
-    super('Publication arrêtée.');
+    super(t('engine.publishingStopped'));
   }
 }
 
@@ -34,25 +35,19 @@ async function toGitHubError(res: Response, method: string, url: string, repo: R
   const where = `${method} ${new URL(url).pathname}`;
   switch (res.status) {
     case 401:
-      return new GitHubError(
-        'GitHub refuse la connexion (jeton expiré ou révoqué) : reconnecte-toi dans les paramètres.',
-        401,
-      );
+      return new GitHubError(t('engine.githubRefusesSignToken'), 401);
     case 403:
       if (res.headers.get('x-ratelimit-remaining') === '0') {
-        return new GitHubError('Limite de requêtes GitHub atteinte : réessaie dans quelques minutes.', 403);
+        return new GitHubError(t('engine.githubRequestLimitReached'), 403);
       }
-      return new GitHubError(
-        `GitHub refuse l’opération (${where}) : le compte connecté doit pouvoir publier sur ${repoSlug(repo)}.`,
-        403,
-      );
+      return new GitHubError(t('engine.githubRefusesOperationSigned', { where, repoSlug: repoSlug(repo) }), 403);
     case 404:
-      return new GitHubError(
-        `Introuvable sur GitHub (${where}) : vérifie que le compte connecté a accès au dépôt ${repoSlug(repo)}.`,
-        404,
-      );
+      return new GitHubError(t('engine.notFoundGithubCheck', { where, repoSlug: repoSlug(repo) }), 404);
     default:
-      return new GitHubError(`GitHub a répondu ${res.status} (${where})${detail ? ` : ${detail}` : ''}.`, res.status);
+      return new GitHubError(
+        t('engine.githubAnswered', { status: res.status, where, value: detail ? ` : ${detail}` : '' }),
+        res.status,
+      );
   }
 }
 
@@ -82,7 +77,7 @@ export class GitHubClient {
     try {
       res = await fetch(url, { method, signal: AbortSignal.timeout(60_000), ...init });
     } catch {
-      throw new StudioError('Impossible de joindre GitHub. Vérifie ta connexion internet.');
+      throw new StudioError(t('main.canTReachGithub'));
     }
     if (!res.ok && res.status !== 302) throw await toGitHubError(res, method, url, this.repo);
     return res;
@@ -201,7 +196,7 @@ export class GitHubClient {
               try {
                 resolvePromise(JSON.parse(text) as GhAsset);
               } catch {
-                reject(new StudioError(`Réponse inattendue de GitHub après l’envoi de ${name}.`));
+                reject(new StudioError(t('engine.unexpectedAnswerGithubAfter', { name })));
               }
               return;
             }
@@ -211,16 +206,22 @@ export class GitHubClient {
             } catch {
               detail = text.slice(0, 200);
             }
-            reject(new GitHubError(`GitHub a refusé ${name} (${status})${detail ? ` : ${detail}` : ''}.`, status));
+            reject(
+              new GitHubError(t('engine.githubRefused', { name, status, value: detail ? ` : ${detail}` : '' }), status),
+            );
           });
         },
       );
       const onAbort = () => req.destroy(new CancelledError());
       signal?.addEventListener('abort', onAbort, { once: true });
-      req.setTimeout(120_000, () => req.destroy(new StudioError('GitHub ne répond plus.')));
+      req.setTimeout(120_000, () => req.destroy(new StudioError(t('engine.githubNoLongerAnswers'))));
       req.on('error', (err) => {
         signal?.removeEventListener('abort', onAbort);
-        reject(err instanceof StudioError ? err : new StudioError(`Envoi de ${name} interrompu : ${err.message}`));
+        reject(
+          err instanceof StudioError
+            ? err
+            : new StudioError(t('engine.sendingInterrupted', { name, message: err.message })),
+        );
       });
 
       if ('data' in source) {

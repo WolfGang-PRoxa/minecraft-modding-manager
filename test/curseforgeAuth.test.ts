@@ -12,6 +12,7 @@ import {
 import { useSettingsFile } from '../src/core/settings';
 import { startFakeCurseForge, VALID_API_KEY, VALID_UPLOAD_TOKEN, type FakeCurseForge } from './support/fakeCurseForge';
 import { tempDir } from './support/fixtures';
+import './helpers/french';
 
 describe('compte CurseForge', () => {
   let curseforge: FakeCurseForge;

@@ -4,6 +4,7 @@ import { join, resolve } from 'node:path';
 import type { MaintenanceRecord } from '../../shared/studio';
 import { pathExists, readJson, writeJsonAtomic } from '../fsutil';
 import { settingsDir } from '../settings';
+import { t } from '../../shared/i18n';
 
 interface PackState {
   /** Dernière recherche de mises à jour (un passage remis à plus tard ne compte pas). */
@@ -29,8 +30,7 @@ async function stillPending(record: MaintenanceRecord | null): Promise<boolean> 
   return awaitsDecision(record) && Boolean(record?.trialPath) && (await pathExists(record!.trialPath!));
 }
 
-const STALE_TRIAL =
-  'L’essai n’existe plus (reporté ou supprimé en dehors des mises à jour automatiques) : plus rien à décider.';
+const STALE_TRIAL = () => t('engine.trialNoLongerExists2');
 
 /**
  * Le dernier passage tel qu'il faut le montrer : un essai en attente dont le dossier a disparu n'attend plus rien.
@@ -38,7 +38,7 @@ const STALE_TRIAL =
  */
 export async function currentRecord(record: MaintenanceRecord | null): Promise<MaintenanceRecord | null> {
   if (!record || !awaitsDecision(record) || !record.trialPath || (await stillPending(record))) return record;
-  return { ...record, outcome: 'skipped', message: STALE_TRIAL, trialPath: null };
+  return { ...record, outcome: 'skipped', message: STALE_TRIAL(), trialPath: null };
 }
 
 /**

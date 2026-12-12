@@ -9,6 +9,7 @@ import type { ContentKind } from '../../shared/content';
 import { findRootPrefix, openEntry, openZip, readEntries } from '../zip';
 import { describeError, StudioError } from './analyze';
 import type { ContentAnalysis, LocalContentVersion, LocalJar } from './mods';
+import { t } from '../../shared/i18n';
 
 /**
  * Formats des packs de ressources et versions de Minecraft (sorties, pas les snapshots) qui les lisent, d'après
@@ -108,7 +109,7 @@ export async function readPackZip(file: string, kind: 'resourcepack' | 'shader')
   try {
     zip = await openZip(file);
   } catch {
-    throw new StudioError('Ce fichier n’est pas un zip lisible.');
+    throw new StudioError(t('engine.fileNotReadableZip'));
   }
   try {
     const entries = await readEntries(zip);
@@ -121,16 +122,16 @@ export async function readPackZip(file: string, kind: 'resourcepack' | 'shader')
     };
     if (kind === 'shader') {
       const root = entries.map((e) => /^(?:([^/]+)\/)?shaders\//.exec(e.fileName)).find(Boolean);
-      if (!root) throw new StudioError('Pas de dossier shaders/ : ce zip n’est pas un pack de shaders.');
+      if (!root) throw new StudioError(t('engine.noShadersFolderZip'));
       return { description: null, minecraftVersions: [], range: null, icon: null };
     }
     const prefix = findRootPrefix(entries, 'pack.mcmeta');
-    if (prefix === null) throw new StudioError('Pas de pack.mcmeta : ce zip n’est pas un pack de ressources.');
+    if (prefix === null) throw new StudioError(t('engine.noPackMcmetaZip'));
     let mcmeta: { pack?: Record<string, unknown> };
     try {
       mcmeta = JSON.parse((await read(`${prefix}pack.mcmeta`))!.toString('utf8').replace(/^﻿/, '')) as typeof mcmeta;
     } catch {
-      throw new StudioError('pack.mcmeta est illisible (JSON invalide).');
+      throw new StudioError(t('engine.packMcmetaCanT'));
     }
     const formats = packFormats(mcmeta.pack ?? {});
     const description = stripCodes(plainText(mcmeta.pack?.description));
@@ -140,7 +141,7 @@ export async function readPackZip(file: string, kind: 'resourcepack' | 'shader')
       range: formats
         ? formats.min === formats.max
           ? `format ${formats.min}`
-          : `formats ${formats.min} à ${formats.max}`
+          : t('engine.formats', { min: formats.min, max: formats.max })
         : null,
       icon: await read(`${prefix}pack.png`),
     };
@@ -227,7 +228,7 @@ export async function scanPackFolder(
   const badFiles: LocalJar[] = [];
   for (const [number, list] of [...byNumber].sort(([a], [b]) => a - b)) {
     if (list.length > 1) {
-      errors.push(`Plusieurs zips pour la v${number} (${list.map((f) => f.fileName).join(', ')}) : n’en garde qu’un.`);
+      errors.push(t('engine.severalZips', { number, join: list.map((f) => f.fileName).join(', ') }));
       continue;
     }
     const [zip] = list;
@@ -259,6 +260,6 @@ export function packMarker(kind: Extract<ContentKind, 'resourcepack' | 'shader'>
   markerLabel: string;
 } {
   return kind === 'shader'
-    ? { marker: (rel) => rel.startsWith('shaders/'), markerLabel: 'Le dossier shaders/' }
+    ? { marker: (rel) => rel.startsWith('shaders/'), markerLabel: t('engine.shadersFolder') }
     : { marker: (rel) => rel === 'pack.mcmeta', markerLabel: 'pack.mcmeta' };
 }

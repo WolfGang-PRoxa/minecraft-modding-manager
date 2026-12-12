@@ -6,6 +6,7 @@ import { promisify } from 'node:util';
 import { CURSEFORGE_OVERWOLF_UID } from '../shared/config';
 import type { CurseForgeFlavor, CurseForgeRestartResult, CurseForgeStatus, Settings } from '../shared/types';
 import { pathExists } from './fsutil';
+import { t } from '../shared/i18n';
 
 const execFileAsync = promisify(execFile);
 
@@ -247,11 +248,11 @@ function taskkill(pids: number[], force: boolean): Promise<void> {
  */
 export async function restartCurseForge(instancesDir: string): Promise<CurseForgeRestartResult> {
   if (await isGameRunningFrom(instancesDir)) {
-    return { ok: false, error: 'Minecraft est lancé depuis CurseForge : ferme le jeu, puis relance CurseForge.' };
+    return { ok: false, error: t('engine.minecraftWasStartedCurseforge') };
   }
   const stopped = await stopCurseForge(instancesDir);
   if (!stopped.ok) return stopped;
-  return (await launchCurseForge()) ? { ok: true } : { ok: false, error: 'CurseForge est introuvable sur ce PC.' };
+  return (await launchCurseForge()) ? { ok: true } : { ok: false, error: t('engine.curseforgeCanTFound') };
 }
 
 /** Ferme CurseForge s'il est ouvert ; `wasRunning` dit s'il faudra le rouvrir. */
@@ -260,7 +261,7 @@ export async function stopCurseForge(
 ): Promise<{ ok: true; wasRunning: boolean } | { ok: false; error: string }> {
   const processes = await curseForgeProcesses(instancesDir);
   if (processes.length === 0) return { ok: true, wasRunning: false };
-  const notClosed = { ok: false, error: 'CurseForge ne s’est pas fermé : ferme-le à la main, puis réessaie.' } as const;
+  const notClosed = { ok: false, error: t('engine.curseforgeDidnTClose') } as const;
   // D'abord comme la croix de sa fenêtre ; s'il reste dans la zone de notification, de force. La page de
   // l'application Overwolf n'a pas de fenêtre à elle : elle est arrêtée de force tout de suite.
   const windowed = processes.filter((p) => !p.overwolfPage).map((p) => p.pid);

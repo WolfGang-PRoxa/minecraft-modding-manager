@@ -3,6 +3,7 @@ import { open, mkdir } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { removeQuietly, renameWithRetry } from './fsutil';
+import { t } from '../shared/i18n';
 
 // Téléchargement différentiel d'un installeur, à partir des fichiers `.blockmap` qu'electron-builder écrit à côté
 // (gzip d'un JSON `{ version: "2", files: [{ name, offset, checksums, sizes }] }`). Un blockmap découpe le fichier en
@@ -52,7 +53,7 @@ export function parseBlockMap(data: Buffer): BlockMap {
   try {
     parsed = JSON.parse(gunzipSync(data).toString('utf8'));
   } catch {
-    throw new Error('Blockmap illisible.');
+    throw new Error(t('engine.unreadableBlockmap'));
   }
   const map = parsed as BlockMap;
   const valid =
@@ -72,7 +73,7 @@ export function parseBlockMap(data: Buffer): BlockMap {
         file.checksums.every((checksum) => typeof checksum === 'string') &&
         file.sizes.every((size) => Number.isSafeInteger(size) && size > 0),
     );
-  if (!valid) throw new Error('Blockmap invalide.');
+  if (!valid) throw new Error(t('engine.invalidBlockmap'));
   return map;
 }
 
@@ -115,7 +116,7 @@ export function planDifferential(oldMap: BlockMap, newMap: BlockMap): DiffPlan {
   };
   let position = 0;
   for (const block of fresh.blocks.slice().sort((a, b) => a.offset - b.offset)) {
-    if (block.offset !== position) throw new Error('Blockmap invalide : blocs non contigus.');
+    if (block.offset !== position) throw new Error(t('engine.invalidBlockmapNonContiguous'));
     const from = known.get(`${block.checksum}:${block.size}`);
     if (from === undefined) push('download', block.offset, block.offset + block.size);
     else push('copy', from, from + block.size);
@@ -181,8 +182,7 @@ export async function downloadDifferential(
   };
 
   try {
-    if ((await base.stat()).size !== plan.baseSize)
-      throw new Error('Le fichier de base ne correspond pas à son blockmap.');
+    if ((await base.stat()).size !== plan.baseSize) throw new Error(t('engine.baseFileDoesnT'));
     const buffer = Buffer.allocUnsafe(1024 * 1024);
     for (const op of plan.operations) {
       signal?.throwIfAborted();
@@ -190,7 +190,7 @@ export async function downloadDifferential(
         for (let position = op.start; position < op.end;) {
           const length = Math.min(buffer.length, op.end - position);
           const { bytesRead } = await base.read(buffer, 0, length, position);
-          if (bytesRead !== length) throw new Error('Lecture du fichier de base interrompue.');
+          if (bytesRead !== length) throw new Error(t('engine.readingBaseFileInterrupted'));
           await write(buffer.subarray(0, length));
           position += length;
         }
@@ -205,12 +205,12 @@ export async function downloadDifferential(
       // 200 : le serveur ignore les plages et enverrait tout le fichier.
       if (res.status !== 206 || !res.body) {
         await res.body?.cancel().catch(() => {});
-        throw new Error(`Téléchargement partiel refusé (HTTP ${res.status}).`);
+        throw new Error(t('engine.partialDownloadRefusedHttp', { status: res.status }));
       }
       const range = /^bytes (\d+)-(\d+)\//.exec(res.headers.get('content-range') ?? '');
       if (!range || Number(range[1]) !== op.start || Number(range[2]) !== op.end - 1) {
         await res.body.cancel().catch(() => {});
-        throw new Error('Le serveur n’a pas renvoyé la plage demandée.');
+        throw new Error(t('engine.serverDidnTReturn'));
       }
       let received = 0;
       const reader = res.body.getReader();
@@ -220,7 +220,7 @@ export async function downloadDifferential(
         received += value.byteLength;
         if (received > expected) {
           await reader.cancel().catch(() => {});
-          throw new Error('Le serveur a renvoyé plus que la plage demandée.');
+          throw new Error(t('engine.serverReturnedMoreThan'));
         }
         await write(value);
         done += value.byteLength;
@@ -230,9 +230,9 @@ export async function downloadDifferential(
           onProgress({ done, total: plan.downloadSize });
         }
       }
-      if (received !== expected) throw new Error('Le téléchargement a été interrompu avant la fin.');
+      if (received !== expected) throw new Error(t('main.downloadInterruptedBeforeEnd'));
     }
-    if (written !== plan.size) throw new Error('Le fichier assemblé n’a pas la taille attendue.');
+    if (written !== plan.size) throw new Error(t('engine.assembledFileDoesnT'));
   } catch (err) {
     await out.close().catch(() => {});
     await base.close().catch(() => {});

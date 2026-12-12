@@ -10,6 +10,7 @@ import { readJson, writeJsonAtomic } from './fsutil';
 import { protectSecret, unprotectSecret } from './powershell';
 import { settingsDir } from './settings';
 import { StudioError } from './studio/analyze';
+import { t } from '../shared/i18n';
 
 const MODRINTH_API = 'https://api.modrinth.com';
 /** Modrinth exige un User-Agent propre à l'application, avec un moyen de contact. */
@@ -74,7 +75,7 @@ export async function checkModrinthToken(
       signal: AbortSignal.timeout(20_000),
     });
   } catch {
-    return { valid: null, username: null, error: 'Modrinth est injoignable. Vérifie ta connexion internet.' };
+    return { valid: null, username: null, error: t('engine.modrinthUnreachable') };
   }
   if (res.ok) {
     const user = (await res.json().catch(() => ({}))) as { username?: unknown };
@@ -84,10 +85,10 @@ export async function checkModrinthToken(
     return {
       valid: false,
       username: null,
-      error: 'Modrinth refuse ce jeton (absent, expiré, ou sans le droit « Read user data »).',
+      error: t('engine.modrinthRefusesTokenMissing'),
     };
   }
-  return { valid: null, username: null, error: `Modrinth a répondu ${res.status}.` };
+  return { valid: null, username: null, error: t('engine.modrinthAnswered', { status: res.status }) };
 }
 
 /** Le jeton est-il là, et accepté par Modrinth (`check: false` : sans le demander). */
@@ -106,9 +107,9 @@ export async function saveModrinthToken(value: string | null): Promise<void> {
     await rm(storeFile(), { force: true });
   } else {
     const trimmed = value.trim();
-    if (!trimmed) throw new Error('Colle le jeton avant d’enregistrer.');
+    if (!trimmed) throw new Error(t('engine.pasteTokenFirst'));
     const { valid, error } = await checkModrinthToken(trimmed);
-    if (valid !== true) throw new Error(error ?? 'Modrinth n’a pas confirmé ce jeton.');
+    if (valid !== true) throw new Error(error ?? t('engine.modrinthDidnTConfirm'));
     await writeJsonAtomic(storeFile(), {
       token: { value: await protectSecret(trimmed), savedAt: new Date().toISOString() },
     });
@@ -160,7 +161,7 @@ export class ModrinthClient {
 
   static async create(options: { dotenvDir?: string } = {}): Promise<ModrinthClient> {
     const token = await modrinthToken(options);
-    if (!token) throw new StudioError('Aucun jeton Modrinth : enregistre-le dans Paramètres → Compte Modrinth.');
+    if (!token) throw new StudioError(t('engine.noModrinthTokenSave'));
     return new ModrinthClient(token.value);
   }
 
@@ -174,14 +175,12 @@ export class ModrinthClient {
         signal: AbortSignal.timeout(body ? 600_000 : 60_000),
       });
     } catch {
-      throw new StudioError('Modrinth est injoignable. Vérifie ta connexion internet.');
+      throw new StudioError(t('engine.modrinthUnreachable'));
     }
     if (res.status === 404) return null;
     const text = await res.text();
     if (res.status === 401 || res.status === 403) {
-      throw new StudioError(
-        'Modrinth refuse le jeton : vérifie ses droits (lire les projets, créer des versions) dans Paramètres → Compte Modrinth.',
-      );
+      throw new StudioError(t('engine.modrinthRefusesTokenCheck'));
     }
     if (!res.ok) {
       let detail = text.slice(0, 300);
@@ -190,7 +189,7 @@ export class ModrinthClient {
       } catch {
         // réponse non JSON
       }
-      throw new StudioError(`Modrinth a refusé la demande (${res.status}) : ${detail}`);
+      throw new StudioError(t('engine.modrinthRefusedRequest', { status: res.status, detail }));
     }
     return (text ? JSON.parse(text) : null) as T;
   }
@@ -228,7 +227,7 @@ export class ModrinthClient {
     );
     for (const [i, file] of version.files.entries()) form.set(parts[i], await openAsBlob(file), basename(file));
     const created = await this.request<MrVersion>('POST', '/version', form);
-    if (!created?.id) throw new StudioError('Modrinth n’a pas renvoyé la version créée.');
+    if (!created?.id) throw new StudioError(t('engine.modrinthDidnTReturn'));
     return created;
   }
 }

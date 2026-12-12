@@ -4,6 +4,7 @@ import { openAsBlob } from 'node:fs';
 import { basename } from 'node:path';
 import { curseForgeApis, curseForgeSecret } from './curseforgeAuth';
 import { StudioError } from './studio/analyze';
+import { t } from '../shared/i18n';
 
 interface GameVersion {
   id: number;
@@ -13,29 +14,75 @@ interface GameVersion {
 
 /** États d'un fichier sur CurseForge (FileStatus de l'API), tels qu'on les dit au publieur. */
 export const FILE_STATUS_LABELS: Record<number, string> = {
-  1: 'en traitement',
-  2: 'modifications demandées',
-  3: 'en cours de modération',
-  4: 'approuvé',
-  5: 'refusé',
-  6: 'refusé (logiciel malveillant détecté)',
-  7: 'supprimé',
-  8: 'archivé',
-  9: 'en test',
-  10: 'publié',
-  11: 'prêt pour la modération',
-  12: 'obsolète',
-  13: 'en traitement',
-  14: 'en attente de publication',
-  15: 'échec de la publication',
-  16: 'en traitement',
-  17: 'en traitement',
-  18: 'en cours de modération',
-  19: 'analyse antivirus en cours',
-  20: 'en traitement',
-  21: 'publication programmée',
-  22: 'en traitement',
-  23: 'en traitement',
+  get 1() {
+    return t('cf.status.processing');
+  },
+  get 2() {
+    return t('engine.changesRequested');
+  },
+  get 3() {
+    return t('cf.status.underReview');
+  },
+  get 4() {
+    return t('engine.approved');
+  },
+  get 5() {
+    return t('engine.rejected');
+  },
+  get 6() {
+    return t('engine.rejectedMalwareDetected');
+  },
+  get 7() {
+    return t('engine.deleted');
+  },
+  get 8() {
+    return t('engine.archived');
+  },
+  get 9() {
+    return t('engine.testing');
+  },
+  get 10() {
+    return t('engine.released');
+  },
+  get 11() {
+    return t('engine.readyReview');
+  },
+  get 12() {
+    return t('engine.deprecated');
+  },
+  get 13() {
+    return t('cf.status.processing');
+  },
+  get 14() {
+    return t('engine.awaitingPublishing');
+  },
+  get 15() {
+    return t('engine.publishingFailed');
+  },
+  get 16() {
+    return t('cf.status.processing');
+  },
+  get 17() {
+    return t('cf.status.processing');
+  },
+  get 18() {
+    return t('cf.status.underReview');
+  },
+  get 19() {
+    return t('engine.antivirusScanProgress');
+  },
+  get 20() {
+    return t('cf.status.processing');
+  },
+  get 21() {
+    return t('engine.scheduledPublishing');
+  },
+  get 22() {
+    return t('cf.status.processing');
+  },
+  get 23() {
+    return t('cf.status.processing');
+  },
 };
 
 /** Visible des joueurs (approuvé ou publié). */
@@ -48,8 +95,7 @@ export class CurseForgeUploader {
 
   static async create(options: { dotenvDir?: string } = {}): Promise<CurseForgeUploader> {
     const token = await curseForgeSecret('uploadToken', options);
-    if (!token)
-      throw new StudioError('Aucun jeton d’auteur CurseForge : enregistre-le dans Paramètres → Compte CurseForge.');
+    if (!token) throw new StudioError(t('engine.noCurseforgeAuthorToken'));
     return new CurseForgeUploader(token.value);
   }
 
@@ -61,11 +107,10 @@ export class CurseForgeUploader {
         signal: AbortSignal.timeout(60_000),
       });
     } catch {
-      throw new StudioError('CurseForge est injoignable. Vérifie ta connexion internet.');
+      throw new StudioError(t('engine.curseforgeUnreachable'));
     }
-    if (res.status === 401 || res.status === 403)
-      throw new StudioError('CurseForge refuse le jeton d’auteur : vérifie-le dans Paramètres → Compte CurseForge.');
-    if (!res.ok) throw new StudioError(`CurseForge a répondu ${res.status} (${path}).`);
+    if (res.status === 401 || res.status === 403) throw new StudioError(t('engine.curseforgeRefusesAuthorToken'));
+    if (!res.ok) throw new StudioError(t('engine.curseforgeAnswered', { status: res.status, path }));
     return (await res.json()) as T;
   }
 
@@ -89,7 +134,7 @@ export class CurseForgeUploader {
     const ids: number[] = [];
     for (const name of Array.isArray(minecraftVersion) ? minecraftVersion : [minecraftVersion]) {
       const game = versions.find((v) => v.name === name && minecraftTypes.has(v.gameVersionTypeID));
-      if (!game) throw new StudioError(`CurseForge ne connaît pas Minecraft ${name}.`);
+      if (!game) throw new StudioError(t('engine.curseforgeDoesnTKnow', { name }));
       ids.push(game.id);
     }
     for (const value of Array.isArray(loader) ? loader : [loader]) {
@@ -137,7 +182,7 @@ export class CurseForgeUploader {
         signal: AbortSignal.timeout(600_000),
       });
     } catch {
-      throw new StudioError('Envoi vers CurseForge interrompu : vérifie ta connexion internet.');
+      throw new StudioError(t('engine.sendingCurseforgeInterruptedCheck'));
     }
     const text = await res.text();
     if (!res.ok) {
@@ -148,14 +193,12 @@ export class CurseForgeUploader {
         // réponse non JSON
       }
       if (res.status === 403 || res.status === 401)
-        throw new StudioError(
-          `CurseForge refuse l’envoi : ${detail} (le jeton doit appartenir à un auteur du projet).`,
-        );
-      if (res.status === 404) throw new StudioError(`Projet CurseForge ${projectId} introuvable.`);
-      throw new StudioError(`CurseForge a refusé le fichier (${res.status}) : ${detail}`);
+        throw new StudioError(t('engine.curseforgeRefusesUploadToken', { detail }));
+      if (res.status === 404) throw new StudioError(t('engine.curseforgeProjectCanT2', { projectId }));
+      throw new StudioError(t('engine.curseforgeRefusedFile', { status: res.status, detail }));
     }
     const id = Number((JSON.parse(text) as { id?: unknown }).id);
-    if (!Number.isInteger(id)) throw new StudioError('CurseForge n’a pas renvoyé l’identifiant du fichier envoyé.');
+    if (!Number.isInteger(id)) throw new StudioError(t('engine.curseforgeDidnTReturn'));
     return id;
   }
 }

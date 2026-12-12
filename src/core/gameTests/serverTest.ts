@@ -14,6 +14,7 @@ import { curseForgeInstallDir, findJava, javaRequirement } from './java';
 import { LogIssueCollector } from './logIssues';
 import { ensureServer, parseLoader } from './serverInstall';
 import { readProfileMods } from './staticChecks';
+import { t } from '../../shared/i18n';
 
 type Json = Record<string, unknown>;
 
@@ -113,15 +114,15 @@ export async function runServerTest(profilePath: string, options: ServerTestOpti
   const signature = (await modsOf(profilePath))?.signature ?? null;
   const minecraftVersion = typeof instance.gameVersion === 'string' ? instance.gameVersion : null;
   const modLoader = ((instance.baseModLoader as Json | null)?.name as string | undefined) ?? null;
-  if (!minecraftVersion) throw new StudioError('Ce profil n’indique pas sa version de Minecraft.');
+  if (!minecraftVersion) throw new StudioError(t('engine.noMinecraftVersion'));
   const loader = parseLoader(modLoader, minecraftVersion);
-  if (!loader) throw new StudioError(`Chargeur non pris en charge pour le test du serveur : ${modLoader ?? 'aucun'}.`);
+  if (!loader) throw new StudioError(t('engine.loaderNotSupportedServer', { loader: modLoader ?? t('engine.none') }));
 
   const installDir = curseForgeInstallDir(options.instancesDir);
   const java = await findJava(installDir, await javaRequirement(installDir, minecraftVersion));
   const server = await ensureServer(options.cacheDir, loader, java, step);
 
-  step('Préparation du serveur');
+  step(t('engine.preparingServer'));
   for (const entry of RUN_ENTRIES) await rm(join(server.dir, entry), { recursive: true, force: true });
   await mkdir(join(server.dir, 'mods'), { recursive: true });
   const skipped = new Set(clientOnly);
@@ -158,7 +159,7 @@ export async function runServerTest(profilePath: string, options: ServerTestOpti
   );
 
   const memory = Number(instance.allocatedMemory) >= 1024 ? Number(instance.allocatedMemory) : 4096;
-  step('Démarrage du serveur');
+  step(t('engine.startingServer'));
   const issues = new LogIssueCollector();
   const report = (
     outcome: ServerTestReport['outcome'],
@@ -200,7 +201,7 @@ export async function runServerTest(profilePath: string, options: ServerTestOpti
     const stop = () => {
       if (stopRequested || child.exitCode !== null) return;
       stopRequested = true;
-      step('Arrêt du serveur');
+      step(t('engine.stoppingServer'));
       child.stdin.write('stop\n');
       setTimeout(() => child.kill(), 60_000).unref();
     };
@@ -218,11 +219,11 @@ export async function runServerTest(profilePath: string, options: ServerTestOpti
           done = true;
           clearTimeout(timeout);
           if (!options.whileRunning) {
-            step('Serveur démarré : arrêt');
+            step(t('engine.serverStartedStopping'));
             stop();
             continue;
           }
-          step('Serveur démarré');
+          step(t('engine.serverStarted'));
           const session: ServerSession = {
             port,
             command: (text) => child.exitCode === null && !stopRequested && child.stdin.write(`${text}\n`),
@@ -255,7 +256,7 @@ export async function runServerTest(profilePath: string, options: ServerTestOpti
         return resolve(
           report(
             'started',
-            `Le serveur a démarré avec ${mods} mods, puis s’est arrêté normalement.${playError ? ` ${playError}` : ''}`,
+            t('engine.serverStartedModsThen', { mods, value: playError ? ` ${playError}` : '' }),
             tail,
             null,
           ),
@@ -263,18 +264,23 @@ export async function runServerTest(profilePath: string, options: ServerTestOpti
       }
       if (done && reason === 'exit') {
         const message = crash?.description
-          ? `Le serveur a planté pendant la partie : ${crash.description}${crash.suspects.length ? ` (mods suspectés : ${crash.suspects.join(', ')})` : ''}.`
-          : `Le serveur s’est arrêté pendant la partie (code ${code}).`;
+          ? t('engine.serverCrashedDuringGame', {
+              description: crash.description,
+              suspects: crash.suspects.length ? t('engine.suspectedMods', { list: crash.suspects.join(', ') }) : '',
+            })
+          : t('engine.serverStoppedDuringGame', { code });
         return resolve(report('crashed', message, tail, crash));
       }
-      if (reason === 'timeout')
-        return resolve(report('timeout', 'Le serveur n’a pas fini de démarrer à temps.', tail, crash));
-      if (reason === 'cancelled') return resolve(report('failed', 'Test arrêté.', tail, crash));
+      if (reason === 'timeout') return resolve(report('timeout', t('engine.serverDidnTFinish'), tail, crash));
+      if (reason === 'cancelled') return resolve(report('failed', t('engine.testStopped'), tail, crash));
       if (reason === 'error')
-        return resolve(report('failed', `Java n’a pas pu démarrer : ${error?.message ?? ''}`, tail, null));
+        return resolve(report('failed', t('engine.javaCouldNotStart', { message: error?.message ?? '' }), tail, null));
       const message = crash?.description
-        ? `Le serveur a planté : ${crash.description}${crash.suspects.length ? ` (mods suspectés : ${crash.suspects.join(', ')})` : ''}.`
-        : `Le serveur s’est arrêté avant d’avoir démarré (code ${code}).`;
+        ? t('engine.serverCrashed', {
+            description: crash.description,
+            suspects: crash.suspects.length ? t('engine.suspectedMods', { list: crash.suspects.join(', ') }) : '',
+          })
+        : t('engine.serverStoppedBeforeHad', { code });
       resolve(report(crash ? 'crashed' : 'failed', message, tail, crash));
     }
     child.on('error', (err) => void finish('error', null, err));

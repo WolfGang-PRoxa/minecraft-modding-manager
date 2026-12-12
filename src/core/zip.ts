@@ -4,6 +4,7 @@ import { dirname, isAbsolute, resolve, sep } from 'node:path';
 import { Transform, type Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import yauzl from 'yauzl';
+import { t } from '../shared/i18n';
 
 export function openZip(file: string): Promise<yauzl.ZipFile> {
   return new Promise((resolvePromise, reject) => {
@@ -34,10 +35,10 @@ export function openEntry(zip: yauzl.ZipFile, entry: yauzl.Entry): Promise<Reada
 function safeTarget(root: string, relative: string): string {
   const segments = relative.split('/').filter(Boolean);
   const invalid = segments.some((s) => s === '..' || s.includes(':') || /[<>"|?*]/.test(s));
-  if (invalid || isAbsolute(relative)) throw new Error(`Chemin invalide dans l'archive : ${relative}`);
+  if (invalid || isAbsolute(relative)) throw new Error(t('engine.invalidArchivePath', { path: relative }));
   const target = resolve(root, ...segments);
   if (target !== root && !target.startsWith(root + sep)) {
-    throw new Error(`Chemin invalide dans l'archive : ${relative}`);
+    throw new Error(t('engine.invalidArchivePath', { path: relative }));
   }
   return target;
 }
@@ -71,7 +72,7 @@ export async function extractZip(file: string, destination: string, options: Ext
     const entries = await readEntries(zip);
     const prefix = findRootPrefix(entries, options.rootMarker);
     if (prefix === null) {
-      throw new Error(`Archive invalide : ${options.rootMarker} est introuvable.`);
+      throw new Error(t('engine.invalidArchiveMarker', { marker: options.rootMarker }));
     }
 
     const root = resolve(destination);

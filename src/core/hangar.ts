@@ -10,6 +10,7 @@ import { readJson, writeJsonAtomic } from './fsutil';
 import { protectSecret, unprotectSecret } from './powershell';
 import { settingsDir } from './settings';
 import { StudioError } from './studio/analyze';
+import { t } from '../shared/i18n';
 
 const HANGAR_API = 'https://hangar.papermc.io';
 const USER_AGENT = `${APP_REPO.owner}/${APP_REPO.name} (github.com/${APP_REPO.owner}/${APP_REPO.name})`;
@@ -75,7 +76,7 @@ async function authenticate(apiKey: string): Promise<{ token: string; expiresAt:
       signal: AbortSignal.timeout(20_000),
     });
   } catch {
-    throw new StudioError('Hangar est injoignable. Vérifie ta connexion internet.');
+    throw new StudioError(t('engine.hangarUnreachable'));
   }
   if (!res.ok) return { status: res.status };
   const session = (await res.json()) as { token?: unknown; expiresIn?: unknown };
@@ -94,8 +95,8 @@ export async function checkHangarKey(
     const result = await authenticate(value);
     if ('token' in result) return { valid: true, username: accountOf(result.token), error: null };
     if (result.status === 400 || result.status === 401 || result.status === 403)
-      return { valid: false, username: null, error: 'Hangar refuse cette clé d’API.' };
-    return { valid: null, username: null, error: `Hangar a répondu ${result.status}.` };
+      return { valid: false, username: null, error: t('engine.hangarRefusesApiKey2') };
+    return { valid: null, username: null, error: t('engine.hangarAnswered', { status: result.status }) };
   } catch (err) {
     return { valid: null, username: null, error: err instanceof Error ? err.message : String(err) };
   }
@@ -116,9 +117,9 @@ export async function saveHangarKey(value: string | null): Promise<void> {
     await rm(storeFile(), { force: true });
   } else {
     const trimmed = value.trim();
-    if (!trimmed) throw new Error('Colle la clé avant d’enregistrer.');
+    if (!trimmed) throw new Error(t('engine.pasteKeyBeforeSaving'));
     const { valid, error } = await checkHangarKey(trimmed);
-    if (valid !== true) throw new Error(error ?? 'Hangar n’a pas confirmé cette clé.');
+    if (valid !== true) throw new Error(error ?? t('engine.hangarDidnTConfirm'));
     await writeJsonAtomic(storeFile(), {
       apiKey: { value: await protectSecret(trimmed), savedAt: new Date().toISOString() },
     });
@@ -164,15 +165,14 @@ export class HangarClient {
 
   static async create(options: { dotenvDir?: string } = {}): Promise<HangarClient> {
     const key = await hangarKey(options);
-    if (!key) throw new StudioError('Aucune clé d’API Hangar : enregistre-la dans Paramètres → Compte Hangar.');
+    if (!key) throw new StudioError(t('engine.noHangarApiKey'));
     return new HangarClient(key.value);
   }
 
   private async token(): Promise<string> {
     if (this.session && this.session.expiresAt > Date.now()) return this.session.token;
     const result = await authenticate(this.apiKey);
-    if (!('token' in result))
-      throw new StudioError('Hangar refuse la clé d’API : vérifie-la dans Paramètres → Compte Hangar.');
+    if (!('token' in result)) throw new StudioError(t('engine.hangarRefusesApiKey'));
     this.session = result;
     return result.token;
   }
@@ -188,14 +188,11 @@ export class HangarClient {
       });
     } catch (err) {
       if (err instanceof StudioError) throw err;
-      throw new StudioError('Hangar est injoignable. Vérifie ta connexion internet.');
+      throw new StudioError(t('engine.hangarUnreachable'));
     }
     if (res.status === 404) return null;
     const text = await res.text();
-    if (res.status === 401 || res.status === 403)
-      throw new StudioError(
-        'Hangar refuse : la clé doit avoir le droit de créer des versions sur ce projet (create_version).',
-      );
+    if (res.status === 401 || res.status === 403) throw new StudioError(t('engine.hangarRefusesKeyMust'));
     if (!res.ok) {
       let detail = text.slice(0, 300);
       try {
@@ -203,7 +200,7 @@ export class HangarClient {
       } catch {
         // réponse non JSON
       }
-      throw new StudioError(`Hangar a refusé la demande (${res.status}) : ${detail}`);
+      throw new StudioError(t('engine.hangarRefusedRequest', { status: res.status, detail }));
     }
     return (text ? JSON.parse(text) : null) as T;
   }

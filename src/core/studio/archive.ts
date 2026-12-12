@@ -8,14 +8,14 @@ import type { ExcludedInZip } from '../../shared/studio';
 import { removeQuietly, renameWithRetry } from '../fsutil';
 import { findRootPrefix, openEntry, openZip, readEntries } from '../zip';
 import { StudioError } from './analyze';
+import { t } from '../../shared/i18n';
 
 /** Fichiers déjà compressés : on les stocke tels quels pour aller plus vite. */
 const STORED_EXTENSIONS = new Set(['.jar', '.zip', '.png', '.jpg', '.jpeg', '.ogg', '.gz', '.7z']);
 
 const stored = (path: string) => STORED_EXTENSIONS.has(extname(path).toLowerCase());
 
-const TOO_LARGE =
-  'Le zip dépasse 2 Go, la limite de GitHub. Retire des fichiers de l’instance (shaders, packs de ressources…), ou publie ce modpack seulement sur CurseForge.';
+const TOO_LARGE = () => t('engine.zipLargerThan22');
 
 async function collectFiles(
   root: string,
@@ -58,7 +58,7 @@ export async function zipInstance(
   const excludes = [...DEFAULT_EXCLUSIONS.filter((e) => !(options.includeSaves && e === 'saves')), ...options.exclude];
   const files = await collectFiles(instanceDir, excludes);
   if (!files.some((f) => f.rel === CURSEFORGE_INSTANCE_FILE)) {
-    throw new StudioError(`${CURSEFORGE_INSTANCE_FILE} introuvable : ce dossier n’est pas une instance CurseForge.`);
+    throw new StudioError(t('engine.notFoundFolderNot', { CURSEFORGE_INSTANCE_FILE }));
   }
   await writeZip(files, destination, options);
 }
@@ -74,7 +74,7 @@ export async function zipFolder(
 ): Promise<void> {
   const files = (await collectFiles(dir, [])).filter((f) => !f.rel.split('/').some((part) => part.startsWith('.')));
   if (!files.some((f) => options.marker(f.rel)))
-    throw new StudioError(`${options.markerLabel} introuvable dans ${dir}.`);
+    throw new StudioError(t('engine.notFound', { markerLabel: options.markerLabel, dir }));
   await writeZip(files, destination, { signal: options.signal });
 }
 
@@ -97,7 +97,7 @@ async function writeZip(
   });
   const onAbort = () => {
     zip.abort();
-    out.destroy(new StudioError('Création du zip annulée.'));
+    out.destroy(new StudioError(t('engine.zipCancelled')));
   };
   options.signal?.addEventListener('abort', onAbort, { once: true });
   zip.on('progress', (p: ProgressData) => options.onProgress?.(p.fs.processedBytes, total));
@@ -110,14 +110,15 @@ async function writeZip(
     }
     await Promise.all([zip.finalize(), finished]);
     options.signal?.throwIfAborted();
-    if (options.maxSize !== undefined && (await stat(partial)).size > options.maxSize) throw new StudioError(TOO_LARGE);
+    if (options.maxSize !== undefined && (await stat(partial)).size > options.maxSize)
+      throw new StudioError(TOO_LARGE());
     await renameWithRetry(partial, destination);
   } catch (err) {
     zip.abort();
     out.destroy();
     await closed;
     await removeQuietly(partial);
-    if (options.signal?.aborted) throw new StudioError('Création du zip annulée.');
+    if (options.signal?.aborted) throw new StudioError(t('engine.zipCancelled'));
     throw err;
   } finally {
     options.signal?.removeEventListener('abort', onAbort);
@@ -174,16 +175,13 @@ export async function stripExcludedFromZip(
   const isExcluded = exclusionMatcher(patterns);
   const partial = `${file}.part`;
   const source = await openZip(file).catch(() => {
-    throw new StudioError('Zip illisible ou incomplet (copie encore en cours ?).');
+    throw new StudioError(t('engine.zipUnreadable'));
   });
   let removed = 0;
   try {
     const entries = await readEntries(source);
     const prefix = findRootPrefix(entries, CURSEFORGE_INSTANCE_FILE);
-    if (prefix === null)
-      throw new StudioError(
-        `${CURSEFORGE_INSTANCE_FILE} introuvable : ce zip ne contient pas une instance CurseForge.`,
-      );
+    if (prefix === null) throw new StudioError(t('engine.notFoundZipDoesn', { CURSEFORGE_INSTANCE_FILE }));
     // Les dossiers n'ont pas besoin d'entrée propre : ils sont recréés à partir des chemins des fichiers.
     const kept = entries.filter((entry) => {
       if (entry.fileName.endsWith('/')) return false;
@@ -237,7 +235,7 @@ export async function stripExcludedFromZip(
     }
   } catch (err) {
     await removeQuietly(partial);
-    if (options.signal?.aborted) throw new StudioError('Nettoyage du zip annulé.');
+    if (options.signal?.aborted) throw new StudioError(t('engine.zipCleaningCancelled'));
     throw err;
   } finally {
     source.close();

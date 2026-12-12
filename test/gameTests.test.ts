@@ -18,6 +18,7 @@ import { checkProfileFiles } from '../src/core/gameTests/staticChecks';
 import { compareMaven, matchesFabric, matchesMaven } from '../src/core/gameTests/versions';
 import { makeInstance, tempDir } from './support/fixtures';
 import { fabricJar, forgeToml, makeJar } from './support/jars';
+import './helpers/french';
 
 describe('métadonnées des mods', () => {
   let root: { dir: string; cleanup: () => Promise<void> };

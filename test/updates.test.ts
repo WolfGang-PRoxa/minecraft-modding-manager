@@ -9,6 +9,7 @@ import { setCurseForgeApiOverride } from '../src/core/curseforgeAuth';
 import { bestFileIndex, checkUpdates, loaderType } from '../src/core/updates';
 import { startFakeCurseForge, VALID_API_KEY, type FakeCurseForge } from './support/fakeCurseForge';
 import { tempDir } from './support/fixtures';
+import './helpers/french';
 
 const FORGE = 1;
 const FABRIC = 4;

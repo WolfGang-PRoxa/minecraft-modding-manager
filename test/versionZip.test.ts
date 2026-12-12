@@ -7,6 +7,7 @@ import { githubSizeError, MAX_ASSET_SIZE } from '../src/core/studio/analyze';
 import { zipInstance } from '../src/core/studio/archive';
 import { openZip, readEntries } from '../src/core/zip';
 import { makeInstance, tempDir } from './support/fixtures';
+import './helpers/french';
 
 describe('zip d’une version', () => {
   let root: { dir: string; cleanup: () => Promise<void> };

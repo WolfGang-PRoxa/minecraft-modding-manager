@@ -9,6 +9,7 @@ import { StudioService } from '../src/core/studio/service';
 import type { ModpackManifest } from '../src/shared/types';
 import { startFakeGitHub, type FakeGitHub } from './support/fakeGitHub';
 import { makeInstance, tempDir } from './support/fixtures';
+import './helpers/french';
 
 const noProgress = () => {};
 const signal = () => new AbortController().signal;

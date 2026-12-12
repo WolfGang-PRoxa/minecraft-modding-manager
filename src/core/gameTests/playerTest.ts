@@ -17,6 +17,7 @@ import { curseForgeInstallDir, findJava, javaRequirement } from './java';
 import { LogIssueCollector } from './logIssues';
 import { crashReport, runServerTest, type ServerSession, type ServerTestOptions } from './serverTest';
 import { readProfileMods } from './staticChecks';
+import { t } from '../../shared/i18n';
 
 type Json = Record<string, unknown>;
 
@@ -163,7 +164,7 @@ function startClient(
     dir,
     child,
     launchedAt: previous?.launchedAt ?? Date.now(),
-    lines: previous ? [...previous.lines, '--- Connexion au serveur échouée : le jeu est relancé une fois ---'] : [],
+    lines: previous ? [...previous.lines, '--- Connection to the server failed: the game is restarted once ---'] : [],
     issues: previous?.issues ?? new LogIssueCollector(),
     exitedAt: null,
     loadingFailed: null,
@@ -200,7 +201,7 @@ function startClient(
   child.stderr?.on('data', onData);
   child.on('close', () => (client.exitedAt ??= Date.now()));
   child.on('error', (err) => {
-    client.lines.push(`Java n’a pas pu démarrer : ${err.message}`);
+    client.lines.push(t('engine.javaCouldNotStart', { message: err.message }));
     client.exitedAt ??= Date.now();
   });
   return client;
@@ -244,11 +245,9 @@ export async function runPlayerTest(profilePath: string, options: PlayerTestOpti
     jars.find((j) => j.file === file)?.meta?.mods.some((m) => refused.has(m.id.toLowerCase())),
   );
   if (!missing.length) return first.report;
-  options.onStep?.(
-    `Le serveur refuse les joueurs sans ${missing.join(', ')} : nouveau test avec ces mods sur le serveur`,
-  );
+  options.onStep?.(t('engine.serverRefusesPlayersWithout', { join: missing.join(', ') }));
   const second = await runPlayerTestOnce(profilePath, options, missing);
-  const note = `Mis aussi sur le serveur, qui refusait les joueurs sans eux : ${missing.join(', ')}.`;
+  const note = t('engine.alsoPutServerWhich', { join: missing.join(', ') });
   return { ...second.report, message: `${second.report.message} ${note}` };
 }
 
@@ -284,7 +283,7 @@ async function runPlayerTestOnce(
   const installDir = curseForgeInstallDir(options.instancesDir);
   const minecraftVersion = typeof instance.gameVersion === 'string' ? instance.gameVersion : null;
   const versionId = profileVersionId(instance);
-  if (!minecraftVersion || !versionId) return unavailable('Ce profil n’indique pas sa version de Minecraft.');
+  if (!minecraftVersion || !versionId) return unavailable(t('engine.noMinecraftVersion'));
 
   // Assez de mémoire libre pour le serveur et les clients ? Sinon, moins de joueurs.
   const memory = clientMemory(instance);
@@ -292,8 +291,7 @@ async function runPlayerTestOnce(
   const freeMb = freemem() / 1024 / 1024;
   const fits = Math.floor((freeMb - 4096) / Math.max(memory * 0.6, 2048));
   const count = Math.min(wanted, fits);
-  if (count < 1)
-    return unavailable(`Pas assez de mémoire libre pour lancer un joueur (${Math.round(freeMb / 1024)} Go libres).`);
+  if (count < 1) return unavailable(t('engine.notEnoughFreeMemory', { round: Math.round(freeMb / 1024) }));
 
   let java: string;
   let argsFor: (name: string, port: number) => Promise<string[]>;
@@ -341,7 +339,7 @@ async function runPlayerTestOnce(
         }
       });
       try {
-        step(`Préparation de ${count > 1 ? `${count} joueurs` : 'un joueur'}`);
+        step(t('engine.preparingPlayers', { count }));
         for (const name of names)
           await prepareGameDir(
             profilePath,
@@ -349,7 +347,7 @@ async function runPlayerTestOnce(
             jars.map((j) => j.file),
           );
         for (const name of names) {
-          step(`Lancement du jeu de ${name}`);
+          step(t('engine.startingSGame', { name }));
           clients.push(startClient(java, await argsFor(name, session.port), name, join(options.clientsDir, name)));
           await sleep(3000, options.signal);
         }
@@ -373,7 +371,7 @@ async function runPlayerTestOnce(
           // Il est relancé une fois ; un second échec compte.
           for (const [index, client] of clients.entries()) {
             if (client.retried || !connectionLost(client) || gone(client)) continue;
-            step(`Nouvelle tentative de connexion de ${client.name}`);
+            step(t('engine.newConnectionAttempt', { name: client.name }));
             client.child.kill();
             for (let i = 0; i < 20 && client.exitedAt === null; i++) await sleep(500);
             clients[index] = startClient(
@@ -387,7 +385,7 @@ async function runPlayerTestOnce(
           const waiting = clients.filter((c) => c.joinedAt === null && !gone(c));
           if (!waiting.length) break;
           const joined = clients.filter((c) => c.joinedAt !== null).length;
-          step(`Démarrage des jeux : ${joined}/${clients.length} joueur(s) connecté(s)`);
+          step(t('engine.startingGames', { joined, count: clients.length }));
           await sleep(2000, options.signal);
         }
         const playing = clients.filter((c) => c.joinedAt !== null && !gone(c));
@@ -405,7 +403,7 @@ async function runPlayerTestOnce(
           if (!clients.some((c) => c.joinedAt !== null && !gone(c))) break;
           await pushBack();
           const still = clients.filter((c) => c.joinedAt !== null && !gone(c)).length;
-          step(`Partie en cours : ${still} joueur(s), encore ${Math.ceil((end - Date.now()) / 1000)} s`);
+          step(t('engine.gameInProgress', { count: still, seconds: Math.ceil((end - Date.now()) / 1000) }));
           if (Date.now() > spreadAgain) {
             session.command('spreadplayers 0 0 300 2000 false @a');
             spreadAgain = Infinity;
@@ -416,7 +414,7 @@ async function runPlayerTestOnce(
         phase = 'fin';
         endedAt = Date.now();
         stopListening();
-        session.command('kick @a Fin du test');
+        session.command('kick @a End of test');
         await sleep(2000);
         await stopClients(clients, java);
       }
@@ -431,7 +429,7 @@ async function runPlayerTestOnce(
       players.push({
         name,
         outcome: 'not-joined',
-        message: 'Pas lancé : le serveur n’a pas démarré.',
+        message: t('engine.notStartedServerDidn'),
         joinedAfterMs: null,
         crashReport: null,
         logTail: [],
@@ -446,27 +444,22 @@ async function runPlayerTestOnce(
       player = {
         name,
         outcome: 'kicked',
-        message: `Déconnecté par le serveur : ${client.kicked}`,
+        message: t('engine.disconnectedServer', { kicked: client.kicked }),
         joinedAfterMs,
         crashReport: crash,
         logTail: tail,
       };
     } else if (crash || client.loadingFailed !== null || (client.exitedAt !== null && client.exitedAt < endedAt)) {
       const what = crash?.description
-        ? ` : ${crash.description}${crash.suspects.length ? ` (mods suspectés : ${crash.suspects.join(', ')})` : ''}`
+        ? `${t('engine.colon')}${crash.description}${crash.suspects.length ? t('engine.suspectedMods', { list: crash.suspects.join(', ') }) : ''}`
         : client.loadingFailed && !client.loadingFailed.includes('Crash Report')
-          ? ` : ${client.loadingFailed.replace(/^\[[^\]]*\]\s*(\[[^\]]*\]\s*)*:?\s*/, '')}`
+          ? `${t('engine.colon')}${client.loadingFailed.replace(/^\[[^\]]*\]\s*(\[[^\]]*\]\s*)*:?\s*/, '')}`
           : '';
-      const when =
-        client.joinedAt === null
-          ? client.loadingFailed
-            ? ' au chargement des mods'
-            : ' avant de rejoindre'
-          : ' pendant la partie';
+      const when = client.joinedAt === null ? (client.loadingFailed ? 'loading' : 'beforeJoining') : 'duringGame';
       player = {
         name,
         outcome: 'crashed',
-        message: `Le jeu a planté${when}${what}.`,
+        message: t(`engine.gameCrashed.${when}`, { what }),
         joinedAfterMs,
         crashReport: crash,
         logTail: tail,
@@ -475,7 +468,9 @@ async function runPlayerTestOnce(
       player = {
         name,
         outcome: 'not-joined',
-        message: `Refusé par le serveur : leurs mods diffèrent${client.refused.length ? ` (${client.refused.join(', ')})` : ''}.`,
+        message: t('engine.refusedServerTheirMods', {
+          value: client.refused.length ? ` (${client.refused.join(', ')})` : '',
+        }),
         joinedAfterMs: null,
         crashReport: null,
         logTail: tail,
@@ -484,7 +479,7 @@ async function runPlayerTestOnce(
       player = {
         name,
         outcome: 'not-joined',
-        message: 'N’a pas pu se connecter au serveur, même après une nouvelle tentative.',
+        message: t('engine.couldnTConnectServer'),
         joinedAfterMs: null,
         crashReport: null,
         logTail: tail,
@@ -493,7 +488,7 @@ async function runPlayerTestOnce(
       player = {
         name,
         outcome: 'not-joined',
-        message: 'N’a pas rejoint le serveur à temps.',
+        message: t('engine.didnTJoinServer'),
         joinedAfterMs: null,
         crashReport: null,
         logTail: tail,
@@ -502,7 +497,7 @@ async function runPlayerTestOnce(
       player = {
         name,
         outcome: 'played',
-        message: `A rejoint en ${Math.round(joinedAfterMs! / 1000)} s et joué jusqu’au bout.`,
+        message: t('engine.joinedSPlayedEnd', { round: Math.round(joinedAfterMs! / 1000) }),
         joinedAfterMs,
         crashReport: null,
         logTail: [],
@@ -517,7 +512,7 @@ async function runPlayerTestOnce(
     server.outcome !== 'started'
       ? server.message
       : passed
-        ? `${players.length > 1 ? `Les ${players.length} joueurs ont` : 'Le joueur a'} rejoint le serveur et joué sans problème.${count < wanted ? ` (${count} au lieu de ${wanted} : mémoire libre insuffisante.)` : ''}`
+        ? `${t('engine.playersJoinedPlayed', { count: players.length })}${count < wanted ? t('engine.fewerPlayersMemory', { count, wanted }) : ''}`
         : failedPlayers.map((p) => `${p.name} : ${p.message}`).join(' ');
   const clientIssues: LogIssue[] = clients[0]?.issues.list() ?? [];
   return {

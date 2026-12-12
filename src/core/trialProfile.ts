@@ -8,6 +8,7 @@ import { PREVIOUS_INSTANCE_MARKERS } from '../shared/previousIdentity';
 import { pathExists, writeJsonAtomic } from './fsutil';
 import { applyInstanceGuid, writeCurseClientFile } from './instanceIdentity';
 import { StudioError } from './studio/analyze';
+import { t } from '../shared/i18n';
 
 type Json = Record<string, unknown>;
 
@@ -44,13 +45,13 @@ export function trialInstance(source: Json, from: string, to: string): Json {
 /** Copie un profil sous le nom donné (dans le même dossier Instances) et renvoie le dossier de la copie. */
 export async function createTrialCopy(sourcePath: string, name: string): Promise<string> {
   const target = join(dirname(sourcePath), name);
-  if (await pathExists(target)) throw new StudioError(`Le profil « ${name} » existe déjà.`);
+  if (await pathExists(target)) throw new StudioError(t('engine.profileAlreadyExists', { name }));
   const sourceFile = join(sourcePath, CURSEFORGE_INSTANCE_FILE);
   let source: Json;
   try {
     source = JSON.parse((await readFile(sourceFile, 'utf8')).replace(/^﻿/, '')) as Json;
   } catch {
-    throw new StudioError(`${sourcePath} n’est pas un profil CurseForge lisible.`);
+    throw new StudioError(t('engine.notReadableProfile3', { sourcePath }));
   }
   // minecraftinstance.json en dernier : CurseForge ne voit le profil qu'une fois tout en place.
   await cp(sourcePath, target, {

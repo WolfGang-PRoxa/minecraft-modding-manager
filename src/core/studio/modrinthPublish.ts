@@ -4,6 +4,7 @@ import { CONTENT_KINDS, type ContentKind } from '../../shared/content';
 import type { ModrinthVersionView, PackModrinth } from '../../shared/studio';
 import type { ModrinthClient, MrVersion } from '../modrinth';
 import { StudioError } from './analyze';
+import { t } from '../../shared/i18n';
 
 /** Identifiant ou slug d'un projet d'après sa page (modrinth.com/mod/<slug>), son slug ou son identifiant. */
 export async function resolveModrinthProject(
@@ -14,15 +15,16 @@ export async function resolveModrinthProject(
   const type = CONTENT_KINDS[kind].modrinth;
   const text = ref.trim();
   const key = /modrinth\.com\/[a-z]+\/([^/?#]+)/i.exec(text)?.[1] ?? text;
-  if (!key) throw new StudioError('Donne l’adresse du projet Modrinth, son slug ou son identifiant.');
+  if (!key) throw new StudioError(t('engine.giveAddressModrinthProject'));
   const project = await client.getProject(key);
-  if (!project)
-    throw new StudioError(
-      `Aucun projet Modrinth « ${key} » (s’il n’est pas encore approuvé, le jeton doit pouvoir lire tes projets).`,
-    );
+  if (!project) throw new StudioError(t('engine.noModrinthProjectIf', { key }));
   if (project.project_type !== type)
     throw new StudioError(
-      `« ${project.title} » n’est pas un ${CONTENT_KINDS[kind].label} sur Modrinth (${project.project_type}).`,
+      t('engine.notModrinth', {
+        title: project.title,
+        label: CONTENT_KINDS[kind].label,
+        project_type: project.project_type,
+      }),
     );
   return {
     projectId: project.id,
@@ -74,26 +76,21 @@ export async function publishToModrinth(
   onStep: (text: string) => void,
 ): Promise<{ versionId: string; unknownDependencies: string[] }> {
   if (input.modrinth.versions[input.version])
-    throw new StudioError(`La version ${input.version} est déjà sur Modrinth.`);
+    throw new StudioError(t('engine.versionAlreadyModrinth', { version: input.version }));
   const same = input.published.find(
     (v) =>
       v.version_number === input.version || input.files.some((f) => v.files.some((x) => x.filename === f.fileName)),
   );
   if (same)
-    throw new StudioError(
-      `La version ${input.version} est déjà sur Modrinth (« ${same.name} ») : publie une nouvelle version.`,
-    );
+    throw new StudioError(t('engine.versionAlreadyModrinthPublish', { version: input.version, name: same.name }));
   const gameVersions = [...new Set(input.files.flatMap((f) => f.minecraftVersions))];
-  if (!gameVersions.length)
-    throw new StudioError(
-      'Ses fichiers ne disent pas pour quelle version de Minecraft ils sont faits : Modrinth l’exige. Donne-les dans « Versions de Minecraft ».',
-    );
-  onStep('Dépendances sur Modrinth');
+  if (!gameVersions.length) throw new StudioError(t('engine.filesDonTSay'));
+  onStep(t('engine.dependenciesModrinth'));
   const { projects, unknown } = await modrinthDependencies(
     client,
     input.files.flatMap((f) => f.dependencies),
   );
-  onStep('Envoi vers Modrinth');
+  onStep(t('engine.sendingModrinth'));
   const created = await client.createVersion({
     projectId: input.modrinth.projectId,
     name: input.name,

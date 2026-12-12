@@ -6,6 +6,7 @@ import type { PluginPlatform } from '../../shared/content';
 import { openEntry, openZip, readEntries } from '../zip';
 import { StudioError } from './analyze';
 import type { ContentAnalysis, JarFile } from './mods';
+import { t } from '../../shared/i18n';
 
 type YamlValue = string | string[];
 
@@ -72,7 +73,7 @@ export async function analyzePluginJar(file: JarFile): Promise<ContentAnalysis> 
   try {
     zip = await openZip(file.path);
   } catch {
-    throw new StudioError('Ce fichier n’est pas un .jar lisible.');
+    throw new StudioError(t('engine.notReadableJar'));
   }
   let text: string | null = null;
   let paperOnly = false;
@@ -89,13 +90,12 @@ export async function analyzePluginJar(file: JarFile): Promise<ContentAnalysis> 
   } finally {
     zip.close();
   }
-  if (text === null) throw new StudioError('Ce jar ne déclare aucun plugin (ni plugin.yml, ni paper-plugin.yml).');
+  if (text === null) throw new StudioError(t('engine.jarDeclaresNoPlugin'));
   const yml = parsePluginYml(text);
   const name = scalar(yml.name);
   const version = scalar(yml.version);
-  if (!name) throw new StudioError('plugin.yml ne donne pas de nom (name).');
-  if (!version || version.includes('${'))
-    throw new StudioError(`Le plugin « ${name} » ne déclare pas sa version (ou elle n’a pas été remplie au build).`);
+  if (!name) throw new StudioError(t('engine.pluginYmlGivesNo'));
+  if (!version || version.includes('${')) throw new StudioError(t('engine.pluginDoesnTDeclare', { name }));
   // Un plugin.yml classique tourne sur Bukkit et tout ce qui en descend ; paper-plugin.yml, seulement sur Paper.
   const loaders: PluginPlatform[] = paperOnly ? ['paper', 'purpur'] : ['paper', 'spigot', 'bukkit', 'purpur'];
   if (scalar(yml['folia-supported']) === 'true') loaders.push('folia');

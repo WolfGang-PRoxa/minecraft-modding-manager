@@ -11,6 +11,7 @@ import { pipeline } from 'node:stream/promises';
 import type { AddonKind } from '../shared/studio';
 import { CLASS_IDS, type CfFile, type CfMod } from './curseforgeApi';
 import { StudioError } from './studio/analyze';
+import { t } from '../shared/i18n';
 
 type Json = Record<string, unknown>;
 
@@ -61,22 +62,20 @@ export function installedFileFrom(file: CfFile & Json, previous: Json = {}, file
 /** Télécharge un fichier de CurseForge et vérifie son empreinte SHA-1 ; le fichier n'apparaît qu'une fois vérifié. */
 export async function downloadCurseForgeFile(file: CfFile, destination: string, apiKey: string): Promise<void> {
   if (!file.downloadUrl) {
-    throw new StudioError(
-      `${file.fileName} : son auteur n’autorise pas le téléchargement hors de CurseForge. Mets-le à jour dans CurseForge.`,
-    );
+    throw new StudioError(t('engine.authorDoesnTAllow', { fileName: file.fileName }));
   }
   const expected = file.hashes.find((h) => h.algo === 1)?.value.toLowerCase();
   // Sans empreinte, rien ne permettrait de savoir si le fichier reçu est bien celui publié.
-  if (!expected)
-    throw new StudioError(`${file.fileName} n’a pas d’empreinte sur CurseForge : mets-le à jour dans CurseForge.`);
+  if (!expected) throw new StudioError(t('engine.noHashOnCurseForge', { fileName: file.fileName }));
   const part = `${destination}.part`;
   let res: Response;
   try {
     res = await fetch(file.downloadUrl, { headers: { 'x-api-key': apiKey }, signal: AbortSignal.timeout(300_000) });
   } catch {
-    throw new StudioError(`Téléchargement de ${file.fileName} impossible : vérifie ta connexion internet.`);
+    throw new StudioError(t('engine.couldNotDownloadCheck', { fileName: file.fileName }));
   }
-  if (!res.ok || !res.body) throw new StudioError(`Téléchargement de ${file.fileName} refusé (${res.status}).`);
+  if (!res.ok || !res.body)
+    throw new StudioError(t('engine.downloadRefused2', { fileName: file.fileName, status: res.status }));
   const hash = createHash('sha1');
   try {
     await pipeline(
@@ -90,7 +89,7 @@ export async function downloadCurseForgeFile(file: CfFile, destination: string, 
       createWriteStream(part),
     );
     if (hash.digest('hex') !== expected)
-      throw new StudioError(`${file.fileName} est arrivé abîmé (empreinte différente).`);
+      throw new StudioError(t('engine.arrivedDamagedDifferentHash', { fileName: file.fileName }));
     await rename(part, destination);
   } catch (err) {
     await rm(part, { force: true });
@@ -116,15 +115,12 @@ export const curseForgeFilePage = (projectUrl: string, fileId: number) =>
 export function siteDownloader(site: SiteDownload, projectUrl: string): Download {
   return async (file, destination) => {
     const expected = file.hashes.find((h) => h.algo === 1)?.value.toLowerCase();
-    if (!expected)
-      throw new StudioError(`${file.fileName} n’a pas d’empreinte sur CurseForge : mets-le à jour dans CurseForge.`);
+    if (!expected) throw new StudioError(t('engine.noHashOnCurseForge', { fileName: file.fileName }));
     const part = `${destination}.part`;
     try {
       await site(curseForgeFilePage(projectUrl, file.id), part);
       if ((await sha1Of(part)) !== expected)
-        throw new StudioError(
-          `${file.fileName}, téléchargé depuis le site de CurseForge, n’est pas le fichier attendu (empreinte différente).`,
-        );
+        throw new StudioError(t('engine.downloadedCurseforgeSiteNot', { fileName: file.fileName }));
       await rename(part, destination);
     } catch (err) {
       await rm(part, { force: true });
@@ -153,7 +149,7 @@ export async function replaceAddonFile(
 ): Promise<void> {
   const addons = (instance.installedAddons as Json[] | undefined) ?? [];
   const entry = addons.find((a) => Number(a.addonID) === projectId);
-  if (!entry) throw new StudioError(`Le projet ${projectId} n’est pas dans ce profil.`);
+  if (!entry) throw new StudioError(t('engine.projectNotProfile', { projectId }));
   const folder = join(profilePath, ADDON_FOLDERS[kind]);
   await mkdir(folder, { recursive: true });
   const onDisk = entry.isEnabled === false ? `${file.fileName}.disabled` : file.fileName;
@@ -182,7 +178,8 @@ export async function addAddon(
   download: Download,
 ): Promise<void> {
   const addons = (instance.installedAddons as Json[] | undefined) ?? [];
-  if (addons.some((a) => Number(a.addonID) === mod.id)) throw new StudioError(`${mod.name} est déjà dans ce profil.`);
+  if (addons.some((a) => Number(a.addonID) === mod.id))
+    throw new StudioError(t('engine.alreadyProfile', { name: mod.name }));
   const folder = join(profilePath, ADDON_FOLDERS[kind]);
   await mkdir(folder, { recursive: true });
   await download(file, join(folder, file.fileName));

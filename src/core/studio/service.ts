@@ -111,6 +111,7 @@ import {
   type LocalWorkspace,
   type LocalZip,
 } from './workspace';
+import { t } from '../../shared/i18n';
 
 /** Analyse telle que la fenêtre l'affiche : la liste des mods reste dans le processus principal. */
 function shownAnalysis(analysis: CachedAnalysis | null): ZipAnalysis | null {
@@ -124,8 +125,7 @@ type ExcludedMap = Map<string, ExcludedInZip>;
 
 export function describeExcluded(excluded: ExcludedInZip): string {
   const shown = excluded.paths.slice(0, 4).join(', ') + (excluded.paths.length > 4 ? '…' : '');
-  const files = `${excluded.files} fichier${excluded.files > 1 ? 's' : ''}`;
-  return `${files} exclu${excluded.files > 1 ? 's' : ''} dans les réglages du modpack (${shown})`;
+  return t('engine.filesExcludedModpack', { count: excluded.files, shown });
 }
 
 /** Prévient, dans le plan de publication, qu'un zip envoyé contient des fichiers exclus. */
@@ -140,15 +140,13 @@ function annotatePlan(plan: InternalPlan, excluded: ExcludedMap, tests: TestsMap
       continue;
     const found = excluded.get(step.desired.version.path);
     if (found) {
-      step.action.warnings.push(
-        `Ce zip contient ${describeExcluded(found)} : ils seront publiés. « Retirer du zip », sur la ligne de la version, les enlève.`,
-      );
+      step.action.warnings.push(t('engine.zipContainsTheyWill', { describeExcluded: describeExcluded(found) }));
     }
     if (step.kind !== 'create') continue;
     const verdict = versionTestsOf(step.desired.version, tests);
     if (!verdict) step.action.warnings.push(TESTS_HINT.never);
     else if (verdict.state === 'failed')
-      step.action.warnings.push(`Ses derniers tests ont échoué : ${verdict.summary}`);
+      step.action.warnings.push(t('engine.latestTestsFailed', { summary: verdict.summary }));
     else if (verdict.state === 'partial') step.action.warnings.push(`${verdict.summary} ${TESTS_HINT.partial}`);
   }
 }
@@ -156,9 +154,12 @@ function annotatePlan(plan: InternalPlan, excluded: ExcludedMap, tests: TestsMap
 type TestsMap = Map<string, ProfileTestReports>;
 
 const TESTS_HINT = {
-  never:
-    'Cette version n’a jamais été testée : « Tout tester », dans le détail de son profil, la teste avec de vrais joueurs.',
-  partial: '« Tout tester », dans le détail de son profil, la teste avec de vrais joueurs.',
+  get never() {
+    return t('engine.versionHasNeverBeen');
+  },
+  get partial() {
+    return t('engine.testEverythingProfileDetails');
+  },
 };
 
 /** Bilan des derniers tests faits sur les mods d'une version (sur son profil, ou sur l'essai dont elle vient). */
@@ -219,11 +220,9 @@ interface Outcome {
   error?: string;
 }
 
-const plural = (n: number, word: string) => `${n} ${word}${n > 1 ? 's' : ''}`;
-
 const publishOutcome = (result: PublishResult): Outcome =>
   result.ok
-    ? { ok: true, detail: `${plural(result.done, 'changement')} sur GitHub` }
+    ? { ok: true, detail: t('engine.changesOnGithub', { count: result.done }) }
     : { ok: false, error: result.error };
 
 function uncheckedGitHub(repo: RepoRef): GitHubStatus {
@@ -267,7 +266,7 @@ export class StudioService {
    */
   private async exclusive<T>(label: string, run: () => Promise<T>, outcome?: (result: T) => Outcome): Promise<T> {
     const other = this.busy ?? this.options.blockedBy?.() ?? null;
-    if (other) throw new StudioError(`Patiente : ${other} est en cours.`);
+    if (other) throw new StudioError(t('main.pleaseWait', { busy: other }));
     this.busy = label;
     try {
       const release = await this.options.lock?.acquire(label);
@@ -322,7 +321,7 @@ export class StudioService {
 
   private requireWorkspace(): string {
     const dir = this.workspaceDir;
-    if (!dir) throw new StudioError('Choisis d’abord le dossier de tes contenus.');
+    if (!dir) throw new StudioError(t('engine.firstChooseContentsFolder'));
     return dir;
   }
 
@@ -496,7 +495,7 @@ export class StudioService {
           modrinthVersionId: pack.meta.modrinth?.versions[v.version] ?? null,
         };
       }),
-      badJars: pack.badJars.map((j) => ({ fileName: j.fileName, error: j.error ?? 'Illisible.' })),
+      badJars: pack.badJars.map((j) => ({ fileName: j.fileName, error: j.error ?? t('engine.unreadable') })),
       settings: {
         exclude: pack.meta.exclude,
         disabledMods: pack.meta.disabledMods,
@@ -557,13 +556,13 @@ export class StudioService {
 
   applyRanger(orders?: RangerOrders): Promise<number> {
     return this.exclusive(
-      'le rangement',
+      t('engine.organizing'),
       async () => {
         this.requireWorkspace();
         const workspace = (await this.scan())!;
         return applyRanger(workspace, planRanger(workspace, orders));
       },
-      (renamed) => ({ ok: true, detail: `${plural(renamed, 'zip')} renommé${renamed > 1 ? 's' : ''}` }),
+      (renamed) => ({ ok: true, detail: t('engine.zipsRenamed', { count: renamed }) }),
     );
   }
 
@@ -574,16 +573,14 @@ export class StudioService {
   async freshPlan(): Promise<InternalPlan> {
     this.requireWorkspace();
     if ((await this.options.getAppSettings()).role !== 'publisher') {
-      throw new StudioError('Passe en mode publieur (Paramètres → Utilisation) pour publier.');
+      throw new StudioError(t('engine.switchPublisherModeSettings'));
     }
     const github = await this.refreshRemote();
     if (github.state !== 'ok' || !this.remote) {
-      throw new StudioError(
-        github.state === 'no-token' ? 'Pas de connexion GitHub : connecte-toi dans les paramètres.' : github.error!,
-      );
+      throw new StudioError(github.state === 'no-token' ? t('engine.noGithubSignSign') : github.error!);
     }
     const workspace = await this.scan();
-    if (!workspace?.exists) throw new StudioError('Le dossier des contenus est introuvable.');
+    if (!workspace?.exists) throw new StudioError(t('engine.contentsFolderCanT'));
     const plan = computePlan(workspace, this.remote, this.remoteRepo.owner);
     annotatePlan(plan, await this.findExcluded(workspace, plan), await reportsBySignature());
     return plan;
@@ -595,7 +592,7 @@ export class StudioService {
     signal: AbortSignal,
   ): Promise<PublishResult> {
     return this.exclusive(
-      'la publication',
+      t('engine.publishing2'),
       async () => {
         let plan: InternalPlan;
         try {
@@ -607,12 +604,12 @@ export class StudioService {
           return {
             ok: false,
             cancelled: false,
-            error: 'Le dossier ou GitHub a changé depuis l’aperçu : vérifie la nouvelle liste puis relance.',
+            error: t('engine.folderGithubChangedSince'),
             done: 0,
           };
         }
         const auth = await this.client();
-        if (!auth) return { ok: false, cancelled: false, error: 'Pas de connexion GitHub.', done: 0 };
+        if (!auth) return { ok: false, cancelled: false, error: t('engine.noGithubSignIn'), done: 0 };
 
         // L'identifiant et le dernier numéro sont figés dans pack.json dès la première publication.
         const packs = new Set(plan.steps.flatMap((s) => (s.kind === 'delete' ? [] : [s.desired.pack])));
@@ -647,7 +644,7 @@ export class StudioService {
     signal: AbortSignal,
   ): Promise<PublishResult> {
     return this.exclusive(
-      `la publication de ${folder}`,
+      t('engine.publishing', { folder }),
       async () => {
         let plan: InternalPlan;
         try {
@@ -656,11 +653,11 @@ export class StudioService {
           return { ok: false, cancelled: false, error: describeError(err), done: 0 };
         }
         const pack = (await this.scan())!.packs.find((p) => p.folder === folder);
-        if (!pack) return { ok: false, cancelled: false, error: `Le modpack ${folder} est introuvable.`, done: 0 };
+        if (!pack) return { ok: false, cancelled: false, error: t('engine.modpackNotFound', { folder }), done: 0 };
         if (pack.errors.length) return { ok: false, cancelled: false, error: pack.errors[0], done: 0 };
         const steps = plan.steps.filter((s) => s.kind !== 'delete' && s.action.packId === pack.meta.id);
         const auth = await this.client();
-        if (!auth) return { ok: false, cancelled: false, error: 'Pas de connexion GitHub.', done: 0 };
+        if (!auth) return { ok: false, cancelled: false, error: t('engine.noGithubSignIn'), done: 0 };
         try {
           return await applyPlan(auth.client, { ...plan, steps }, { onProgress, signal });
         } finally {
@@ -679,12 +676,12 @@ export class StudioService {
    * sans attendre la prochaine publication. Son numéro reste pris.
    */
   deleteVersion(folder: string, number: number): Promise<PublishResult> {
-    return this.unpublish(`la suppression de la v${number} de ${folder}`, true, async (workspace) => {
+    return this.unpublish(t('engine.deletingV', { number, folder }), true, async (workspace) => {
       const pack = workspace.packs.find((p) => p.folder === folder);
       const version = pack?.versions.find((v) => v.number === number);
-      if (!pack || !version) throw new StudioError(`La v${number} de ${folder} est introuvable : le dossier a changé.`);
+      if (!pack || !version) throw new StudioError(t('engine.vCanTFound', { number, folder }));
       // Un modpack en erreur n'est jamais touché sur GitHub : sa release resterait en ligne.
-      if (pack.errors.length) throw new StudioError(`Corrige d’abord ce modpack : ${pack.errors[0]}`);
+      if (pack.errors.length) throw new StudioError(t('engine.firstFixModpack', { value: pack.errors[0] }));
       await this.trash(version.path);
       const highest = Math.max(pack.meta.lastVersion, pack.maxNumber, highestRemoteNumber(this.remote!, pack.meta.id));
       if (!pack.hasPackFile || highest > pack.meta.lastVersion) {
@@ -696,12 +693,11 @@ export class StudioService {
 
   /** Supprime une version d'un mod : ses jars partent à la corbeille, puis sa release est retirée de GitHub. */
   deleteModVersion(folder: string, version: string): Promise<PublishResult> {
-    return this.unpublish(`la suppression de la version ${version} de ${folder}`, true, async (workspace) => {
+    return this.unpublish(t('engine.deletingVersion', { version, folder }), true, async (workspace) => {
       const pack = workspace.packs.find((p) => p.folder === folder);
       const local = pack?.contentVersions.find((v) => v.version === version);
-      if (!pack || !local)
-        throw new StudioError(`La version ${version} de ${folder} est introuvable : le dossier a changé.`);
-      if (pack.errors.length) throw new StudioError(`Corrige d’abord ce mod : ${pack.errors[0]}`);
+      if (!pack || !local) throw new StudioError(t('engine.versionCanTFound', { version, folder }));
+      if (pack.errors.length) throw new StudioError(t('engine.firstFixMod', { value: pack.errors[0] }));
       for (const file of local.files) await this.trash(file.path);
       return [contentTag(pack.meta.type, pack.meta.id, version)];
     });
@@ -709,9 +705,9 @@ export class StudioService {
 
   /** Supprime un modpack : son dossier part à la corbeille, puis toutes ses releases sont retirées de GitHub. */
   deletePack(folder: string): Promise<PublishResult> {
-    return this.unpublish(`la suppression du modpack ${folder}`, true, async (workspace) => {
+    return this.unpublish(t('engine.deletingModpack', { folder }), true, async (workspace) => {
       const pack = workspace.packs.find((p) => p.folder === folder);
-      if (!pack) throw new StudioError(`Le modpack ${folder} est introuvable : le dossier a changé.`);
+      if (!pack) throw new StudioError(t('engine.modpackCanTFound', { folder }));
       // Sans pack.json lisible, on ne sait pas sous quel identifiant le modpack a été publié.
       if (pack.packFileError) throw new StudioError(pack.packFileError);
       await this.trash(pack.dir);
@@ -724,15 +720,17 @@ export class StudioService {
 
   /** Retire tout de suite de GitHub des releases dont le zip n'est plus dans le dossier. */
   deleteReleases(tags: string[]): Promise<PublishResult> {
-    return this.unpublish(`le retrait de ${tags.join(', ')}`, false, async () => tags);
+    return this.unpublish(t('engine.removing', { join: tags.join(', ') }), false, async () => tags);
   }
 
   private async trash(path: string): Promise<void> {
-    if (!this.options.trashItem) throw new StudioError('Suppression impossible depuis ce programme.');
+    if (!this.options.trashItem) throw new StudioError(t('engine.deletingNotPossibleProgram'));
     try {
       await this.options.trashItem(path);
     } catch (err) {
-      throw new StudioError(`Impossible de mettre ${basename(path)} à la corbeille : ${describeError(err)}`);
+      throw new StudioError(
+        t('engine.couldNotMoveRecycle', { basename: basename(path), describeError: describeError(err) }),
+      );
     }
   }
 
@@ -757,7 +755,7 @@ export class StudioService {
           return { ok: false, cancelled: false, error: describeError(err), done: 0 };
         }
         const auth = await this.client();
-        if (!auth) return { ok: false, cancelled: false, error: 'Pas de connexion GitHub.', done: 0 };
+        if (!auth) return { ok: false, cancelled: false, error: t('engine.noGithubSignIn'), done: 0 };
         try {
           const plan = computePlan((await this.scan())!, this.remote!, this.remoteRepo.owner);
           const steps = plan.steps.filter((s) => s.kind === 'delete' && tags.includes(s.action.tag));
@@ -767,7 +765,7 @@ export class StudioService {
           );
           if (kept.length && !changesFolder) {
             const versions = kept.map((tag) => `v${parseContentTag(tag)?.version ?? tag}`).join(', ');
-            const error = `${versions} : le fichier est toujours dans le dossier, rien n’a été retiré de GitHub.`;
+            const error = t('engine.fileStillFolderNothing', { versions });
             return { ok: false, cancelled: false, error, done: 0 };
           }
           const signal = new AbortController().signal;
@@ -775,7 +773,7 @@ export class StudioService {
           if (result.ok || !changesFolder) return result;
           return {
             ...result,
-            error: `${result.error} Le dossier est déjà à jour : GitHub le sera à la prochaine publication.`,
+            error: t('engine.folderAlreadyUpDate', { error: result.error }),
           };
         } finally {
           await this.refreshRemote();
@@ -794,9 +792,9 @@ export class StudioService {
     const dir = resolve(root, folder);
     const file = resolve(dir, fileName);
     if (dirname(dir) !== root || dirname(file) !== dir || !/\.zip$/i.test(file)) {
-      throw new StudioError('Ce zip n’est pas dans le dossier des contenus.');
+      throw new StudioError(t('engine.zipNotContentsFolder'));
     }
-    if (!(await pathExists(file))) throw new StudioError(`${fileName} n’est plus dans le dossier ${folder}.`);
+    if (!(await pathExists(file))) throw new StudioError(t('engine.noLongerFolder', { fileName, folder }));
     return file;
   }
 
@@ -813,7 +811,7 @@ export class StudioService {
 
   createPack(name: string): Promise<string> {
     return this.exclusive(
-      `la création du modpack ${name.trim()}`,
+      t('engine.creatingModpack', { trim: name.trim() }),
       async () => {
         this.requireWorkspace();
         return createPack((await this.scan())!, name);
@@ -832,22 +830,22 @@ export class StudioService {
   createModFromSource(sourceDir: string, versions?: string[], kind: 'mod' | 'plugin' = 'mod'): Promise<string> {
     const label = CONTENT_KINDS[kind].label;
     return this.exclusive(
-      `la création d’un ${label} depuis ${sourceDir}`,
+      t('engine.creating2', { label, sourceDir }),
       async () => {
         this.requireWorkspace();
         const available = await sourceVersions(sourceDir, null, jarAnalyzer(kind));
-        if (!available.length) throw new StudioError(`Aucun jar de ${label} dans ${sourceDir}.`);
+        if (!available.length) throw new StudioError(t('engine.noJar', { label, sourceDir }));
         const latest = available[0].files[0].analysis;
         const others = available.filter((v) => v.files.some((f) => f.analysis.contentId !== latest.contentId));
         if (others.length) {
           const ids = [...new Set(available.flatMap((v) => v.files.map((f) => f.analysis.contentId)))].join(', ');
           throw new StudioError(
-            `Ce dossier contient plusieurs ${CONTENT_KINDS[kind].plural} (${ids}) : choisis le dossier d’un seul ${label}.`,
+            t('engine.folderContainsSeveralChoose', { plural: CONTENT_KINDS[kind].plural, ids, label }),
           );
         }
         const chosen = versions?.length ? available.filter((v) => versions.includes(v.version)) : [available[0]];
         if (!chosen.length)
-          throw new StudioError(`Aucune de ces versions dans ${sourceDir} : ${versions!.join(', ')}.`);
+          throw new StudioError(t('engine.noneTheseVersions', { sourceDir, join: versions!.join(', ') }));
         const id = latest.contentId
           .toLowerCase()
           .replace(/[^a-z0-9-]+/g, '-')
@@ -871,13 +869,10 @@ export class StudioService {
   /** Versions du dossier lié d'un mod qui ne sont pas encore dans le Studio, de la plus récente à la plus ancienne. */
   async availableModVersions(folder: string): Promise<SourceVersion[]> {
     const pack = (await this.scan())?.packs.find((p) => p.folder === folder);
-    if (!pack) throw new StudioError(`Le mod ${folder} est introuvable.`);
+    if (!pack) throw new StudioError(t('engine.modNotFound', { folder }));
     if (pack.meta.type !== 'mod' && pack.meta.type !== 'plugin')
-      throw new StudioError(`${folder} n’est ni un mod ni un plugin.`);
-    if (!pack.meta.source)
-      throw new StudioError(
-        `${pack.meta.name} n’est lié à aucun dossier : lie-le au dossier où son projet dépose ses jars.`,
-      );
+      throw new StudioError(t('engine.neitherModNorPlugin', { folder }));
+    if (!pack.meta.source) throw new StudioError(t('engine.isnTLinkedAny4', { name: pack.meta.name }));
     const present = new Set(pack.contentVersions.map((v) => v.version));
     const modId = pack.contentVersions[0]?.files[0]?.analysis.contentId ?? null;
     return (await sourceVersions(pack.meta.source, modId, jarAnalyzer(pack.meta.type))).filter(
@@ -888,15 +883,15 @@ export class StudioService {
   /** Copie dans le dossier du mod des versions de son dossier lié (par défaut la plus récente qui manque). */
   importModVersions(folder: string, versions?: string[]): Promise<string[]> {
     return this.exclusive(
-      `l’import de versions dans ${folder}`,
+      t('engine.importingVersionsInto', { folder }),
       async () => {
         const available = await this.availableModVersions(folder);
         const chosen = versions?.length ? available.filter((v) => versions.includes(v.version)) : available.slice(0, 1);
         if (!chosen.length)
           throw new StudioError(
             versions?.length
-              ? `Ces versions ne sont pas à importer : ${versions.join(', ')}.`
-              : 'Aucune nouvelle version dans le dossier lié.',
+              ? t('engine.theseVersionsNotImported', { join: versions.join(', ') })
+              : t('engine.noNewVersionLinked'),
           );
         await copyVersions(join(this.requireWorkspace(), folder), chosen);
         return chosen.map((v) => v.version);
@@ -907,13 +902,12 @@ export class StudioService {
 
   /** Lie un mod au dossier où son projet dépose ses jars, ou retire le lien (null). */
   async linkModSource(folder: string, sourceDir: string | null): Promise<void> {
-    if (sourceDir && !(await pathExists(sourceDir))) throw new StudioError(`Le dossier ${sourceDir} est introuvable.`);
+    if (sourceDir && !(await pathExists(sourceDir))) throw new StudioError(t('engine.folderNotFound', { sourceDir }));
     await this.logged(
-      sourceDir ? `le lien de ${folder} au dossier ${sourceDir}` : `le retrait du dossier lié de ${folder}`,
+      sourceDir ? t('engine.linkingFolder', { folder, sourceDir }) : t('engine.removingLinkedFolder', { folder }),
       async () => {
         const { dir, meta } = await loadPackMeta(this.requireWorkspace(), folder);
-        if (meta.type === 'modpack')
-          throw new StudioError(`${folder} est un modpack : sa source est un profil CurseForge.`);
+        if (meta.type === 'modpack') throw new StudioError(t('engine.modpackSourceCurseforgeProfile', { folder }));
         await writePackFile(dir, { ...meta, source: sourceDir });
       },
     );
@@ -926,13 +920,13 @@ export class StudioService {
    */
   createPackContent(kind: 'resourcepack' | 'shader', source: string): Promise<string> {
     return this.exclusive(
-      `la création d’un ${CONTENT_KINDS[kind].label} depuis ${source}`,
+      t('engine.creating', { label: CONTENT_KINDS[kind].label, source }),
       async () => {
         const root = this.requireWorkspace();
         const info = await stat(source).catch(() => null);
-        if (!info) throw new StudioError(`${source} est introuvable.`);
+        if (!info) throw new StudioError(t('engine.canTFound2', { source }));
         const zipped = info.isFile();
-        if (zipped && !/\.zip$/i.test(source)) throw new StudioError('Choisis le dossier du pack, ou son zip.');
+        if (zipped && !/\.zip$/i.test(source)) throw new StudioError(t('engine.choosePackFolderZip'));
         const name = basename(source)
           .replace(/\.zip$/i, '')
           .replace(/[_]+/g, ' ')
@@ -964,16 +958,13 @@ export class StudioService {
   /** Zippe le dossier lié d'un pack de ressources ou d'un shader comme sa version suivante. */
   zipContentVersion(folder: string): Promise<number> {
     return this.exclusive(
-      `la création de la version suivante de ${folder}`,
+      t('engine.creatingNextVersion', { folder }),
       async () => {
         const pack = (await this.scan())?.packs.find((p) => p.folder === folder);
-        if (!pack) throw new StudioError(`${folder} est introuvable.`);
+        if (!pack) throw new StudioError(t('engine.canTFound', { folder }));
         if (pack.meta.type !== 'resourcepack' && pack.meta.type !== 'shader')
-          throw new StudioError(`${folder} n’est ni un pack de ressources ni un shader.`);
-        if (!pack.meta.source)
-          throw new StudioError(
-            `${pack.meta.name} n’est lié à aucun dossier : lie-le au dossier du pack en cours de création.`,
-          );
+          throw new StudioError(t('engine.neitherResourcePackNor', { folder }));
+        if (!pack.meta.source) throw new StudioError(t('engine.isnTLinkedAny3', { name: pack.meta.name }));
         if (pack.packFileError) throw new StudioError(pack.packFileError);
         const number = nextVersionNumber(pack);
         await zipFolder(
@@ -991,10 +982,10 @@ export class StudioService {
   /** Versions de Minecraft d'un pack de ressources ou d'un shader, à la place de celles du zip ([] : celles du zip). */
   async setMinecraftVersions(folder: string, versions: string[]): Promise<string[]> {
     const normalized = normalizeMinecraftVersions(versions);
-    await this.logged(`les versions de Minecraft de ${folder}`, async () => {
+    await this.logged(t('engine.minecraftVersions', { folder }), async () => {
       const { dir, meta } = await loadPackMeta(this.requireWorkspace(), folder);
       if (meta.type === 'modpack' || meta.type === 'mod')
-        throw new StudioError(`${folder} déclare ses versions de Minecraft dans ses fichiers.`);
+        throw new StudioError(t('engine.declaresMinecraftVersionsFiles', { folder }));
       await writePackFile(dir, { ...meta, minecraftVersions: normalized });
     });
     return normalized;
@@ -1009,7 +1000,7 @@ export class StudioService {
     signal: AbortSignal,
   ): Promise<{ folder: string; fileName: string }> {
     return this.exclusive(
-      `la création du modpack ${name.trim()} depuis CurseForge`,
+      t('engine.creatingModpackCurseforge', { trim: name.trim() }),
       async () => {
         this.requireWorkspace();
         const profile = await this.profileAt(profilePath);
@@ -1023,8 +1014,7 @@ export class StudioService {
 
   private async profileAt(path: string) {
     const profile = await readProfile(path);
-    if (!profile)
-      throw new StudioError(`${path} n’est pas un profil CurseForge (minecraftinstance.json absent ou illisible).`);
+    if (!profile) throw new StudioError(t('engine.notCurseforgeProfileMinecraftinstance', { path }));
     return profile;
   }
 
@@ -1038,7 +1028,7 @@ export class StudioService {
   ): Promise<string> {
     const workspace = (await this.scan())!;
     const pack = workspace.packs.find((p) => p.folder === folder);
-    if (!pack) throw new StudioError(`Le modpack ${folder} est introuvable.`);
+    if (!pack) throw new StudioError(t('engine.modpackNotFound', { folder }));
     if (pack.packFileError) throw new StudioError(pack.packFileError);
     requireModpack(pack.meta, folder);
     const number = nextVersionNumber(pack);
@@ -1061,7 +1051,9 @@ export class StudioService {
   /** Lie un modpack au profil CurseForge d'où viennent ses versions, ou retire le lien (null). */
   async linkProfile(folder: string, profilePath: string | null): Promise<void> {
     const profile = profilePath ? await this.profileAt(profilePath) : null;
-    const label = profile ? `le lien de ${folder} au profil ${profile.name}` : `le retrait du lien de ${folder}`;
+    const label = profile
+      ? t('engine.linkingProfile', { folder, name: profile.name })
+      : t('engine.removingLink', { folder });
     await this.logged(label, async () => {
       const { dir, meta } = await loadPackMeta(this.requireWorkspace(), folder);
       requireModpack(meta, folder);
@@ -1083,14 +1075,14 @@ export class StudioService {
     const client = await this.curseForge();
     const { meta: current } = await loadPackMeta(this.requireWorkspace(), folder);
     if (current.type === 'plugin')
-      throw new StudioError(`Les ${CONTENT_KINDS[current.type].plural} ne se publient pas encore sur CurseForge.`);
+      throw new StudioError(t('engine.canTPublishedCurseforge', { plural: CONTENT_KINDS[current.type].plural }));
     const project = await resolveProject(client, ref, current.type);
     // Un mod n'a ni numérotation « _V<N> » ni fichiers joints : seul le lien compte.
     const { highestVersion, overrides } =
       current.type === 'modpack' ? await inspectProject(client, project.id) : { highestVersion: 0, overrides: [] };
-    await this.logged(`le lien de ${folder} au projet CurseForge ${project.name}`, async () => {
+    await this.logged(t('engine.linkingCurseforgeProject', { folder, name: project.name }), async () => {
       const { dir, meta } = await loadPackMeta(this.requireWorkspace(), folder);
-      if (meta.type !== current.type) throw new StudioError(`${folder} a changé de type entre-temps.`);
+      if (meta.type !== current.type) throw new StudioError(t('engine.changedTypeMeantime', { folder }));
       const files = meta.curseforge?.projectId === project.id ? meta.curseforge.files : {};
       await writePackFile(dir, {
         ...meta,
@@ -1112,10 +1104,9 @@ export class StudioService {
       unlinkHangar?: boolean;
     },
   ): Promise<void> {
-    await this.logged(`les cibles de publication de ${folder}`, async () => {
+    await this.logged(t('engine.publishingTargets', { folder }), async () => {
       const { dir, meta } = await loadPackMeta(this.requireWorkspace(), folder);
-      if (changes.overrides && !meta.curseforge)
-        throw new StudioError('Lie d’abord ce modpack à son projet CurseForge.');
+      if (changes.overrides && !meta.curseforge) throw new StudioError(t('engine.firstLinkModpackCurseforge'));
       const curseforge = changes.unlinkCurseForge
         ? null
         : meta.curseforge && { ...meta.curseforge, overrides: changes.overrides ?? meta.curseforge.overrides };
@@ -1124,7 +1115,10 @@ export class StudioService {
       const github = changes.github ?? meta.github;
       if (!github && !curseforge && !modrinth && !hangar) {
         throw new StudioError(
-          `Un ${CONTENT_KINDS[meta.type].label} doit être publié quelque part : sur GitHub, sur CurseForge${meta.type === 'mod' ? ', sur Modrinth' : ''}, ou plusieurs.`,
+          t('engine.mustPublishedSomewhereGithub', {
+            label: CONTENT_KINDS[meta.type].label,
+            value: meta.type === 'mod' ? t('engine.modrinth') : '',
+          }),
         );
       }
       await writePackFile(dir, { ...meta, github, curseforge, modrinth, hangar });
@@ -1135,25 +1129,24 @@ export class StudioService {
   // Publication sur Hangar (plugins)
 
   private async hangar(): Promise<HangarClient> {
-    if (!this.options.getHangarClient) throw new StudioError('Publication sur Hangar impossible depuis ce programme.');
+    if (!this.options.getHangarClient) throw new StudioError(t('engine.publishingHangarNotPossible'));
     return this.options.getHangarClient();
   }
 
   /** Lie un plugin à son projet Hangar (adresse hangar.papermc.io/<auteur>/<projet>, ou slug). */
   async linkHangar(folder: string, ref: string): Promise<{ slug: string; owner: string; url: string }> {
     const { meta: current } = await loadPackMeta(this.requireWorkspace(), folder);
-    if (current.type !== 'plugin')
-      throw new StudioError(`Seuls les plugins se publient sur Hangar : ${folder} n’en est pas un.`);
+    if (current.type !== 'plugin') throw new StudioError(t('engine.onlyPluginsPublishedHangar', { folder }));
     const slug = /hangar\.papermc\.io\/[^/]+\/([^/?#]+)/i.exec(ref.trim())?.[1] ?? ref.trim();
-    if (!slug) throw new StudioError('Donne l’adresse du projet Hangar, ou son nom.');
+    if (!slug) throw new StudioError(t('engine.giveAddressHangarProject'));
     const project = await (await this.hangar()).getProject(slug);
-    if (!project) throw new StudioError(`Aucun projet Hangar « ${slug} ».`);
+    if (!project) throw new StudioError(t('engine.noHangarProject', { slug }));
     const link = {
       slug: project.namespace.slug,
       owner: project.namespace.owner,
       url: `https://hangar.papermc.io/${project.namespace.owner}/${project.namespace.slug}`,
     };
-    await this.logged(`le lien de ${folder} au projet Hangar ${link.slug}`, async () => {
+    await this.logged(t('engine.linkingHangarProject', { folder, slug: link.slug }), async () => {
       const { dir, meta } = await loadPackMeta(this.requireWorkspace(), folder);
       const versions = meta.hangar?.slug === link.slug ? meta.hangar.versions : [];
       await writePackFile(dir, { ...meta, hangar: { ...link, versions } });
@@ -1169,29 +1162,27 @@ export class StudioService {
     onStep: (text: string) => void,
   ): Promise<{ version: string }> {
     return this.exclusive(
-      `la publication de la version ${version} de ${folder} sur Hangar`,
+      t('engine.publishingVersionHangar', { version, folder }),
       async () => {
         this.requireWorkspace();
         const pack = (await this.scan())!.packs.find((p) => p.folder === folder);
-        if (!pack) throw new StudioError(`Le plugin ${folder} est introuvable.`);
-        if (pack.meta.type !== 'plugin') throw new StudioError(`${folder} n’est pas un plugin.`);
-        if (pack.errors.length) throw new StudioError(`Corrige d’abord ${pack.meta.name} : ${pack.errors[0]}`);
+        if (!pack) throw new StudioError(t('engine.pluginCanTFound', { folder }));
+        if (pack.meta.type !== 'plugin') throw new StudioError(t('engine.notPlugin', { folder }));
+        if (pack.errors.length)
+          throw new StudioError(t('engine.fixFirst', { name: pack.meta.name, value: pack.errors[0] }));
         const hangar = pack.meta.hangar;
-        if (!hangar) throw new StudioError(`${pack.meta.name} n’est lié à aucun projet Hangar.`);
+        if (!hangar) throw new StudioError(t('engine.isnTLinkedAny2', { name: pack.meta.name }));
         const local = pack.contentVersions.find((v) => v.version === version);
-        if (!local) throw new StudioError(`${pack.meta.name} n’a pas de version ${version}.`);
-        if (hangar.versions.includes(version)) throw new StudioError(`La version ${version} est déjà sur Hangar.`);
+        if (!local) throw new StudioError(t('engine.noVersion', { name: pack.meta.name, version }));
+        if (hangar.versions.includes(version)) throw new StudioError(t('engine.versionAlreadyHangar', { version }));
         const minecraft = [...new Set(local.files.flatMap((f) => f.analysis.minecraftVersions))];
-        if (!minecraft.length)
-          throw new StudioError(
-            'Ce plugin ne dit pas pour quelles versions de Minecraft il est fait : Hangar l’exige. Donne-les dans « Versions de Minecraft ».',
-          );
+        if (!minecraft.length) throw new StudioError(t('engine.pluginDoesnTSay'));
         const client = await this.hangar();
-        onStep('Versions déjà sur Hangar');
+        onStep(t('engine.versionsAlreadyHangar'));
         if ((await client.projectVersions(hangar.slug)).some((v) => v.name === version)) {
-          throw new StudioError(`La version ${version} est déjà sur Hangar : publie une nouvelle version du plugin.`);
+          throw new StudioError(t('engine.versionAlreadyHangarPublish', { version }));
         }
-        onStep('Envoi vers Hangar');
+        onStep(t('engine.sendingHangar'));
         await client.uploadVersion(hangar.slug, {
           version,
           // Canaux par défaut d'un projet Hangar : Release et Snapshot.
@@ -1208,7 +1199,7 @@ export class StudioService {
           });
         return { version };
       },
-      (result) => ({ ok: true, detail: `version Hangar ${result.version}` }),
+      (result) => ({ ok: true, detail: t('engine.hangarVersion', { version: result.version }) }),
     );
   }
 
@@ -1234,17 +1225,16 @@ export class StudioService {
   // Publication sur Modrinth (mods)
 
   private async modrinth(): Promise<ModrinthClient> {
-    if (!this.options.getModrinthClient)
-      throw new StudioError('Publication sur Modrinth impossible depuis ce programme.');
+    if (!this.options.getModrinthClient) throw new StudioError(t('engine.publishingModrinthNotPossible'));
     return this.options.getModrinthClient();
   }
 
   /** Lie un mod à son projet Modrinth (adresse, slug ou identifiant). */
   async linkModrinth(folder: string, ref: string): Promise<{ projectId: string; slug: string; url: string }> {
     const { meta: current } = await loadPackMeta(this.requireWorkspace(), folder);
-    if (current.type === 'modpack') throw new StudioError('Les modpacks ne se publient pas encore sur Modrinth.');
+    if (current.type === 'modpack') throw new StudioError(t('engine.modpacksCanTPublished'));
     const project = await resolveModrinthProject(await this.modrinth(), ref, current.type);
-    await this.logged(`le lien de ${folder} au projet Modrinth ${project.slug}`, async () => {
+    await this.logged(t('engine.linkingModrinthProject', { folder, slug: project.slug }), async () => {
       const { dir, meta } = await loadPackMeta(this.requireWorkspace(), folder);
       const versions = meta.modrinth?.projectId === project.projectId ? meta.modrinth.versions : {};
       await writePackFile(dir, { ...meta, modrinth: { ...project, versions } });
@@ -1260,25 +1250,24 @@ export class StudioService {
     onStep: (text: string) => void,
   ): Promise<{ versionId: string; unknownDependencies: string[] }> {
     return this.exclusive(
-      `la publication de la version ${version} de ${folder} sur Modrinth`,
+      t('engine.publishingVersionModrinth', { version, folder }),
       async () => {
         this.requireWorkspace();
         const pack = (await this.scan())!.packs.find((p) => p.folder === folder);
-        if (!pack) throw new StudioError(`Le mod ${folder} est introuvable.`);
-        if (pack.meta.type === 'modpack') throw new StudioError(`${folder} est un modpack.`);
-        if (pack.errors.length) throw new StudioError(`Corrige d’abord ${pack.meta.name} : ${pack.errors[0]}`);
+        if (!pack) throw new StudioError(t('engine.modNotFound', { folder }));
+        if (pack.meta.type === 'modpack') throw new StudioError(t('engine.isModpack', { folder }));
+        if (pack.errors.length)
+          throw new StudioError(t('engine.fixFirst', { name: pack.meta.name, value: pack.errors[0] }));
         const modrinth = pack.meta.modrinth;
-        if (!modrinth) throw new StudioError(`${pack.meta.name} n’est lié à aucun projet Modrinth.`);
+        if (!modrinth) throw new StudioError(t('engine.isnTLinkedAny', { name: pack.meta.name }));
         const local = pack.contentVersions.find((v) => v.version === version);
-        if (!local) throw new StudioError(`${pack.meta.name} n’a pas de version ${version}.`);
+        if (!local) throw new StudioError(t('engine.noVersion', { name: pack.meta.name, version }));
         const newer = pack.contentVersions.filter(
           (v) =>
             modrinth.versions[v.version] && compareVersions(releaseVersion(v.version), releaseVersion(version)) > 0,
         );
         if (newer.length)
-          throw new StudioError(
-            `La version ${newer[newer.length - 1].version} est déjà sur Modrinth : une version plus ancienne n’y a plus sa place.`,
-          );
+          throw new StudioError(t('engine.versionAlreadyModrinthOlder', { version: newer[newer.length - 1].version }));
         const client = await this.modrinth();
         const result = await publishToModrinth(
           client,
@@ -1310,7 +1299,7 @@ export class StudioService {
           });
         return result;
       },
-      (result) => ({ ok: true, detail: `version Modrinth ${result.versionId}` }),
+      (result) => ({ ok: true, detail: t('engine.modrinthVersion', { versionId: result.versionId }) }),
     );
   }
 
@@ -1332,11 +1321,11 @@ export class StudioService {
   private async versionFor(folder: string, version: number) {
     const workspace = (await this.scan())!;
     const pack = workspace.packs.find((p) => p.folder === folder);
-    if (!pack) throw new StudioError(`Le modpack ${folder} est introuvable.`);
+    if (!pack) throw new StudioError(t('engine.modpackNotFound', { folder }));
     requireModpack(pack.meta, folder);
-    if (!pack.meta.curseforge) throw new StudioError(`${pack.meta.name} n’est lié à aucun projet CurseForge.`);
+    if (!pack.meta.curseforge) throw new StudioError(t('engine.noCurseForgeProject', { name: pack.meta.name }));
     const local = pack.versions.find((v) => v.number === version);
-    if (!local || !local.analysis) throw new StudioError(`${pack.meta.name} n’a pas de v${version} utilisable.`);
+    if (!local || !local.analysis) throw new StudioError(t('engine.hasNoUsableV', { name: pack.meta.name, version }));
     return { pack, local, analysis: local.analysis, curseforge: pack.meta.curseforge };
   }
 
@@ -1355,13 +1344,12 @@ export class StudioService {
     onStep: (text: string) => void,
   ): Promise<number> {
     return this.exclusive(
-      `la publication de la v${version} de ${folder} sur CurseForge`,
+      t('engine.publishingVCurseforge', { version, folder }),
       async () => {
         this.requireWorkspace();
-        if (!this.options.getCurseForgeUploader)
-          throw new StudioError('Publication sur CurseForge impossible depuis ce programme.');
+        if (!this.options.getCurseForgeUploader) throw new StudioError(t('engine.noCurseForgePublishing'));
         const { pack, local, analysis, curseforge } = await this.versionFor(folder, version);
-        if (!analysis.minecraftVersion) throw new StudioError('Version de Minecraft inconnue pour ce zip.');
+        if (!analysis.minecraftVersion) throw new StudioError(t('engine.unknownMinecraftVersionZip'));
         const published = await projectVersions(await this.curseForge(), curseforge);
         const fileId = await publishVersion(
           await this.options.getCurseForgeUploader(),
@@ -1386,7 +1374,7 @@ export class StudioService {
           });
         return fileId;
       },
-      (fileId) => ({ ok: true, detail: `fichier CurseForge ${fileId}, en modération` }),
+      (fileId) => ({ ok: true, detail: t('engine.curseforgeFileModeration2', { fileId }) }),
     );
   }
 
@@ -1401,29 +1389,26 @@ export class StudioService {
     onStep: (text: string) => void,
   ): Promise<{ fileIds: number[]; unknownDependencies: string[] }> {
     return this.exclusive(
-      `la publication de la version ${version} de ${folder} sur CurseForge`,
+      t('engine.publishingVersionCurseforge', { version, folder }),
       async () => {
         this.requireWorkspace();
-        if (!this.options.getCurseForgeUploader)
-          throw new StudioError('Publication sur CurseForge impossible depuis ce programme.');
+        if (!this.options.getCurseForgeUploader) throw new StudioError(t('engine.noCurseForgePublishing'));
         const pack = (await this.scan())!.packs.find((p) => p.folder === folder);
-        if (!pack) throw new StudioError(`Le mod ${folder} est introuvable.`);
-        if (pack.meta.type === 'modpack') throw new StudioError(`${folder} est un modpack.`);
-        if (pack.meta.type === 'plugin')
-          throw new StudioError(
-            'Les plugins ne se publient pas sur CurseForge depuis l’application : utilise Modrinth ou Hangar.',
-          );
-        if (pack.errors.length) throw new StudioError(`Corrige d’abord ${pack.meta.name} : ${pack.errors[0]}`);
+        if (!pack) throw new StudioError(t('engine.modNotFound', { folder }));
+        if (pack.meta.type === 'modpack') throw new StudioError(t('engine.isModpack', { folder }));
+        if (pack.meta.type === 'plugin') throw new StudioError(t('engine.pluginsArenTPublished'));
+        if (pack.errors.length)
+          throw new StudioError(t('engine.fixFirst', { name: pack.meta.name, value: pack.errors[0] }));
         const curseforge = pack.meta.curseforge;
-        if (!curseforge) throw new StudioError(`${pack.meta.name} n’est lié à aucun projet CurseForge.`);
+        if (!curseforge) throw new StudioError(t('engine.noCurseForgeProject', { name: pack.meta.name }));
         const local = pack.contentVersions.find((v) => v.version === version);
-        if (!local) throw new StudioError(`${pack.meta.name} n’a pas de version ${version}.`);
+        if (!local) throw new StudioError(t('engine.noVersion', { name: pack.meta.name, version }));
         const newer = pack.contentVersions.filter(
           (v) => curseforge.files[v.version] && compareVersions(releaseVersion(v.version), releaseVersion(version)) > 0,
         );
         if (newer.length)
           throw new StudioError(
-            `La version ${newer[newer.length - 1].version} est déjà sur CurseForge : une version plus ancienne n’y a plus sa place.`,
+            t('engine.versionAlreadyCurseforgeOlder', { version: newer[newer.length - 1].version }),
           );
         const client = await this.curseForge();
         const result = await publishModVersion(
@@ -1456,7 +1441,7 @@ export class StudioService {
           });
         return result;
       },
-      (result) => ({ ok: true, detail: `fichier CurseForge ${result.fileIds.join(', ')}, en modération` }),
+      (result) => ({ ok: true, detail: t('engine.curseforgeFileModeration', { join: result.fileIds.join(', ') }) }),
     );
   }
 
@@ -1501,7 +1486,7 @@ export class StudioService {
     options: { signal?: AbortSignal; timeoutMs?: number } = {},
   ): Promise<ServerTestReport> {
     return this.exclusive(
-      `le test du serveur de ${basename(profilePath)}`,
+      t('engine.serverTest', { basename: basename(profilePath) }),
       async () => {
         const report = await runServerTest((await this.profileAt(profilePath)).path, {
           cacheDir: testServersDir(),
@@ -1527,7 +1512,7 @@ export class StudioService {
     options: PlayerTestRequest = {},
   ): Promise<PlayerTestReport> {
     return this.exclusive(
-      `le test avec des joueurs de ${basename(profilePath)}`,
+      t('engine.testPlayers', { basename: basename(profilePath) }),
       () => this.runPlayers(profilePath, onStep, options),
       (r) => (r.outcome === 'passed' ? { ok: true, detail: r.message } : { ok: false, error: r.message }),
     );
@@ -1540,9 +1525,9 @@ export class StudioService {
     options: PlayerTestRequest = {},
   ): Promise<ProfileTestReports> {
     return this.exclusive(
-      `les tests de ${basename(profilePath)}`,
+      t('engine.tests', { basename: basename(profilePath) }),
       async () => {
-        onStep('Vérification des fichiers');
+        onStep(t('engine.checkingFiles'));
         const files = await this.checkProfile(profilePath);
         const players = await this.runPlayers(profilePath, onStep, options);
         return { files, server: players.server, players };
@@ -1550,10 +1535,13 @@ export class StudioService {
       (r) => {
         const errors = r.files?.findings.filter((f) => f.severity === 'error').length ?? 0;
         if (errors)
-          return { ok: false, error: `${errors} erreur(s) dans les fichiers. ${r.players?.message ?? ''}`.trim() };
+          return {
+            ok: false,
+            error: `${t('tests.verdict.fileErrors', { count: errors })} ${r.players?.message ?? ''}`.trim(),
+          };
         return r.players?.outcome === 'passed'
           ? { ok: true, detail: r.players.message }
-          : { ok: false, error: r.players?.message ?? 'Test incomplet.' };
+          : { ok: false, error: r.players?.message ?? t('engine.incompleteTest') };
       },
     );
   }
@@ -1579,7 +1567,7 @@ export class StudioService {
 
   private async testInstancesDir(): Promise<string> {
     const instancesDir = await this.options.getInstancesDir?.();
-    if (!instancesDir) throw new StudioError('Dossier Instances de CurseForge introuvable.');
+    if (!instancesDir) throw new StudioError(t('engine.noInstancesDir'));
     return instancesDir;
   }
 
@@ -1603,7 +1591,7 @@ export class StudioService {
   // Mises à jour des mods d'un profil, par une copie d'essai
 
   private async curseForge(): Promise<CurseForgeClient> {
-    if (!this.options.getCurseForgeClient) throw new StudioError('Mises à jour impossibles depuis ce programme.');
+    if (!this.options.getCurseForgeClient) throw new StudioError(t('engine.updatesNotPossibleProgram'));
     return this.options.getCurseForgeClient();
   }
 
@@ -1627,7 +1615,7 @@ export class StudioService {
     onProgress: (done: number, total: number, name: string) => void,
   ): Promise<TrialResult> {
     return this.exclusive(
-      `l’essai des mises à jour de ${basename(profilePath)}`,
+      t('engine.tryingUpdates', { basename: basename(profilePath) }),
       async () => {
         const client = await this.curseForge();
         const plan = await checkUpdates((await this.profileAt(profilePath)).path, client, {
@@ -1647,7 +1635,7 @@ export class StudioService {
       },
       (r) => ({
         ok: true,
-        detail: `${r.applied.length} ${r.applied.length > 1 ? 'mises' : 'mise'} à jour dans ${basename(r.trialPath)}${r.skipped.length ? `, ${r.skipped.length} à faire dans CurseForge` : ''}`,
+        detail: `${t('engine.updatesApplied', { count: r.applied.length, name: basename(r.trialPath) })}${r.skipped.length ? t('engine.updatesInCurseForge', { count: r.skipped.length }) : ''}`,
       }),
     );
   }
@@ -1658,41 +1646,38 @@ export class StudioService {
    */
   promoteTrial(profilePath: string): Promise<string[]> {
     return this.exclusive(
-      `le report de l’essai dans ${basename(profilePath)}`,
+      t('engine.carryingTrialOverInto', { basename: basename(profilePath) }),
       async () => {
         const trialPath = trialPathOf(profilePath);
         if ((await isGameRunningFrom(profilePath)) || (await isGameRunningFrom(trialPath))) {
-          throw new StudioError('Minecraft tourne depuis ce profil ou son essai : ferme le jeu, puis recommence.');
+          throw new StudioError(t('engine.minecraftRunningProfileTrial'));
         }
         const instancesDir = await this.options.getInstancesDir?.();
-        if (!instancesDir) throw new StudioError('Dossier Instances de CurseForge introuvable.');
+        if (!instancesDir) throw new StudioError(t('engine.noInstancesDir'));
         return withCurseForgeClosed(instancesDir, async () => {
           const changed = await promoteTrial(profilePath);
           await this.trash(trialPath);
           // Un passage des mises à jour automatiques qui attendait cet essai n'attend plus rien.
-          await forgetTrial(
-            trialPath,
-            'Essai reporté dans le profil en dehors des mises à jour automatiques : aucune version créée.',
-          );
+          await forgetTrial(trialPath, t('engine.trialCarriedOverInto'));
           return changed;
         });
       },
       (changed) => ({
         ok: true,
-        detail: `${plural(changed.length, 'projet')} reporté${changed.length > 1 ? 's' : ''}`,
+        detail: t('engine.projectsCarried', { count: changed.length }),
       }),
     );
   }
 
   /** Abandonne l'essai d'un profil (corbeille). */
   discardTrial(profilePath: string): Promise<void> {
-    return this.exclusive(`l’abandon de l’essai de ${basename(profilePath)}`, async () => {
+    return this.exclusive(t('engine.droppingTrial', { basename: basename(profilePath) }), async () => {
       const trialPath = trialPathOf(profilePath);
-      if (!(await pathExists(trialPath))) throw new StudioError(`Pas d’essai pour ${basename(profilePath)}.`);
-      if (await isGameRunningFrom(trialPath))
-        throw new StudioError('Minecraft tourne depuis l’essai : ferme le jeu, puis recommence.');
+      if (!(await pathExists(trialPath)))
+        throw new StudioError(t('engine.noTrial', { basename: basename(profilePath) }));
+      if (await isGameRunningFrom(trialPath)) throw new StudioError(t('engine.minecraftRunningTrialClose'));
       await this.trash(trialPath);
-      await forgetTrial(trialPath, 'Essai abandonné.');
+      await forgetTrial(trialPath, t('engine.trialDropped'));
     });
   }
 
@@ -1716,8 +1701,8 @@ export class StudioService {
     info: { name: string; description: string; group?: string | null },
   ): Promise<void> {
     const name = info.name.trim().replace(/\s+/g, ' ');
-    if (!name) throw new StudioError('Le nom ne peut pas être vide.');
-    await this.logged(`la fiche de ${folder}`, async () => {
+    if (!name) throw new StudioError(t('engine.nameCanTEmpty'));
+    await this.logged(t('engine.info', { folder }), async () => {
       const { dir, meta } = await loadPackMeta(this.requireWorkspace(), folder);
       const group = info.group === undefined ? meta.group : normalizeGroup(info.group);
       await writePackFile(dir, { ...meta, name, description: info.description.trim(), group });
@@ -1727,7 +1712,7 @@ export class StudioService {
   /** Range un modpack ou un contenu dans un groupe du Studio (null ou vide : l'en sort). Rend le groupe retenu. */
   async setPackGroup(folder: string, group: string | null): Promise<string | null> {
     const normalized = normalizeGroup(group);
-    await this.logged(`le groupe de ${folder}`, async () => {
+    await this.logged(t('engine.group', { folder }), async () => {
       const { dir, meta } = await loadPackMeta(this.requireWorkspace(), folder);
       await writePackFile(dir, { ...meta, group: normalized });
     });
@@ -1736,7 +1721,7 @@ export class StudioService {
 
   /** Enregistre les réglages des versions d'un modpack (fichiers exclus, mods désactivés, configurations). */
   async updatePackSettings(folder: string, settings: PackSettings): Promise<void> {
-    await this.logged(`les réglages des versions de ${folder}`, async () => {
+    await this.logged(t('engine.versionSettings', { folder }), async () => {
       const { dir, meta } = await loadPackMeta(this.requireWorkspace(), folder);
       requireModpack(meta, folder);
       await writePackFile(dir, { ...meta, ...normalizePackSettings(settings) });
@@ -1746,13 +1731,12 @@ export class StudioService {
   /** Enregistre les réglages des mises à jour automatiques d'un modpack. */
   async updatePackUpdates(folder: string, updates: Partial<PackUpdates>): Promise<PackUpdates> {
     let next = DEFAULT_PACK_UPDATES;
-    await this.logged(`les mises à jour automatiques de ${folder}`, async () => {
+    await this.logged(t('engine.automaticUpdates', { folder }), async () => {
       const { dir, meta } = await loadPackMeta(this.requireWorkspace(), folder);
       requireModpack(meta, folder);
       next = normalizePackUpdates({ ...meta.updates, ...updates });
       next = { ...next, schedule: pruneSchedule(next.schedule) };
-      if (next.autoPublish && !meta.github && !meta.curseforge)
-        throw new StudioError('Ce modpack n’est publié nulle part.');
+      if (next.autoPublish && !meta.github && !meta.curseforge) throw new StudioError(t('engine.modpackIsnTPublished'));
       await writePackFile(dir, { ...meta, updates: next });
     });
     return next;
@@ -1761,7 +1745,7 @@ export class StudioService {
   /** Notes d'une version : numéro d'un modpack, ou version déclarée d'un mod (`1.2.0-26.3`). */
   async setNotes(folder: string, version: number | string, notes: string): Promise<void> {
     const label = typeof version === 'number' ? `v${version}` : `version ${version}`;
-    await this.logged(`les notes de la ${label} de ${folder}`, async () => {
+    await this.logged(t('engine.notes', { label, folder }), async () => {
       const { dir, meta } = await loadPackMeta(this.requireWorkspace(), folder);
       const text = notes.replace(/\r\n/g, '\n').trim();
       await writePackFile(dir, { ...meta, notes: { ...meta.notes, [String(version)]: text } });
@@ -1769,14 +1753,14 @@ export class StudioService {
   }
 
   async setCover(folder: string, source: string | null): Promise<void> {
-    await this.logged(`l’image de ${folder}`, async () => {
+    await this.logged(t('engine.image', { folder }), async () => {
       const { dir } = await loadPackMeta(this.requireWorkspace(), folder);
       await setCover(dir, source);
     });
   }
 
   async importFiles(folder: string, paths: string[]) {
-    return this.exclusive(`la copie de fichiers dans ${folder}`, async () => {
+    return this.exclusive(t('engine.copyingFilesInto', { folder }), async () => {
       const { dir } = await loadPackMeta(this.requireWorkspace(), folder);
       return importFiles(dir, paths);
     });
@@ -1791,7 +1775,7 @@ export class StudioService {
     signal: AbortSignal,
   ): Promise<string> {
     return this.exclusive(
-      `la création d’une version de ${folder}`,
+      t('engine.creatingVersion', { folder }),
       async () => {
         this.requireWorkspace();
         const profile = await this.profileAt(instancePath);
@@ -1809,16 +1793,16 @@ export class StudioService {
     signal: AbortSignal,
   ): Promise<number> {
     return this.exclusive(
-      `le nettoyage de ${fileName}`,
+      t('engine.cleaning', { fileName }),
       async () => {
         const file = await this.packZip(folder, fileName);
         const { meta } = await loadPackMeta(this.requireWorkspace(), folder);
-        if (!meta.exclude.length) throw new StudioError('Aucun fichier n’est exclu dans les réglages de ce modpack.');
+        if (!meta.exclude.length) throw new StudioError(t('engine.noFileExcludedModpack'));
         const removed = await stripExcludedFromZip(file, meta.exclude, { onProgress, signal });
-        if (removed === 0) throw new StudioError('Ce zip ne contient aucun fichier exclu.');
+        if (removed === 0) throw new StudioError(t('engine.zipContainsNoExcluded'));
         return removed;
       },
-      (removed) => ({ ok: true, detail: `${plural(removed, 'fichier')} retiré${removed > 1 ? 's' : ''}` }),
+      (removed) => ({ ok: true, detail: t('engine.filesRemoved', { count: removed }) }),
     );
   }
 }

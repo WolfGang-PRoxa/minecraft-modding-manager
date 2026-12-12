@@ -5,6 +5,7 @@
 import type { MaintenanceTask, PackUpdates } from '../../shared/studio';
 import { isTimeKey, taskTimes } from '../../shared/updateSchedule';
 import { powershell } from '../powershell';
+import { t } from '../../shared/i18n';
 
 export const MAINTENANCE_TASK_NAME = 'Modding Manager - mises a jour des modpacks';
 
@@ -84,7 +85,7 @@ export async function installMaintenanceTask(
   name = MAINTENANCE_TASK_NAME,
 ): Promise<void> {
   const invalid = options.times.find((t) => !isTimeKey(t));
-  if (invalid !== undefined) throw new Error(`Heure invalide : « ${invalid} » (attendu : HH:MM).`);
+  if (invalid !== undefined) throw new Error(t('engine.invalidTimeExpectedHh', { invalid }));
   await powershell(
     REGISTER,
     JSON.stringify({

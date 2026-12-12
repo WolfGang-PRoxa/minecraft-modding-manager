@@ -226,7 +226,7 @@ function UpdateFinder({ profile }: { profile: ProfileView }) {
       {error && (
         <p className="mt-3 flex flex-wrap items-center gap-2 text-sm text-amber-glow">
           <TriangleAlert size={15} /> {error}
-          {/clé de l’API/.test(error) && (
+          {/clé de l’API|CurseForge API key/.test(error) && (
             <button type="button" className="font-semibold text-grass-300 hover:text-grass-400" onClick={openSettings}>
               {t('common.settings')}
             </button>

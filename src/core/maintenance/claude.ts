@@ -2,6 +2,7 @@
 // pour en chercher la cause. Il n'a que des commandes en lecture du serveur MCP de l'application : il explique et
 // propose, il ne change rien. Sa réponse est gardée avec le passage, affichée dans le Studio et lisible par Claude.
 import type { MaintenanceRecord } from '../../shared/studio';
+import { language } from '../../shared/i18n';
 
 /** Nom du serveur MCP de l'application dans Claude Code. */
 export const MCP_SERVER_NAME = 'modding-manager';
@@ -21,17 +22,16 @@ export const ANALYSIS_TOOLS = [
 /** La demande faite à Claude pour un passage qui a échoué. */
 export function failurePrompt(record: MaintenanceRecord): string {
   return [
-    `Le passage automatique des mises à jour du modpack « ${record.name} » (dossier ${record.folder}) a échoué :`,
+    `The automatic update run of the modpack “${record.name}” (folder ${record.folder}) failed:`,
     record.message,
     '',
-    record.changes.length
-      ? `Mises à jour essayées :\n${record.changes.map((c) => `- ${c}`).join('\n')}`
-      : 'Aucune mise à jour essayée.',
-    record.trialPath ? `\nCopie d’essai (profil CurseForge) : ${record.trialPath}` : '',
+    record.changes.length ? `Updates tried:\n${record.changes.map((c) => `- ${c}`).join('\n')}` : 'No update tried.',
+    record.trialPath ? `\nTrial copy (CurseForge profile): ${record.trialPath}` : '',
     '',
-    'Cherche la cause avec les outils modding-manager (maintenance_status, tests_check sur la copie d’essai, ' +
-      'updates_changelog des mods en cause). Tu ne peux rien modifier. Réponds en français, en 6 lignes au plus, sans ' +
-      'titre : la cause probable, le ou les mods en cause, et ce que tu proposes au publieur (figer un mod avec ' +
-      '« maintenance configure », attendre une version corrigée, valider quand même…).',
+    'Find the cause with the modding-manager tools (maintenance_status, tests_check on the trial copy, ' +
+      'updates_changelog of the mods involved). You cannot change anything. ' +
+      `Reply in ${language() === 'fr' ? 'French' : 'English'}, in 6 lines at most, without a ` +
+      'title: the likely cause, the mod or mods involved, and what you suggest to the publisher (pin a mod with ' +
+      '“maintenance configure”, wait for a fixed version, approve anyway…).',
   ].join('\n');
 }

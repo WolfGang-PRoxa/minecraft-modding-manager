@@ -12,6 +12,7 @@ import { exclusionMatcher } from '../shared/exclusions';
 import { baseModFile } from './instanceAddons';
 import { StudioError } from './studio/analyze';
 import { findRootPrefix, openEntry, openZip, readEntries } from './zip';
+import { t } from '../shared/i18n';
 
 type Json = Record<string, unknown>;
 
@@ -93,7 +94,7 @@ export async function exportForCurseForge(
   try {
     const entries = await readEntries(zip);
     const prefix = findRootPrefix(entries, CURSEFORGE_INSTANCE_FILE);
-    if (prefix === null) throw new StudioError(`${basename(versionZip)} ne contient pas d’instance CurseForge.`);
+    if (prefix === null) throw new StudioError(t('engine.doesnTContainCurseforge', { basename: basename(versionZip) }));
     const instance = JSON.parse(
       (
         await readBuffer(
@@ -119,9 +120,7 @@ export async function exportForCurseForge(
       (f) => /^mods\/[^/]+\.jar(\.disabled)?$/i.test(f.path) && !known.has(baseModFile(f.path.slice(5)).toLowerCase()),
     );
     if (untracked.length) {
-      throw new StudioError(
-        `Ces mods ne viennent pas de CurseForge et seraient refusés par sa modération : ${untracked.map((f) => f.path.slice(5)).join(', ')}. Installe-les depuis CurseForge, ou retire-les du profil.`,
-      );
+      throw new StudioError(t('engine.theseModsDonT', { join: untracked.map((f) => f.path.slice(5)).join(', ') }));
     }
 
     const wanted = exclusionMatcher(options.overrides);

@@ -9,6 +9,7 @@ import { after, before, describe, it } from 'node:test';
 import { gzipSync } from 'node:zlib';
 import { downloadDifferential, parseBlockMap, planDifferential, type BlockMap } from '../src/core/differentialDownload';
 import { tempDir } from './support/fixtures';
+import './helpers/french';
 
 // Les blockmaps sont écrits par le code d'electron-builder lui-même, comme ceux publiés par la CI.
 const require = createRequire(import.meta.url);

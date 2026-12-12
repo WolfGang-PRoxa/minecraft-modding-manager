@@ -5,6 +5,7 @@ import { after, before, describe, it } from 'node:test';
 import { Journal } from '../src/core/journal';
 import { OperationLock } from '../src/core/lock';
 import { tempDir } from './support/fixtures';
+import './helpers/french';
 
 describe('verrou des opérations', () => {
   let root: { dir: string; cleanup: () => Promise<void> };

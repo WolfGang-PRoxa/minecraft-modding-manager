@@ -9,6 +9,7 @@ import { modsOf } from '../profiles';
 import { StudioError } from '../studio/analyze';
 import { BUILTIN_IDS, readModJar, type JarMetadata, type LoaderFamily, type LoaderPreference } from './modMetadata';
 import { compareMaven, describeConstraint, satisfies } from './versions';
+import { t } from '../../shared/i18n';
 
 type Json = Record<string, unknown>;
 
@@ -69,7 +70,7 @@ export async function readProfileMods(profilePath: string): Promise<ProfileMods>
       (await readFile(join(profilePath, CURSEFORGE_INSTANCE_FILE), 'utf8')).replace(/^﻿/, ''),
     ) as Json;
   } catch {
-    throw new StudioError(`${basename(profilePath)} n’est pas un profil CurseForge lisible.`);
+    throw new StudioError(t('engine.notReadableProfile', { basename: basename(profilePath) }));
   }
   const loaderName = ((instance.baseModLoader as Json | null)?.name as string | undefined) ?? null;
   const family = familyOf(loaderName);
@@ -165,22 +166,22 @@ export function versionFindings(
         const results = candidates.map((v) =>
           constraint === null ? true : satisfies(relation.ecosystem, constraint, v),
         );
-        const wanted = constraint === null ? 'toutes versions' : describeConstraint(constraint);
+        const wanted = constraint === null ? t('engine.allVersions') : describeConstraint(constraint);
         const shown = versions.join(', ');
         if (relation.kind === 'required') {
           if (results.some((r) => r !== false) || constraint === null) continue;
           if (relation.id === 'minecraft')
-            add('error', `« ${mod.id} » est fait pour Minecraft ${wanted}, pas pour la ${shown} du profil.`, file);
+            add('error', t('engine.madeMinecraftNotProfile', { id: mod.id, wanted, shown }), file);
           else if (LOADER_NAMES[relation.id])
             add(
               'error',
-              `« ${mod.id} » demande ${LOADER_NAMES[relation.id]} ${wanted}, mais le profil a la ${shown}.`,
+              t('engine.requiresButProfileHas', { id: mod.id, value: LOADER_NAMES[relation.id], wanted, shown }),
               file,
             );
           else
             add(
               'error',
-              `« ${mod.id} » demande « ${relation.id} » en version ${wanted}, mais la version installée est la ${shown}.`,
+              t('engine.requiresVersionButInstalled', { id: mod.id, id2: relation.id, wanted, shown }),
               file,
             );
         } else {
@@ -189,13 +190,13 @@ export function versionFindings(
           if (relation.kind === 'breaks')
             add(
               'error',
-              `« ${mod.id} » refuse de démarrer avec « ${relation.id} » ${hit.join(', ')} : ces mods sont incompatibles.`,
+              t('engine.refusesStartTheseMods', { id: mod.id, id2: relation.id, join: hit.join(', ') }),
               file,
             );
           else
             add(
               'warning',
-              `« ${mod.id} » déconseille « ${relation.id} » ${hit.join(', ')} : ils peuvent mal fonctionner ensemble.`,
+              t('engine.advisesAgainstTheyMay', { id: mod.id, id2: relation.id, join: hit.join(', ') }),
               file,
             );
         }
@@ -220,7 +221,7 @@ export async function checkProfileFiles(profilePath: string): Promise<StaticChec
     const madeFor = [...new Set(ignored.map((j) => names[j.meta!.loader!]))].join(' ou ');
     findings.push({
       severity: 'warning',
-      message: `Ces mods sont faits pour ${madeFor} : ${names[loader!]} ne les charge pas, ils ne servent à rien dans ce profil.`,
+      message: t('engine.theseModsMadeDoesn', { madeFor, value: names[loader!] }),
       files: ignored.map((j) => j.file),
     });
   }
@@ -238,7 +239,7 @@ export async function checkProfileFiles(profilePath: string): Promise<StaticChec
       // Forge en garde un (constaté), d'autres chargeurs refusent de démarrer : dans tous les cas, un fichier de trop.
       findings.push({
         severity: 'warning',
-        message: `Le mod « ${id} » est présent ${files.length} fois : un seul est chargé (ou le jeu refuse de démarrer). Garde un seul de ces fichiers.`,
+        message: t('engine.modPresentTimesOnly', { id, count: files.length }),
         files,
       });
     }
@@ -256,7 +257,7 @@ export async function checkProfileFiles(profilePath: string): Promise<StaticChec
   for (const [dep, files] of missing) {
     findings.push({
       severity: 'error',
-      message: `Il manque le mod « ${dep} », dont ces mods ont besoin pour démarrer.`,
+      message: t('engine.modMissingTheseMods', { dep }),
       files,
     });
   }
@@ -267,15 +268,14 @@ export async function checkProfileFiles(profilePath: string): Promise<StaticChec
   if (unreadable.length) {
     findings.push({
       severity: 'info',
-      message:
-        'Ces fichiers ne déclarent aucun mod (pack de données, ressource ou fichier abîmé ?) : vérifie qu’ils ont leur place dans mods.',
+      message: t('engine.theseFilesDeclareNo'),
       files: unreadable,
     });
   }
   if (clientOnly.length) {
     findings.push({
       severity: 'info',
-      message: 'Ces mods ne fonctionnent que dans le jeu : ils sont laissés de côté par le test du serveur.',
+      message: t('engine.theseModsOnlyWork'),
       files: clientOnly,
     });
   }

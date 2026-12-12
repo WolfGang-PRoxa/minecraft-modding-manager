@@ -17,6 +17,7 @@ import { startFakeCurseForge, VALID_API_KEY, VALID_UPLOAD_TOKEN, type FakeCurseF
 import { startFakeGitHub, type FakeGitHub } from './support/fakeGitHub';
 import { makeInstance, tempDir } from './support/fixtures';
 import { makeJar } from './support/jars';
+import './helpers/french';
 
 async function zipEntries(content: Buffer): Promise<Map<string, Buffer>> {
   const zip = await new Promise<yauzl.ZipFile>((resolve, reject) =>

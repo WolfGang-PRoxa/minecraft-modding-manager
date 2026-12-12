@@ -14,6 +14,7 @@ import { exportForCurseForge } from '../curseforgeExport';
 import { FILE_STATUS_LABELS, type CurseForgeUploader } from '../curseforgeUpload';
 import { StudioError } from './analyze';
 import { readEntries } from '../zip';
+import { t } from '../../shared/i18n';
 
 /** Catégorie des modpacks sur CurseForge. */
 const MODPACK_CLASS = 4471;
@@ -49,12 +50,12 @@ export async function resolveProject(
   if (id === null) {
     const slug = /curseforge\.com\/minecraft\/[^/]+\/([^/?#]+)/i.exec(text)?.[1] ?? text;
     const found = await client.searchBySlug(slug, classId);
-    if (!found) throw new StudioError(`Aucun ${label} CurseForge à l’adresse « ${slug} ».`);
+    if (!found) throw new StudioError(t('engine.noCurseforgeAddress', { label, slug }));
     id = found.id;
   }
   const [mod] = await client.getMods([id]);
-  if (!mod) throw new StudioError(`Projet CurseForge ${id} introuvable.`);
-  if (mod.classId !== classId) throw new StudioError(`« ${mod.name} » n’est pas un ${label} sur CurseForge.`);
+  if (!mod) throw new StudioError(t('engine.curseforgeProjectCanT', { id }));
+  if (mod.classId !== classId) throw new StudioError(t('engine.notCurseforge', { name: mod.name, label }));
   return { id: mod.id, name: mod.name, url: mod.links?.websiteUrl ?? null };
 }
 
@@ -113,24 +114,19 @@ export async function publishVersion(
 ): Promise<number> {
   const same = input.published.find((v) => v.number === input.version);
   if (same || input.curseforge.files[String(input.version)]) {
-    const name = same?.displayName ? ` (« ${same.displayName} »)` : '';
-    throw new StudioError(
-      `La v${input.version} est déjà sur CurseForge${name} : crée une nouvelle version pour publier un changement.`,
-    );
+    const name = same?.displayName ? ` (${t('common.quoted', { name: same.displayName })})` : '';
+    throw new StudioError(t('engine.vAlreadyCurseforgeCreate', { version: input.version, name }));
   }
   const taken = [...Object.keys(input.curseforge.files).map(Number), ...input.published.map((v) => v.number ?? 0)];
   const newer = taken.filter((v) => v > input.version);
-  if (newer.length)
-    throw new StudioError(
-      `La v${Math.max(...newer)} est déjà sur CurseForge : une version plus ancienne n’y a plus sa place.`,
-    );
+  if (newer.length) throw new StudioError(t('engine.vAlreadyCurseforgeOlder', { max: Math.max(...newer) }));
   const dir = join(tmpdir(), APP_TEMP_DIR, `curseforge-${Date.now()}`);
   await mkdir(dir, { recursive: true });
   try {
-    onStep('Export au format CurseForge');
+    onStep(t('engine.exportCurseforgeFormat'));
     const file = join(dir, exportFileName(input.name));
     await exportForCurseForge(input.versionZip, file, { name: input.name, overrides: input.curseforge.overrides });
-    onStep('Envoi vers CurseForge');
+    onStep(t('engine.sendingCurseforge'));
     const gameVersions = await uploader.gameVersionIds(input.minecraftVersion, input.modLoader);
     return await uploader.upload(input.curseforge.projectId, file, {
       displayName: displayNameFor(input.name, input.version),
@@ -163,7 +159,7 @@ export async function projectVersions(
       fileId: file.id,
       number: sent.get(file.id) ?? versionInDisplayName(file.displayName),
       status,
-      label: FILE_STATUS_LABELS[status] ?? `état ${status}`,
+      label: FILE_STATUS_LABELS[status] ?? t('engine.status', { status }),
       displayName: file.displayName,
       releaseType: file.releaseType,
       date: file.fileDate || null,
@@ -179,7 +175,7 @@ export async function projectVersions(
       fileId,
       number: version,
       status: 0,
-      label: 'introuvable sur CurseForge',
+      label: t('engine.notFoundCurseforge'),
       displayName: '',
       releaseType: 0,
       date: null,
@@ -252,27 +248,25 @@ export async function publishModVersion(
   onStep: (text: string) => void,
 ): Promise<{ fileIds: number[]; unknownDependencies: string[] }> {
   if (input.curseforge.files[input.version])
-    throw new StudioError(`La version ${input.version} est déjà sur CurseForge.`);
+    throw new StudioError(t('engine.versionAlreadyCurseforge', { version: input.version }));
   for (const file of input.files) {
     const same = input.published.find((v) => v.displayName === file.displayName);
     if (same)
       throw new StudioError(
-        `${file.fileName} est déjà sur CurseForge (« ${same.displayName} ») : publie une nouvelle version.`,
+        t('engine.alreadyCurseforgePublishNew', { fileName: file.fileName, displayName: same.displayName }),
       );
     if (!file.minecraftVersions.length) {
-      throw new StudioError(
-        `${file.fileName} ne dit pas pour quelle version de Minecraft il est fait : CurseForge l’exige. Donne-les dans « Versions de Minecraft ».`,
-      );
+      throw new StudioError(t('engine.doesnTSayWhich', { fileName: file.fileName }));
     }
   }
-  onStep('Dépendances sur CurseForge');
+  onStep(t('engine.dependenciesCurseforge'));
   const { slugs, unknown } = await dependencyProjects(
     client,
     input.files.flatMap((f) => f.dependencies),
   );
   const fileIds: number[] = [];
   for (const file of input.files) {
-    onStep(`Envoi de ${file.fileName}`);
+    onStep(t('engine.sending', { name: file.fileName }));
     const environments =
       file.side === null
         ? ([] as const)

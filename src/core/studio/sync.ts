@@ -11,7 +11,7 @@ import {
   type ContentManifest,
   type ContentLoader,
 } from '../../shared/content';
-import { formatLoader } from '../../shared/format';
+import { formatBytes, formatLoader } from '../../shared/format';
 import {
   findManifestAsset,
   isModpackManifest,
@@ -33,6 +33,7 @@ import { describeError, type AnalyzedMod, type CachedAnalysis } from './analyze'
 import { CancelledError, GitHubError, type GitHubClient, type UploadSource } from './githubApi';
 import type { LocalContentVersion } from './mods';
 import type { LocalPack, LocalVersion, LocalWorkspace } from './workspace';
+import { t } from '../../shared/i18n';
 
 // ---------------------------------------------------------------------------------------------
 // État de GitHub
@@ -330,17 +331,11 @@ function settingsChanges(fields: Array<keyof ModpackManifest>, manifest: Modpack
   const changes: string[] = [];
   if (fields.includes('disabledMods')) {
     const count = manifest.disabledMods?.length ?? 0;
-    changes.push(
-      count
-        ? `Mods désactivés chez les joueurs : ${count} dans cette version`
-        : 'Plus aucun mod désactivé chez les joueurs dans cette version',
-    );
+    changes.push(count ? t('engine.modsDisabledPlayersVersion', { count }) : t('engine.noMoreModsDisabled'));
   }
   if (fields.includes('keepPlayerConfigs')) {
     changes.push(
-      manifest.keepPlayerConfigs
-        ? 'Les configurations modifiées par les joueurs seront gardées à la mise à jour'
-        : 'Le dossier config des joueurs sera de nouveau remplacé à la mise à jour',
+      manifest.keepPlayerConfigs ? t('engine.configurationsChangedPlayersWill') : t('engine.playersConfigFolderWill'),
     );
   }
   return changes;
@@ -389,16 +384,6 @@ export interface InternalPlan {
   statuses: Map<string, { status: 'published' | 'create' | 'update'; changes: string[] }>;
 }
 
-function formatSize(bytes: number): string {
-  const units = ['o', 'Ko', 'Mo', 'Go'];
-  let i = 0;
-  while (bytes >= 1024 && i < units.length - 1) {
-    bytes /= 1024;
-    i++;
-  }
-  return `${bytes.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} ${units[i]}`;
-}
-
 /** `author` : propriétaire du dépôt, inscrit dans chaque modpack.json. */
 export function computePlan(workspace: LocalWorkspace, remote: RemoteState, author: string): InternalPlan {
   const desired = new Map<string, Desired>();
@@ -415,7 +400,7 @@ export function computePlan(workspace: LocalWorkspace, remote: RemoteState, auth
     if (pack.errors.length) {
       if (pack.meta.type === 'modpack') blockedIds.add(pack.meta.id);
       else blockedContent.add(`${pack.meta.type}:${pack.meta.id}`);
-      warnings.push(`« ${pack.meta.name} » est ignoré tant que ses erreurs ne sont pas corrigées.`);
+      warnings.push(t('engine.ignoredUntilErrorsFixed', { name: pack.meta.name }));
       continue;
     }
     // Autre contenu qu'un modpack : publié sous son propre préfixe de tag, jamais sous `pack-`.
@@ -461,9 +446,9 @@ export function computePlan(workspace: LocalWorkspace, remote: RemoteState, auth
     const coverSize = d.pack.cover?.size ?? 0;
 
     if (!published) {
-      const details = [`Nouvelle release : ${d.version.fileName} (${formatSize(d.version.size)})`];
-      if (d.coverName) details.push(`Image de couverture : ${d.pack.cover!.fileName}`);
-      if (drafts.length) details.push('Un brouillon abandonné sera supprimé.');
+      const details = [t('engine.newRelease', { fileName: d.version.fileName, size: formatBytes(d.version.size) })];
+      if (d.coverName) details.push(t('engine.coverImage', { fileName: d.pack.cover!.fileName }));
+      if (drafts.length) details.push(t('engine.draftWillBeDeleted'));
       steps.push({
         kind: 'create',
         desired: d,
@@ -478,7 +463,7 @@ export function computePlan(workspace: LocalWorkspace, remote: RemoteState, auth
           uploadBytes: d.version.size + coverSize,
         },
       });
-      statuses.set(tag, { status: 'create', changes: ['Nouvelle version'] });
+      statuses.set(tag, { status: 'create', changes: [t('engine.newVersion')] });
       continue;
     }
 
@@ -513,28 +498,27 @@ export function computePlan(workspace: LocalWorkspace, remote: RemoteState, auth
       const changed =
         Boolean(remoteManifest?.archiveSha256 && zipAsset) &&
         remoteManifest!.archiveSha256 !== d.version.analysis.sha256;
-      details.push(changed ? 'Zip remplacé : son contenu a changé' : 'Zip renvoyé (absent ou incomplet sur GitHub)');
+      details.push(changed ? t('engine.zipReplacedContentsChanged') : t('engine.zipSentAgainMissing'));
       if (changed) {
-        stepWarnings.push(
-          `Les joueurs qui ont déjà la v${d.version.number} ne seront pas prévenus de ce changement : pour une mise à jour, dépose plutôt un nouveau zip.`,
-        );
+        stepWarnings.push(t('engine.playersWhoAlreadyHave', { number: d.version.number }));
       }
     }
-    if (cover) details.push('Nouvelle image de couverture');
+    if (cover) details.push(t('engine.newCover'));
     if (manifest && !archive && !cover) {
       const settings = outdated.filter((field) => PLAYER_SETTINGS_FIELDS.includes(field));
       const others = outdated.filter((field) => !PLAYER_SETTINGS_FIELDS.includes(field));
       // Version publiée avant que l'empreinte des mods existe : seul modpack.json est renvoyé.
       if (others.length === 1 && others[0] === 'modsSignature') {
-        details.push('Empreinte des mods ajoutée : cette version pourra être reconnue dans le CurseForge des joueurs');
+        details.push(t('engine.modsFingerprintAddedVersion'));
       } else if (others.length || !remoteManifest) {
-        details.push('Infos du modpack mises à jour (nom, description…)');
+        details.push(t('engine.modpackInfoUpdatedName'));
       }
       details.push(...settingsChanges(settings, d.manifest));
     }
-    if (release_) details.push('Titre ou notes de version mis à jour');
-    if (extraneous.length) details.push(`Fichiers en trop retirés : ${extraneous.map((a) => a.name).join(', ')}`);
-    if (drafts.length) details.push('Brouillon abandonné supprimé');
+    if (release_) details.push(t('engine.notesUpdated'));
+    if (extraneous.length)
+      details.push(t('engine.extraFilesRemoved', { join: extraneous.map((a) => a.name).join(', ') }));
+    if (drafts.length) details.push(t('engine.draftDeleted'));
 
     steps.push({
       kind: 'update',
@@ -567,9 +551,11 @@ export function computePlan(workspace: LocalWorkspace, remote: RemoteState, auth
     const label = d.releaseName;
     const jars = d.assets.filter((a) => a.role === 'file');
     if (!published) {
-      const details = [`Nouvelle release : ${jars.map((f) => `${f.name} (${formatSize(f.size)})`).join(', ')}`];
-      if (d.manifest.cover) details.push(`Image de couverture : ${d.pack.cover!.fileName}`);
-      if (drafts.length) details.push('Un brouillon abandonné sera supprimé.');
+      const details = [
+        t('engine.newReleaseList', { join: jars.map((f) => `${f.name} (${formatBytes(f.size)})`).join(', ') }),
+      ];
+      if (d.manifest.cover) details.push(t('engine.coverImage', { fileName: d.pack.cover!.fileName }));
+      if (drafts.length) details.push(t('engine.draftWillBeDeleted'));
       const uploadBytes = d.assets.reduce((sum, a) => sum + a.size, 0);
       steps.push({
         kind: 'create-content',
@@ -577,7 +563,7 @@ export function computePlan(workspace: LocalWorkspace, remote: RemoteState, auth
         drafts,
         action: { kind: 'create', tag, packId: d.pack.meta.id, label, details, warnings: [], uploadBytes },
       });
-      statuses.set(tag, { status: 'create', changes: ['Nouvelle version'] });
+      statuses.set(tag, { status: 'create', changes: [t('engine.newVersion')] });
       continue;
     }
     const remoteManifest = contentManifestOf(published, remote);
@@ -608,19 +594,17 @@ export function computePlan(workspace: LocalWorkspace, remote: RemoteState, auth
         (a) => published.assets.some((x) => x.name === a.name) && remoteSha.has(a.name),
       );
       details.push(
-        `${replaced.length ? 'Fichier remplacé' : 'Fichier envoyé'} : ${changedJars.map((a) => a.name).join(', ')}`,
+        `${replaced.length ? t('engine.fileReplaced') : t('engine.fileSent')} : ${changedJars.map((a) => a.name).join(', ')}`,
       );
-      if (replaced.length)
-        stepWarnings.push(
-          `Le contenu de la version ${d.version.version} a changé : pour une mise à jour, publie plutôt une nouvelle version.`,
-        );
+      if (replaced.length) stepWarnings.push(t('engine.contentsVersionChangedUpdate', { version: d.version.version }));
     }
-    if (replace.some((a) => a.role === 'cover')) details.push('Nouvelle image de couverture');
+    if (replace.some((a) => a.role === 'cover')) details.push(t('engine.newCover'));
     if (manifest && !replace.length)
-      details.push(`Infos du ${CONTENT_KINDS[d.pack.meta.type].label} mises à jour (nom, description…)`);
-    if (release_) details.push('Titre ou notes de version mis à jour');
-    if (extraneous.length) details.push(`Fichiers en trop retirés : ${extraneous.map((a) => a.name).join(', ')}`);
-    if (drafts.length) details.push('Brouillon abandonné supprimé');
+      details.push(t('engine.infoUpdatedNameDescription', { label: CONTENT_KINDS[d.pack.meta.type].label }));
+    if (release_) details.push(t('engine.notesUpdated'));
+    if (extraneous.length)
+      details.push(t('engine.extraFilesRemoved', { join: extraneous.map((a) => a.name).join(', ') }));
+    if (drafts.length) details.push(t('engine.draftDeleted'));
     steps.push({
       kind: 'update-content',
       desired: d,
@@ -662,10 +646,10 @@ export function computePlan(workspace: LocalWorkspace, remote: RemoteState, auth
         label: `${name} ${parsed.version}`,
         details: [
           !published
-            ? 'Brouillon abandonné'
+            ? t('engine.abandonedDraft')
             : pack
-              ? 'Ses fichiers ne sont plus dans le dossier'
-              : `Le dossier de ce ${CONTENT_KINDS[parsed.kind].label} n’existe plus`,
+              ? t('engine.filesNoLongerFolder')
+              : t('engine.folderNoLongerExists', { label: CONTENT_KINDS[parsed.kind].label }),
         ],
         warnings: [],
         uploadBytes: 0,
@@ -691,10 +675,10 @@ export function computePlan(workspace: LocalWorkspace, remote: RemoteState, auth
         label: parsed ? `${name} v${parsed.version}` : tag,
         details: [
           !published
-            ? 'Brouillon abandonné'
+            ? t('engine.abandonedDraft')
             : pack
-              ? 'Son zip n’est plus dans le dossier du modpack'
-              : 'Le dossier de ce modpack n’existe plus',
+              ? t('engine.zipNoLongerModpack')
+              : t('engine.folderModpackNoLonger'),
         ],
         warnings: [],
         uploadBytes: 0,
@@ -708,12 +692,10 @@ export function computePlan(workspace: LocalWorkspace, remote: RemoteState, auth
   for (const id of deletedIds) {
     if (!id || remainingIds.has(id)) continue;
     const label = steps.find((s) => s.action.packId === id)!.action.label.replace(/ v[^ ]+$/, '');
-    warnings.push(`« ${label} » n’aura plus aucune version : il disparaîtra de l’application des joueurs.`);
+    warnings.push(t('engine.willHaveNoVersion', { label }));
   }
   if (workspace.packs.length === 0 && deletedIds.size > 0) {
-    warnings.unshift(
-      'Le dossier ne contient aucun modpack : publier supprimerait tout de GitHub. Vérifie le dossier choisi.',
-    );
+    warnings.unshift(t('engine.folderContainsNoModpack'));
   }
 
   const order = { create: 0, 'create-content': 0, update: 1, 'update-content': 1, delete: 2 };
@@ -811,12 +793,12 @@ export async function applyPlan(
   const upload = async (release: GhRelease, source: UploadSource, name: string, type: string): Promise<GhAsset> => {
     const meter = new SpeedMeter();
     for (let attempt = 1; ; attempt++) {
-      say(`Envoi de ${name}`);
+      say(t('engine.sending', { name }));
       try {
         return await client.uploadAsset(release, source, name, type, {
           signal,
           onProgress: (done, total) => {
-            progress.current = { text: `Envoi de ${name}`, done, total, bytesPerSecond: meter.push(done) };
+            progress.current = { text: t('engine.sending', { name }), done, total, bytesPerSecond: meter.push(done) };
             emit(done === total);
           },
         });
@@ -862,7 +844,7 @@ export async function applyPlan(
       if (step.kind === 'create') {
         const d = step.desired;
         for (const draft of step.drafts) await client.deleteRelease(draft.id);
-        say('Création de la release');
+        say(t('engine.creatingRelease'));
         const release = await client.createRelease({
           tag_name: d.tag,
           name: d.releaseName,
@@ -882,7 +864,7 @@ export async function applyPlan(
             );
           }
           await upload(release, manifestData(d, null), MODPACK_MANIFEST_ASSET, 'application/json');
-          say('Mise en ligne');
+          say(t('engine.goingLive'));
           // La release n'est visible qu'une fois complète.
           await client.updateRelease(release.id, { draft: false, make_latest: 'false' });
         } catch (err) {
@@ -906,7 +888,7 @@ export async function applyPlan(
           await replace(release, MODPACK_MANIFEST_ASSET, manifestData(d, step.createdAt), 'application/json');
         for (const asset of step.extraneous) await client.deleteAsset(asset.id);
         if (step.release_) {
-          say('Mise à jour des notes');
+          say(t('engine.updatingNotes'));
           await client.updateRelease(release.id, {
             name: d.releaseName,
             body: d.body,
@@ -917,7 +899,7 @@ export async function applyPlan(
       } else if (step.kind === 'create-content') {
         const d = step.desired;
         for (const draft of step.drafts) await client.deleteRelease(draft.id);
-        say('Création de la release');
+        say(t('engine.creatingRelease'));
         const release = await client.createRelease({
           tag_name: d.tag,
           name: d.releaseName,
@@ -929,7 +911,7 @@ export async function applyPlan(
         try {
           for (const asset of d.assets) await upload(release, { file: asset.path }, asset.name, asset.type);
           await upload(release, contentManifestData(d, null), CONTENT_MANIFEST_ASSET, 'application/json');
-          say('Mise en ligne');
+          say(t('engine.goingLive'));
           await client.updateRelease(release.id, { draft: false, make_latest: 'false' });
         } catch (err) {
           await client.deleteRelease(release.id).catch(() => {});
@@ -944,7 +926,7 @@ export async function applyPlan(
           await replace(release, CONTENT_MANIFEST_ASSET, contentManifestData(d, step.createdAt), 'application/json');
         for (const asset of step.extraneous) await client.deleteAsset(asset.id);
         if (step.release_) {
-          say('Mise à jour des notes');
+          say(t('engine.updatingNotes'));
           await client.updateRelease(release.id, {
             name: d.releaseName,
             body: d.body,
@@ -953,7 +935,7 @@ export async function applyPlan(
           });
         }
       } else {
-        say('Suppression');
+        say(t('engine.deleting'));
         for (const release of step.releases) await client.deleteRelease(release.id);
         await client.deleteTag(step.action.tag);
       }
@@ -969,7 +951,7 @@ export async function applyPlan(
       progress.current = null;
       emit();
       return cancelled
-        ? { ok: false, cancelled: true, error: 'Publication arrêtée.', done }
+        ? { ok: false, cancelled: true, error: t('engine.publishingStopped'), done }
         : { ok: false, cancelled: false, error: `${step.action.label} : ${describeError(err)}`, done };
     }
   }
@@ -977,7 +959,7 @@ export async function applyPlan(
   if (signal.aborted && done < plan.steps.length) {
     for (const state of progress.steps) if (state.status === 'pending') state.status = 'skipped';
     emit();
-    return { ok: false, cancelled: true, error: 'Publication arrêtée.', done };
+    return { ok: false, cancelled: true, error: t('engine.publishingStopped'), done };
   }
   return { ok: true, done };
 }

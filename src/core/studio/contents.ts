@@ -5,6 +5,7 @@ import type { ZipContents, ZipEntryPreview, ZipMod } from '../../shared/studio';
 import { addonsByFile, MOD_PATH, type AddonInfo } from '../instanceAddons';
 import { findRootPrefix, openEntry, openZip, readEntries } from '../zip';
 import { StudioError } from './analyze';
+import { t } from '../../shared/i18n';
 
 /** Au-delà, l'aperçu d'un fichier texte est coupé. */
 const TEXT_LIMIT = 256 * 1024;
@@ -25,14 +26,14 @@ async function withZip<T>(
   try {
     zip = await openZip(file);
   } catch {
-    throw new StudioError('Zip illisible ou incomplet (copie encore en cours ?).');
+    throw new StudioError(t('engine.zipUnreadable'));
   }
   try {
     let entries: Entry[];
     try {
       entries = await readEntries(zip);
     } catch {
-      throw new StudioError('Zip corrompu : son contenu est illisible.');
+      throw new StudioError(t('engine.zipCorrupted'));
     }
     // Zip d'un dossier d'instance : les chemins sont affichés depuis ce dossier.
     return await run(zip, entries, findRootPrefix(entries, CURSEFORGE_INSTANCE_FILE) ?? '');
@@ -94,7 +95,7 @@ export function readZipContents(file: string): Promise<ZipContents> {
 export function previewZipEntry(file: string, path: string): Promise<ZipEntryPreview> {
   return withZip(file, async (zip, entries, prefix) => {
     const entry = entries.find((e) => e.fileName === prefix + path);
-    if (!entry || entry.fileName.endsWith('/')) throw new StudioError(`${path} est introuvable dans le zip.`);
+    if (!entry || entry.fileName.endsWith('/')) throw new StudioError(t('engine.canTFoundZip', { path }));
 
     const type = IMAGE_TYPES[extname(path).toLowerCase()];
     if (type) {
