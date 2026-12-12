@@ -32,6 +32,9 @@ nsis:
   # Le raccourci du bureau est proposé par l'application elle-même (bureau ou autre emplacement).
   createDesktopShortcut: false
   include: build/installer.nsh
+  # Textes de l'installeur en anglais ou en français selon la langue de Windows (anglais pour toute autre langue,
+  # la première de la liste) ; ceux d'installer.nsh sont des LangString 1033 / 1036.
+  installerLanguages: [en_US, fr_FR]
   createStartMenuShortcut: true
   shortcutName: Modding Manager
   runAfterFinish: true

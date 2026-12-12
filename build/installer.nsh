@@ -4,6 +4,67 @@
 !include "nsDialogs.nsh"
 
 ; ==================================================================================================================
+; Textes (anglais 1033, français 1036) : l'installeur suit la langue de Windows (installerLanguages dans
+; electron-builder.yml ; anglais pour toute autre langue).
+; ==================================================================================================================
+LangString mmCancel 1033 "Cancel"
+LangString mmCancel 1036 "Annuler"
+LangString mmCloseAndContinue 1033 "Close and continue"
+LangString mmCloseAndContinue 1036 "Fermer et continuer"
+LangString mmClosingApp 1033 "Closing the app…"
+LangString mmClosingApp 1036 "Fermeture de l’application…"
+LangString mmEyebrowDowngrade 1033 "BACK TO AN EARLIER VERSION"
+LangString mmEyebrowDowngrade 1036 "RETOUR À UNE VERSION PRÉCÉDENTE"
+LangString mmEyebrowInstall 1033 "INSTALLATION"
+LangString mmEyebrowInstall 1036 "INSTALLATION"
+LangString mmEyebrowNewer 1033 "NEWER VERSION INSTALLED"
+LangString mmEyebrowNewer 1036 "VERSION PLUS RÉCENTE INSTALLÉE"
+LangString mmEyebrowReinstall 1033 "REINSTALL"
+LangString mmEyebrowReinstall 1036 "RÉINSTALLATION"
+LangString mmEyebrowRunning 1033 "APP IS OPEN"
+LangString mmEyebrowRunning 1036 "APPLICATION OUVERTE"
+LangString mmEyebrowSame 1033 "ALREADY INSTALLED"
+LangString mmEyebrowSame 1036 "DÉJÀ INSTALLÉ"
+LangString mmEyebrowUninstall 1033 "UNINSTALL"
+LangString mmEyebrowUninstall 1036 "DÉSINSTALLATION"
+LangString mmEyebrowUpdate 1033 "UPDATE"
+LangString mmEyebrowUpdate 1036 "MISE À JOUR"
+LangString mmInstallVersion 1033 "Install ${VERSION}"
+LangString mmInstallVersion 1036 "Installer la ${VERSION}"
+LangString mmKept 1033 "Your modpacks and settings are kept."
+LangString mmKept 1036 "Tes modpacks et tes réglages sont conservés."
+LangString mmNewerText 1033 "This installer contains ${VERSION}, which is older. You can open the installed version, or go back to ${VERSION}: your settings and modpacks are kept."
+LangString mmNewerText 1036 "Cet installeur contient la ${VERSION}, plus ancienne. Tu peux ouvrir la version installée, ou revenir à la ${VERSION}${U+00A0}: tes réglages et tes modpacks sont conservés."
+LangString mmOpenApp 1033 "Open the app"
+LangString mmOpenApp 1036 "Ouvrir l’application"
+LangString mmOpenVersion 1033 "Open"
+LangString mmOpenVersion 1036 "Ouvrir la"
+LangString mmOpensAtEnd 1033 "The app will open by itself when it’s done."
+LangString mmOpensAtEnd 1036 "L’application s’ouvrira toute seule à la fin."
+LangString mmReinstall 1033 "Reinstall"
+LangString mmReinstall 1036 "Réinstaller"
+LangString mmRemovingPrevious 1033 "Removing the previous version…"
+LangString mmRemovingPrevious 1036 "Retrait de l’ancienne version…"
+LangString mmRestartsAtEnd 1033 "The app will restart by itself when it’s done."
+LangString mmRestartsAtEnd 1036 "L’application se relancera toute seule à la fin."
+LangString mmRunningText 1033 "The app is open: it will be closed to continue, then reopened at the end. If a modpack is being installed or published, wait for it to finish."
+LangString mmRunningText 1036 "L’application est ouverte${U+00A0}: elle va être fermée pour continuer, puis rouverte à la fin. Si un modpack est en cours d’installation ou de publication, attends qu’il se termine."
+LangString mmSameText 1033 "This version is already on this PC. You can open it right away, or reinstall it: your settings and modpacks are kept."
+LangString mmSameText 1036 "Cette version est déjà sur ce PC. Tu peux l’ouvrir directement, ou la réinstaller${U+00A0}: tes réglages et tes modpacks sont conservés."
+LangString mmUninstall 1033 "Uninstall"
+LangString mmUninstall 1036 "Désinstaller"
+LangString mmUninstallRunning 1033 "The app is open: it will be closed, then removed from this PC. Your modpacks stay in CurseForge, and your settings are kept."
+LangString mmUninstallRunning 1036 "L’application est ouverte${U+00A0}: elle va être fermée, puis retirée de ce PC. Tes modpacks restent dans CurseForge, et tes réglages sont conservés."
+LangString mmUninstallText 1033 "The app will be removed from this PC. Your modpacks stay in CurseForge, and your settings are kept."
+LangString mmUninstallText 1036 "L’application va être retirée de ce PC. Tes modpacks restent dans CurseForge, et tes réglages sont conservés."
+LangString mmWindowInstall 1033 "Installing ${PRODUCT_NAME}"
+LangString mmWindowInstall 1036 "Installation de ${PRODUCT_NAME}"
+LangString mmWindowUninstall 1033 "Uninstalling ${PRODUCT_NAME}"
+LangString mmWindowUninstall 1036 "Désinstallation de ${PRODUCT_NAME}"
+LangString mmWindowUpdate 1033 "Updating ${PRODUCT_NAME}"
+LangString mmWindowUpdate 1036 "Mise à jour de ${PRODUCT_NAME}"
+
+; ==================================================================================================================
 ; Comportement
 ; ==================================================================================================================
 ; L'installeur est « assisté » (electron-builder.yml, oneClick: false) pour pouvoir dessiner ses fenêtres, mais il se
@@ -514,7 +575,7 @@ Var mm.procPath
     ${EndIf}
     ${If} $0 == 1
       ${If} $mm.statusLabel != ""
-        SendMessage $mm.statusLabel ${WM_SETTEXT} 0 "STR:Fermeture de l’application…"
+        SendMessage $mm.statusLabel ${WM_SETTEXT} 0 "STR:$(mmClosingApp)"
       ${EndIf}
       StrCpy $R3 $mm.procPath
       ${If} $R3 == ""
@@ -677,7 +738,7 @@ Var mm.procPath
     ; installées » (60 s au plus). Ce qui resterait de son dossier part ensuite.
     Function mmUninstallPrevious
       ${If} $mm.statusLabel != ""
-        SendMessage $mm.statusLabel ${WM_SETTEXT} 0 "STR:Retrait de l’ancienne version…"
+        SendMessage $mm.statusLabel ${WM_SETTEXT} 0 "STR:$(mmRemovingPrevious)"
       ${EndIf}
       ExecWait '"$mm.previousUninstaller" /currentuser /S --updated'
       StrCpy $R1 0
@@ -701,25 +762,25 @@ Var mm.procPath
     Function mmDescribe
       StrCpy $mm.title "${PRODUCT_NAME}"
       StrCpy $mm.subtitle "Version ${VERSION}"
-      StrCpy $mm.eyebrow "INSTALLATION"
+      StrCpy $mm.eyebrow "$(mmEyebrowInstall)"
       StrCpy $mm.accent grass
-      StrCpy $mm.status "L’application s’ouvrira toute seule à la fin."
-      StrCpy $0 "Installation de ${PRODUCT_NAME}"
+      StrCpy $mm.status "$(mmOpensAtEnd)"
+      StrCpy $0 "$(mmWindowInstall)"
       ${If} $mm.mode == update
-        StrCpy $mm.eyebrow "MISE À JOUR"
+        StrCpy $mm.eyebrow "$(mmEyebrowUpdate)"
         StrCpy $mm.accent sky
         ${If} $mm.installed != ""
         ${AndIf} $mm.installed != "${VERSION}"
           StrCpy $mm.subtitle "Version $mm.installed → ${VERSION}"
         ${EndIf}
         ${If} ${isUpdated}
-          StrCpy $mm.status "L’application se relancera toute seule à la fin."
+          StrCpy $mm.status "$(mmRestartsAtEnd)"
         ${EndIf}
-        StrCpy $0 "Mise à jour de ${PRODUCT_NAME}"
+        StrCpy $0 "$(mmWindowUpdate)"
       ${ElseIf} $mm.mode == reinstall
-        StrCpy $mm.eyebrow "RÉINSTALLATION"
+        StrCpy $mm.eyebrow "$(mmEyebrowReinstall)"
       ${ElseIf} $mm.mode == downgrade
-        StrCpy $mm.eyebrow "RETOUR À UNE VERSION PRÉCÉDENTE"
+        StrCpy $mm.eyebrow "$(mmEyebrowDowngrade)"
         StrCpy $mm.accent amber
         StrCpy $mm.subtitle "Version $mm.installed → ${VERSION}"
       ${EndIf}
@@ -754,14 +815,14 @@ Var mm.procPath
       SetCtlColors $mm.parent "" ${MM_BG}
       Call mmHideChrome
       Call mmDescribe
-      StrCpy $mm.eyebrow "APPLICATION OUVERTE"
+      StrCpy $mm.eyebrow "$(mmEyebrowRunning)"
       StrCpy $mm.accent amber
       Call mmHeader
-      !insertmacro MM_LABEL $0 32 124 408 54 $mm.fontText ${MM_INK300} "L’application est ouverte${U+00A0}: elle va être fermée pour continuer, puis rouverte à la fin. Si un modpack est en cours d’installation ou de publication, attends qu’il se termine."
+      !insertmacro MM_LABEL $0 32 124 408 54 $mm.fontText ${MM_INK300} "$(mmRunningText)"
       StrCpy $mm.secondary 0
       StrCpy $mm.choice ""
-      !insertmacro MM_BUTTON $mm.cancel 164 192 100 34 "Annuler" mmCancelClick
-      !insertmacro MM_BUTTON $mm.primary 272 192 168 34 "Fermer et continuer" mmInstallClick
+      !insertmacro MM_BUTTON $mm.cancel 164 192 100 34 "$(mmCancel)" mmCancelClick
+      !insertmacro MM_BUTTON $mm.primary 272 192 168 34 "$(mmCloseAndContinue)" mmInstallClick
       StrCpy $mm.hovered 0
       Call mmPaintButtons
       ${NSD_CreateTimer} mmHover 50
@@ -795,23 +856,23 @@ Var mm.procPath
       SendMessage $HWNDPARENT ${WM_SETTEXT} 0 "STR:Installation de ${PRODUCT_NAME}"
       StrCpy $mm.title "${PRODUCT_NAME}"
       ${If} $mm.mode == same
-        StrCpy $mm.eyebrow "DÉJÀ INSTALLÉ"
+        StrCpy $mm.eyebrow "$(mmEyebrowSame)"
         StrCpy $mm.accent grass
         StrCpy $mm.subtitle "Version ${VERSION}"
         Call mmHeader
-        !insertmacro MM_LABEL $0 32 124 408 54 $mm.fontText ${MM_INK300} "Cette version est déjà sur ce PC. Tu peux l’ouvrir directement, ou la réinstaller${U+00A0}: tes réglages et tes modpacks sont conservés."
-        !insertmacro MM_BUTTON $mm.cancel 44 192 96 34 "Annuler" mmCancelClick
-        !insertmacro MM_BUTTON $mm.secondary 148 192 116 34 "Réinstaller" mmInstallClick
-        !insertmacro MM_BUTTON $mm.primary 272 192 168 34 "Ouvrir l’application" mmOpenClick
+        !insertmacro MM_LABEL $0 32 124 408 54 $mm.fontText ${MM_INK300} "$(mmSameText)"
+        !insertmacro MM_BUTTON $mm.cancel 44 192 96 34 "$(mmCancel)" mmCancelClick
+        !insertmacro MM_BUTTON $mm.secondary 148 192 116 34 "$(mmReinstall)" mmInstallClick
+        !insertmacro MM_BUTTON $mm.primary 272 192 168 34 "$(mmOpenApp)" mmOpenClick
       ${Else}
-        StrCpy $mm.eyebrow "VERSION PLUS RÉCENTE INSTALLÉE"
+        StrCpy $mm.eyebrow "$(mmEyebrowNewer)"
         StrCpy $mm.accent amber
         StrCpy $mm.subtitle "Version $mm.installed"
         Call mmHeader
-        !insertmacro MM_LABEL $0 32 124 408 54 $mm.fontText ${MM_INK300} "Cet installeur contient la ${VERSION}, plus ancienne. Tu peux ouvrir la version installée, ou revenir à la ${VERSION}${U+00A0}: tes réglages et tes modpacks sont conservés."
-        !insertmacro MM_BUTTON $mm.cancel 36 192 96 34 "Annuler" mmCancelClick
-        !insertmacro MM_BUTTON $mm.secondary 140 192 146 34 "Installer la ${VERSION}" mmInstallClick
-        !insertmacro MM_BUTTON $mm.primary 294 192 146 34 "Ouvrir la $mm.installed" mmOpenClick
+        !insertmacro MM_LABEL $0 32 124 408 54 $mm.fontText ${MM_INK300} "$(mmNewerText)"
+        !insertmacro MM_BUTTON $mm.cancel 36 192 96 34 "$(mmCancel)" mmCancelClick
+        !insertmacro MM_BUTTON $mm.secondary 140 192 146 34 "$(mmInstallVersion)" mmInstallClick
+        !insertmacro MM_BUTTON $mm.primary 294 192 146 34 "$(mmOpenVersion) $mm.installed" mmOpenClick
       ${EndIf}
       StrCpy $mm.hovered 0
       Call mmPaintButtons
@@ -856,10 +917,10 @@ Var mm.procPath
     Function un.mmDescribe
       StrCpy $mm.title "${PRODUCT_NAME}"
       StrCpy $mm.subtitle "Version ${VERSION}"
-      StrCpy $mm.eyebrow "DÉSINSTALLATION"
+      StrCpy $mm.eyebrow "$(mmEyebrowUninstall)"
       StrCpy $mm.accent red
-      StrCpy $mm.status "Tes modpacks et tes réglages sont conservés."
-      SendMessage $HWNDPARENT ${WM_SETTEXT} 0 "STR:Désinstallation de ${PRODUCT_NAME}"
+      StrCpy $mm.status "$(mmKept)"
+      SendMessage $HWNDPARENT ${WM_SETTEXT} 0 "STR:$(mmWindowUninstall)"
     FunctionEnd
 
     ; Confirmation de la désinstallation (remplace la boîte « Êtes-vous sûr… » de l'installeur « en un clic »). Elle
@@ -879,15 +940,15 @@ Var mm.procPath
       StrCpy $0 0
       Call un.mmAppProcesses
       ${If} $0 == 1
-        StrCpy $1 "L’application est ouverte${U+00A0}: elle va être fermée, puis retirée de ce PC. Tes modpacks restent dans CurseForge, et tes réglages sont conservés."
+        StrCpy $1 "$(mmUninstallRunning)"
       ${Else}
-        StrCpy $1 "L’application va être retirée de ce PC. Tes modpacks restent dans CurseForge, et tes réglages sont conservés."
+        StrCpy $1 "$(mmUninstallText)"
       ${EndIf}
       !insertmacro MM_LABEL $0 32 124 408 54 $mm.fontText ${MM_INK300} "$1"
       StrCpy $mm.secondary 0
       StrCpy $mm.choice ""
-      !insertmacro MM_BUTTON $mm.cancel 192 192 100 34 "Annuler" un.mmCancelClick
-      !insertmacro MM_BUTTON $mm.primary 300 192 140 34 "Désinstaller" un.mmUninstallClick
+      !insertmacro MM_BUTTON $mm.cancel 192 192 100 34 "$(mmCancel)" un.mmCancelClick
+      !insertmacro MM_BUTTON $mm.primary 300 192 140 34 "$(mmUninstall)" un.mmUninstallClick
       StrCpy $mm.hovered 0
       Call un.mmPaintButtons
       ${NSD_CreateTimer} un.mmHover 50

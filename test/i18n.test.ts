@@ -148,3 +148,31 @@ describe('langue au lancement', () => {
     assert.equal(language(), 'fr');
   });
 });
+
+describe('installeur Windows', () => {
+  const script = readFileSync(join(ROOT, 'build/installer.nsh'), 'utf8');
+  const config = readFileSync(join(ROOT, 'electron-builder.yml'), 'utf8');
+
+  it('ne propose que l’anglais (par défaut) et le français', () => {
+    assert.match(config, /installerLanguages: \[en_US, fr_FR\]/);
+  });
+
+  it('chaque texte utilisé existe en anglais et en français', () => {
+    const defined = (lang: string) =>
+      new Set([...script.matchAll(new RegExp(`^LangString (\\w+) ${lang} "`, 'gm'))].map((m) => m[1]));
+    const en = defined('1033');
+    const fr = defined('1036');
+    assert.deepEqual([...en].sort(), [...fr].sort());
+    const used = new Set([...script.matchAll(/\$\((mm\w+)\)/g)].map((m) => m[1]));
+    for (const id of used) assert.ok(en.has(id), `${id} n’a pas de texte`);
+    for (const id of en) assert.ok(used.has(id), `${id} n’est pas utilisé`);
+  });
+
+  it('aucun texte français en dur hors des LangString', () => {
+    const code = script
+      .split('\n')
+      .filter((line) => !/^\s*;/.test(line) && !line.startsWith('LangString '))
+      .join('\n');
+    assert.doesNotMatch(code, /"[^"]*[éèàêÉÀ’][^"]*"/);
+  });
+});
