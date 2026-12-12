@@ -15,21 +15,22 @@ import { appUpdateTask } from './appUpdate';
 import { downloadFile } from './download';
 import { getCatalog } from './github';
 import { isInstalling } from './installer';
+import { t } from '../shared/i18n';
 
 /** Un profil du dossier Instances (jamais ailleurs). */
 async function profileIn(path: string) {
   const { dir } = await resolveInstancesDir(await getSettings());
   if (dirname(resolve(path)).toLowerCase() !== resolve(dir).toLowerCase())
-    throw new StudioError('Ce profil n’est pas dans le dossier Instances de CurseForge.');
+    throw new StudioError(t('main.profileNotCurseforgeInstances'));
   const profile = await readProfile(path);
-  if (!profile) throw new StudioError('Ce profil CurseForge est introuvable.');
+  if (!profile) throw new StudioError(t('main.curseforgeProfileCanT'));
   return profile;
 }
 
 function busy(): void {
-  if (isInstalling()) throw new StudioError('Patiente : un modpack est en cours d’installation.');
+  if (isInstalling()) throw new StudioError(t('main.pleaseWaitModpackBeing'));
   const updating = appUpdateTask();
-  if (updating) throw new StudioError(`Patiente : ${updating} est en cours.`);
+  if (updating) throw new StudioError(t('main.pleaseWait', { busy: updating }));
 }
 
 /** Télécharge en vérifiant l'empreinte publiée : un fichier qui ne correspond pas n'est jamais posé. */
@@ -37,9 +38,7 @@ async function download(url: string, destination: string, sha256: string): Promi
   const result = await downloadFile({ url, destination });
   if (result.sha256 !== sha256.toLowerCase()) {
     await removeQuietly(destination);
-    throw new StudioError(
-      'Le fichier téléchargé ne correspond pas à celui publié (empreinte différente) : rien n’a été ajouté.',
-    );
+    throw new StudioError(t('main.downloadedFileDoesnT'));
   }
 }
 
@@ -52,12 +51,16 @@ export function registerExtrasIpc(): void {
         const profile = await profileIn(String(profilePath));
         const item = (await getCatalog()).contents.find((c) => c.kind === kind && c.id === id);
         const release = item?.versions.find((v) => v.version === version);
-        if (!release) throw new StudioError('Cette version n’est plus publiée : actualise la Bibliothèque.');
+        if (!release) throw new StudioError(t('main.versionNoLongerPublished'));
         // Le premier fichier qui convient au profil (un mod peut avoir un jar par chargeur ou par version de Minecraft).
         const file = release.files.find((f) => !incompatibility(release.kind, f, profile));
         if (!file)
           throw new StudioError(
-            `${release.name} ${version} ne convient pas à ce profil : ${incompatibility(release.kind, release.files[0], profile)}.`,
+            t('main.doesnTSuitProfile', {
+              name: release.name,
+              version,
+              incompatibility: incompatibility(release.kind, release.files[0], profile),
+            }),
           );
         const extra: InstalledExtra = await installExtra(profile.path, release, file, download);
         return { ok: true, extra };

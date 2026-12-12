@@ -10,6 +10,7 @@ import { dirname, join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { MCP_SERVER_NAME } from '../core/maintenance/claude';
 import type { ClaudeCodeStatus } from '../shared/types';
+import { t } from '../shared/i18n';
 
 /** Commande qui démarre le serveur MCP de cette installation. */
 function mcpLaunch(): { command: string; args: string[] } {
@@ -74,11 +75,11 @@ async function status(): Promise<ClaudeCodeStatus> {
 
 async function connect(): Promise<{ ok: true } | { ok: false; error: string }> {
   const claude = await findClaude();
-  if (!claude) return { ok: false, error: 'Claude Code est introuvable sur ce PC.' };
+  if (!claude) return { ok: false, error: t('main.claudeNotFound') };
   // Un enregistrement précédent (autre emplacement) est remplacé.
   await runClaude(claude, ['mcp', 'remove', '--scope', 'user', MCP_SERVER_NAME]);
   const { code, output } = await runClaude(claude, addArgs());
-  return code === 0 ? { ok: true } : { ok: false, error: output || `claude mcp add a échoué (code ${code}).` };
+  return code === 0 ? { ok: true } : { ok: false, error: output || t('main.claudeMcpAddFailed', { code }) };
 }
 
 /**
@@ -110,9 +111,8 @@ export async function askClaude(
   timeoutMs = 10 * 60_000,
 ): Promise<{ ok: true; answer: string } | { ok: false; error: string }> {
   const claude = await findClaude();
-  if (!claude) return { ok: false, error: 'Claude Code est introuvable sur ce PC.' };
-  if (/\.cmd$/i.test(claude))
-    return { ok: false, error: 'Seul Claude Code installé en version native (claude.exe) peut analyser les échecs.' };
+  if (!claude) return { ok: false, error: t('main.claudeNotFound') };
+  if (/\.cmd$/i.test(claude)) return { ok: false, error: t('main.onlyClaudeCodeInstalled') };
   const { command, args } = mcpLaunch();
   const mcpConfig = JSON.stringify({
     mcpServers: { [MCP_SERVER_NAME]: { command, args, env: { ELECTRON_RUN_AS_NODE: '1' } } },
@@ -139,7 +139,7 @@ export async function askClaude(
     try {
       child = spawn(claude, claudeArgs, { windowsHide: true, cwd: tmpdir(), env });
     } catch (err) {
-      resolve({ ok: false, error: `Claude Code n’a pas pu être lancé : ${(err as Error).message}` });
+      resolve({ ok: false, error: t('main.claudeCouldNotStart', { message: (err as Error).message }) });
       return;
     }
     let out = '';
@@ -153,7 +153,7 @@ export async function askClaude(
     }, timeoutMs);
     child.on('error', (e) => {
       clearTimeout(timer);
-      resolve({ ok: false, error: `Claude Code n’a pas pu être lancé : ${e.message}` });
+      resolve({ ok: false, error: t('main.claudeCouldNotStart', { message: e.message }) });
     });
     child.on('close', (code) => {
       clearTimeout(timer);
@@ -161,7 +161,7 @@ export async function askClaude(
       if (timedOut)
         resolve({
           ok: false,
-          error: `Pas de réponse de Claude Code au bout de ${Math.round(timeoutMs / 60_000)} minutes.`,
+          error: t('main.noAnswerClaudeCode', { round: Math.round(timeoutMs / 60_000) }),
         });
       else if (code === 0 && answer) resolve({ ok: true, answer });
       else {
@@ -169,7 +169,7 @@ export async function askClaude(
         const said = (err.trim() || answer).replace(/\s+/g, ' ').slice(-400);
         resolve({
           ok: false,
-          error: `Claude Code s’est arrêté sans réponse (code ${code ?? '?'})${said ? ` : ${said}` : '.'}`,
+          error: t('main.claudeCodeStoppedWithout', { value: code ?? '?', value2: said ? ` : ${said}` : '.' }),
         });
       }
     });

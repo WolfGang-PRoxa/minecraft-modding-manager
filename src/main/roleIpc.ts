@@ -3,6 +3,7 @@ import { repoSlug } from '../shared/repo';
 import type { RoleResult, Settings } from '../shared/types';
 import { checkPublicRepo, checkPublisherAccess, parseRepoInput, RepoError, resolveCredential } from '../core/auth';
 import { updateSettings } from '../core/settings';
+import { t } from '../shared/i18n';
 
 async function roleResult(run: () => Promise<Omit<Extract<RoleResult, { ok: true }>, 'ok'>>): Promise<RoleResult> {
   try {
@@ -31,12 +32,9 @@ export function registerRoleIpc(): void {
     roleResult(async () => {
       const repo = parseRepoInput(String(repoInput ?? ''));
       const credential = await resolveCredential();
-      if (!credential)
-        throw new RepoError('Connecte-toi à GitHub pour prouver que tu peux publier sur ce dépôt.', true);
+      if (!credential) throw new RepoError(t('main.signGithubProveCan'), true);
       const { info, account } = await checkPublisherAccess(repo, credential);
-      const warning = info.private
-        ? `Le dépôt ${repoSlug(info.repo)} est privé : tes joueurs ne verront aucun modpack tant qu’il n’est pas public.`
-        : null;
+      const warning = info.private ? t('main.repositoryPrivatePlayersWon', { repoSlug: repoSlug(info.repo) }) : null;
       return { settings: await updateSettings({ role: 'publisher', repo: info.repo }), account, warning };
     }),
   );

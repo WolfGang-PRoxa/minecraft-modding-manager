@@ -5,6 +5,7 @@ import { mkdir } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import { finished } from 'node:stream/promises';
 import { removeQuietly, renameWithRetry } from '../core/fsutil';
+import { t } from '../shared/i18n';
 
 export interface DownloadProgress {
   done: number;
@@ -48,7 +49,7 @@ export async function downloadFile(options: DownloadOptions): Promise<{ sha256: 
     redirect: 'follow',
     signal,
   });
-  if (!res.ok || !res.body) throw new Error(`Téléchargement impossible (HTTP ${res.status}).`);
+  if (!res.ok || !res.body) throw new Error(t('main.downloadFailedHttp', { status: res.status }));
 
   // Avec un encodage de transfert (gzip…), content-length ne correspond pas aux octets reçus.
   const encoded = Boolean(res.headers.get('content-encoding'));
@@ -83,7 +84,7 @@ export async function downloadFile(options: DownloadOptions): Promise<{ sha256: 
 
   if (total && !encoded && done !== total) {
     await removeQuietly(partial);
-    throw new Error('Le téléchargement a été interrompu avant la fin.');
+    throw new Error(t('main.downloadWasInterruptedBefore'));
   }
   onProgress?.({ done, total: total || done, bytesPerSecond: 0 });
   await renameWithRetry(partial, destination);

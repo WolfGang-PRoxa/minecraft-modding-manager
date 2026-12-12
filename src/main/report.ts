@@ -10,34 +10,37 @@ import { getCatalog } from './github';
 import { GITHUB_HEADERS, repoApiBase } from '../core/githubEnv';
 import { listInstalled } from './installer';
 import { getSettings } from '../core/settings';
+import { language, t } from '../shared/i18n';
 
 // Signalement d'un problème depuis l'application : une issue sur le dépôt de l'application, créée avec le compte
 // GitHub connecté. Sans compte, la page GitHub s'ouvre dans le navigateur, déjà remplie.
 
-const ROLES = { publisher: 'publieur', receiver: 'récepteur' };
-const INSTANCES_SOURCES = { settings: 'choisi à la main', curseforge: 'détecté', default: 'emplacement par défaut' };
+// Le contenu de l'issue est toujours en anglais : seul le texte du joueur reste dans sa langue.
+const ROLES = { publisher: 'publisher', receiver: 'receiver' };
+const INSTANCES_SOURCES = { settings: 'chosen by hand', curseforge: 'detected', default: 'default location' };
 
 /** Ce qui aide à comprendre un problème, sans rien de personnel : ni chemin, ni nom de compte. */
 async function diagnostics(): Promise<string[]> {
   const settings = await getSettings();
   const curseForge = await getCurseForgeStatus(settings);
   const installed = await listInstalled(curseForge.instancesDir);
-  const flavor = curseForge.flavor === 'overwolf' ? 'Overwolf' : 'application autonome';
+  const flavor = curseForge.flavor === 'overwolf' ? 'Overwolf' : 'standalone app';
   return [
-    `Application : ${app.getVersion()}${app.isPackaged ? '' : ' (développement)'}`,
-    `Windows : ${release()} (${process.arch})`,
-    `Rôle : ${settings.role ? ROLES[settings.role] : 'pas encore choisi'}`,
-    `Dépôt des modpacks : ${repoSlug(settings.repo)}`,
-    `CurseForge : ${curseForge.installed ? `détecté (${flavor})` : 'introuvable'}`,
-    `Dossier Instances : ${curseForge.instancesDirExists ? 'présent' : 'absent'} (${INSTANCES_SOURCES[curseForge.instancesDirSource]})`,
-    `Modpacks installés par l’application : ${installed.map((i) => `${i.id} v${i.version}`).join(', ') || 'aucun'}`,
+    `App: ${app.getVersion()}${app.isPackaged ? '' : ' (development)'}`,
+    `Language: ${language()}`,
+    `Windows: ${release()} (${process.arch})`,
+    `Role: ${settings.role ? ROLES[settings.role] : 'not chosen yet'}`,
+    `Modpack repository: ${repoSlug(settings.repo)}`,
+    `CurseForge: ${curseForge.installed ? `detected (${flavor})` : 'not found'}`,
+    `Instances folder: ${curseForge.instancesDirExists ? 'present' : 'missing'} (${INSTANCES_SOURCES[curseForge.instancesDirSource]})`,
+    `Modpacks installed by the app: ${installed.map((i) => `${i.id} v${i.version}`).join(', ') || 'none'}`,
   ];
 }
 
 async function modpackLabel(id: string | null): Promise<string | null> {
   if (!id) return null;
   const modpack = (await getCatalog()).modpacks.find((m) => m.id === id);
-  return modpack ? `${modpack.latest.name} (dernière version : v${modpack.latest.version})` : id;
+  return modpack ? `${modpack.latest.name} (latest version: v${modpack.latest.version})` : id;
 }
 
 const issueBody = async (report: IssueReport) =>
@@ -50,19 +53,20 @@ export async function reportInfo(): Promise<ReportInfo> {
   return { account, diagnostics: await diagnostics() };
 }
 
+/** Clé du message de chaque refus de GitHub. */
 const ERRORS: Record<number, string> = {
-  401: 'GitHub refuse la connexion enregistrée (jeton expiré ou révoqué) : reconnecte-toi dans les paramètres.',
-  403: 'Le compte connecté n’a pas le droit de créer une issue sur ce dépôt (jeton limité à un autre dépôt ?).',
-  404: 'Le compte connecté n’a pas le droit de créer une issue sur ce dépôt (jeton limité à un autre dépôt ?).',
-  410: 'Les issues sont désactivées sur ce dépôt.',
-  422: 'GitHub a refusé le contenu du signalement.',
+  401: 'report.error.401',
+  403: 'report.error.403',
+  404: 'report.error.403',
+  410: 'report.error.410',
+  422: 'report.error.422',
 };
 
 export async function submitReport(report: IssueReport): Promise<ReportResult> {
   const problem = reportProblem(report);
   if (problem) return { ok: false, error: problem };
   const credential = await resolveCredential();
-  if (!credential) return { ok: false, error: 'Aucun compte GitHub n’est connecté dans l’application.' };
+  if (!credential) return { ok: false, error: t('report.error.noAccount') };
 
   let res: Response;
   try {
@@ -78,9 +82,10 @@ export async function submitReport(report: IssueReport): Promise<ReportResult> {
       signal: AbortSignal.timeout(20_000),
     });
   } catch {
-    return { ok: false, error: 'Impossible de joindre GitHub. Vérifie ta connexion internet.' };
+    return { ok: false, error: t('main.canTReachGithub') };
   }
-  if (res.status !== 201) return { ok: false, error: ERRORS[res.status] ?? `GitHub a répondu ${res.status}.` };
+  if (res.status !== 201)
+    return { ok: false, error: t(ERRORS[res.status] ?? 'report.error.status', { status: res.status }) };
   const issue = (await res.json()) as { number: number; html_url: string };
   return { ok: true, number: issue.number, url: issue.html_url };
 }

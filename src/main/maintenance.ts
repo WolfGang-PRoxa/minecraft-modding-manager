@@ -29,6 +29,7 @@ import { describeError } from '../core/studio/analyze';
 import type { StudioService } from '../core/studio/service';
 import { askClaude } from './claudeCode';
 import { downloadFromCurseForgeSite } from './siteDownload';
+import { t } from '../shared/i18n';
 
 /** Argument qui lance un passage sans fenêtre (tâche planifiée). */
 export const MAINTENANCE_SWITCH = '--maintenance';
@@ -52,13 +53,13 @@ async function analyzeFailures(records: MaintenanceRecord[], holder: string): Pr
     const result = await askClaude(failurePrompt(record), ANALYSIS_TOOLS).catch(
       (err): { ok: false; error: string } => ({ ok: false, error: describeError(err) }),
     );
-    const operation = `l’analyse par Claude de l’échec de ${record.name}`;
+    const operation = t('main.claudeSAnalysisFailure', { name: record.name });
     await journal.append(
       result.ok
         ? { operation, ok: true, durationMs: Date.now() - started }
         : { operation, ok: false, error: result.error, durationMs: Date.now() - started },
     );
-    record.claude = result.ok ? result.answer : `Analyse impossible : ${result.error}`;
+    record.claude = result.ok ? result.answer : t('main.analysisFailed', { error: result.error });
     await saveRecord(record, { replace: true });
   }
 }
@@ -76,7 +77,7 @@ function notify(body: string): Promise<void> {
   if (!Notification.isSupported()) return Promise.resolve();
   return new Promise((resolve) => {
     const notification = new Notification({
-      title: 'Mises à jour des modpacks',
+      title: t('main.modpackUpdates'),
       body: body.length > 300 ? `${body.slice(0, 297)}…` : body,
     });
     const timer = setTimeout(done, 120_000);
@@ -119,7 +120,7 @@ export async function runScheduledMaintenance(): Promise<void> {
   try {
     const settings = await getSettings();
     if (settings.role !== 'publisher') return;
-    const holder = 'la tâche planifiée';
+    const holder = t('main.scheduledTask');
     const { service } = await createCommandRuntime({
       holder,
       launcher: maintenanceLauncher(),
@@ -134,7 +135,7 @@ export async function runScheduledMaintenance(): Promise<void> {
   } catch (err) {
     // Un autre passage en cours (fenêtre, ligne de commande) : rien à signaler.
     if (!/^Patiente/.test(describeError(err)))
-      await notify(`Le passage automatique n’a pas pu se faire : ${describeError(err)}`);
+      await notify(t('main.automaticRunCouldNot', { describeError: describeError(err) }));
   } finally {
     app.quit();
   }
@@ -149,7 +150,7 @@ export function stopMaintenance(): void {
 
 /** Canaux `maintenance:*` de la vue Studio. */
 export function registerMaintenanceIpc(service: () => StudioService, window: () => BrowserWindow | null): void {
-  const lock = maintenanceLock('l’application');
+  const lock = maintenanceLock(t('main.holderApp'));
   const send = (channel: string, payload: unknown) => {
     const win = window();
     if (win && !win.isDestroyed()) win.webContents.send(channel, payload);
@@ -169,7 +170,7 @@ export function registerMaintenanceIpc(service: () => StudioService, window: () 
   };
   const packView = async (folder: string) => {
     const pack = (await service().overview()).packs.find((p) => p.folder === folder);
-    if (!pack) throw new Error(`Le modpack ${folder} est introuvable.`);
+    if (!pack) throw new Error(t('main.modpackCanTFound', { folder }));
     return pack;
   };
   const task = () =>
@@ -193,7 +194,7 @@ export function registerMaintenanceIpc(service: () => StudioService, window: () 
       runController = new AbortController();
       try {
         const records = await runMaintenance({ folders }, options(runController.signal));
-        if ((await getSettings()).maintenanceClaude) await analyzeFailures(records, 'l’application');
+        if ((await getSettings()).maintenanceClaude) await analyzeFailures(records, t('main.holderApp'));
         return { records };
       } finally {
         runController = null;
@@ -225,6 +226,6 @@ export function registerMaintenanceIpc(service: () => StudioService, window: () 
 
 /** Un passage tourne-t-il (dans n'importe quel processus) ? La mise à jour de l'application l'attend. */
 export function maintenanceTask(): string | null {
-  const info = maintenanceLock('l’application').currentSync();
+  const info = maintenanceLock(t('main.holderApp')).currentSync();
   return info ? `${info.operation} (${info.holder})` : null;
 }

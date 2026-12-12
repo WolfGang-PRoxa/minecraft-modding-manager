@@ -2,6 +2,7 @@
 // `mod-` / `rp-` / `shader-` avec son content.json. Sans content.json lisible, la release est ignorée (rien ne
 // permettrait de vérifier ses fichiers).
 import { CONTENT_KINDS, isContentManifest, parseContentTag, type ContentManifest } from './content';
+import { t } from './i18n';
 import { compareVersions, type GhRelease } from './releases';
 import type { ContentItem, ContentRelease } from './types';
 
@@ -80,14 +81,20 @@ export function incompatibility(
     file.minecraftVersions.length &&
     !file.minecraftVersions.includes(profile.minecraftVersion)
   ) {
-    return `fait pour Minecraft ${file.minecraftVersions.join(', ')}, pas ${profile.minecraftVersion}`;
+    return t('content.incompatible.minecraft', {
+      versions: file.minecraftVersions.join(', '),
+      profile: profile.minecraftVersion,
+    });
   }
   if (kind !== 'mod') return null;
   const loader = profileLoader(profile.modLoader);
-  if (!loader) return 'profil sans chargeur de mods';
+  if (!loader) return t('content.incompatible.noLoader');
   // Quilt charge aussi les mods Fabric.
   const accepted = loader === 'quilt' ? ['quilt', 'fabric'] : [loader];
   if (!file.loaders.some((l) => accepted.includes(l)))
-    return `fait pour ${file.loaders.join(', ') || 'un autre chargeur'}, pas ${loader}`;
+    return t('content.incompatible.loader', {
+      loaders: file.loaders.join(', ') || t('content.incompatible.otherLoader'),
+      loader,
+    });
   return null;
 }

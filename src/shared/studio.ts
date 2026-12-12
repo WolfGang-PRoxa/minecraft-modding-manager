@@ -1,6 +1,7 @@
 // Types du Studio : l'outil de l'auteur pour ranger ses zips et les publier sur GitHub.
 import type { ContentKind, ContentLoader } from './content';
 import type { CredentialSource, CurseForgeProfile, RepoRef, UserRole } from './types';
+import { t } from './i18n';
 
 export interface StudioSettings {
   /** Dossier qui contient un sous-dossier par contenu (null tant qu'il n'a pas été choisi). */
@@ -628,7 +629,7 @@ export function testVerdict({ files, server, players }: ProfileTestReports): Ver
   if (!dates.length) return null;
   const at = dates.at(-1)!;
   const errors = files?.findings.filter((f) => f.severity === 'error').length ?? 0;
-  if (errors) return { state: 'failed', summary: `${errors} erreur(s) dans les fichiers.`, at };
+  if (errors) return { state: 'failed', summary: t('tests.verdict.fileErrors', { count: errors }), at };
   if (players && players.outcome !== 'unavailable') {
     return players.outcome === 'passed'
       ? { state: 'passed', summary: players.message, at }
@@ -636,10 +637,10 @@ export function testVerdict({ files, server, players }: ProfileTestReports): Ver
   }
   if (server) {
     return server.outcome === 'started'
-      ? { state: 'partial', summary: 'Le serveur démarre, mais aucune partie avec des joueurs n’a été faite.', at }
+      ? { state: 'partial', summary: t('tests.verdict.serverOnly'), at }
       : { state: 'failed', summary: server.message, at };
   }
-  return { state: 'partial', summary: 'Seuls les fichiers ont été vérifiés.', at };
+  return { state: 'partial', summary: t('tests.verdict.filesOnly'), at };
 }
 
 /** Un dossier de CurseForge et ses profils ; `id` null : les profils rangés dans aucun dossier. */

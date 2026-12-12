@@ -4,6 +4,7 @@ import { app, Menu, nativeImage, Tray, type NativeImage } from 'electron';
 import { join } from 'node:path';
 import { getSettings } from '../core/settings';
 import { APP_NAME } from '../shared/config';
+import { t } from '../shared/i18n';
 
 let tray: Tray | null = null;
 
@@ -15,7 +16,7 @@ let tray: Tray | null = null;
  */
 function trayImage(): NativeImage {
   const logo = nativeImage.createFromPath(join(app.getAppPath(), 'build', 'icon.png'));
-  if (logo.isEmpty()) throw new Error('logo introuvable (build/icon.png)');
+  if (logo.isEmpty()) throw new Error(t('main.logoNotFoundBuild'));
   const image = nativeImage.createEmpty();
   for (const scaleFactor of [1, 1.25, 1.5, 2, 2.5, 3]) {
     const size = Math.round(16 * scaleFactor);
@@ -42,15 +43,15 @@ export async function createTray(actions: TrayActions): Promise<void> {
   tray.on('right-click', () => {
     void getSettings().then((settings) => {
       const menu = Menu.buildFromTemplate([
-        { label: `Ouvrir ${APP_NAME}`, click: () => actions.open(null) },
+        { label: t('main.open', { APP_NAME }), click: () => actions.open(null) },
         ...(settings.role === 'publisher'
           ? [
-              { label: 'Ouvrir la Bibliothèque', click: () => actions.open('library') },
-              { label: 'Ouvrir le Studio', click: () => actions.open('studio') },
+              { label: t('main.openLibrary'), click: () => actions.open('library') },
+              { label: t('main.openStudio'), click: () => actions.open('studio') },
             ]
           : []),
         { type: 'separator' },
-        { label: `Quitter ${APP_NAME}`, click: () => actions.quit() },
+        { label: t('main.quit', { APP_NAME }), click: () => actions.quit() },
       ]);
       tray?.popUpContextMenu(menu);
     });
@@ -60,8 +61,8 @@ export async function createTray(actions: TrayActions): Promise<void> {
 /** Bulle affichée la première fois que la fenêtre se ferme : l'application tourne encore. */
 export function announceBackground(): void {
   tray?.displayBalloon({
-    title: `${APP_NAME} reste ouvert en arrière-plan`,
-    content: 'Il se rouvre aussitôt depuis cette icône. Pour le quitter : clic droit sur l’icône, puis Quitter.',
+    title: t('main.staysOpenBackground', { APP_NAME }),
+    content: t('main.reopensRightAwayIcon'),
     iconType: 'info',
     respectQuietTime: true,
   });

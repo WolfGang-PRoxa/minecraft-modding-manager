@@ -25,6 +25,7 @@ import {
   toggleFullScreen,
   watchWindowState,
 } from './windowState';
+import { t } from '../shared/i18n';
 
 let mainWindow: BrowserWindow | null = null;
 
@@ -154,10 +155,9 @@ async function createWindow(launch: LaunchWindow): Promise<void> {
       .showMessageBox(mainWindow, {
         type: 'warning',
         title: APP_NAME,
-        message: `${task.charAt(0).toUpperCase()}${task.slice(1)} est en cours.`,
-        detail:
-          'Fermer l’application l’interrompt proprement : ce qui est déjà fait est conservé, le reste sera repris la prochaine fois.',
-        buttons: ['Continuer', 'Fermer quand même'],
+        message: t('main.progress', { toUpperCase: task.charAt(0).toUpperCase(), slice: task.slice(1) }),
+        detail: t('main.closingAppStopsCleanly'),
+        buttons: [t('common.continue'), t('main.closeAnyway')],
         defaultId: 0,
         cancelId: 0,
         noLink: true,
@@ -250,7 +250,7 @@ if (process.argv.includes(MAINTENANCE_SWITCH)) {
     await registerStudio(() => mainWindow);
     await createWindow(launchWindow(process.argv, settings.launchMode));
     await createTray({ open: (view) => void showWindow(view), quit: () => app.quit() }).catch((err) =>
-      console.warn('Icône de la zone de notification impossible :', err),
+      console.warn('Tray icon failed:', err),
     );
     backgroundUpdates = startBackgroundUpdates({
       getWindow: () => mainWindow,

@@ -12,6 +12,7 @@ import {
 } from '../src/shared/autoUpdate';
 import type { GhRelease } from '../src/shared/releases';
 import type { InstalledModpack, Modpack, ModpackVersion } from '../src/shared/types';
+import { setLanguage } from '../src/shared/i18n';
 
 function version(id: string, v: string, publishedAt: string, archiveSha256: string | null = 'abc'): ModpackVersion {
   return { id, version: v, tag: `pack-${id}-v${v}`, name: id, publishedAt, archiveSha256 } as ModpackVersion;
@@ -50,11 +51,20 @@ describe('intervalles des vérifications', () => {
   });
 
   it('dit l’intervalle en français', () => {
-    assert.equal(formatEvery(1), 'chaque minute');
-    assert.equal(formatEvery(5), 'toutes les 5 minutes');
-    assert.equal(formatEvery(60), 'toutes les heures');
-    assert.equal(formatEvery(90), 'toutes les 1 h 30');
-    assert.equal(formatEvery(360), 'toutes les 6 heures');
+    assert.equal(formatEvery(1), 'every minute');
+    assert.equal(formatEvery(5), 'every 5 minutes');
+    assert.equal(formatEvery(60), 'every hour');
+    assert.equal(formatEvery(90), 'every 1 h 30');
+    assert.equal(formatEvery(360), 'every 6 hours');
+    setLanguage('fr');
+    try {
+      assert.equal(formatEvery(1), 'chaque minute');
+      assert.equal(formatEvery(5), 'toutes les 5 minutes');
+      assert.equal(formatEvery(90), 'toutes les 1 h 30');
+      assert.equal(formatEvery(360), 'toutes les 6 heures');
+    } finally {
+      setLanguage('en');
+    }
   });
 });
 

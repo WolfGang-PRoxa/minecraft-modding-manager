@@ -1,5 +1,6 @@
 // Vérifications automatiques : intervalles réglables (modpacks, application), modpacks à mettre à jour d'eux-mêmes,
 // et repérage peu coûteux d'un changement dans les releases d'un dépôt (flux Atom de github.com, hors quota de l'API).
+import { t } from './i18n';
 import { compareVersions } from './releases';
 import type { GhRelease } from './releases';
 import type { InstalledModpack, Modpack, ModpackVersion } from './types';
@@ -21,18 +22,18 @@ export function normalizeCheckMinutes(value: unknown, fallback: number): number 
 
 /** « 1 minute », « 45 minutes », « 1 heure », « 1 h 30 », « 6 heures ». */
 export function formatCheckInterval(minutes: number): string {
-  if (minutes < 60) return `${minutes} minute${minutes > 1 ? 's' : ''}`;
+  if (minutes < 60) return t('interval.minutes', { count: minutes });
   const hours = Math.floor(minutes / 60);
   const rest = minutes % 60;
-  if (rest) return `${hours} h ${String(rest).padStart(2, '0')}`;
-  return `${hours} heure${hours > 1 ? 's' : ''}`;
+  if (rest) return t('interval.hoursMinutes', { hours, minutes: String(rest).padStart(2, '0') });
+  return t('interval.hours', { count: hours });
 }
 
 /** « chaque minute », « toutes les 5 minutes », « toutes les heures », « toutes les 1 h 30 ». */
 export function formatEvery(minutes: number): string {
-  if (minutes === 1) return 'chaque minute';
-  if (minutes === 60) return 'toutes les heures';
-  return `toutes les ${formatCheckInterval(minutes)}`;
+  if (minutes === 1) return t('interval.everyMinute');
+  if (minutes === 60) return t('interval.everyHour');
+  return t('interval.every', { interval: formatCheckInterval(minutes) });
 }
 
 /** Cran du curseur le plus proche d'un intervalle. */

@@ -113,11 +113,11 @@ describe('contenus publiés', () => {
     );
     assert.match(
       incompatibility('mod', file, { minecraftVersion: '1.20.1', modLoader: 'fabric-0.16' })!,
-      /pas 1\.20\.1/,
+      /not 1\.20\.1/,
     );
     assert.match(
       incompatibility('mod', file, { minecraftVersion: '26.3', modLoader: 'neoforge-21.1' })!,
-      /pas neoforge/,
+      /not neoforge/,
     );
     assert.equal(
       incompatibility(

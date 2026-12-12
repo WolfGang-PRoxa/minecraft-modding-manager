@@ -22,6 +22,7 @@ import { StudioService } from '../core/studio/service';
 import { defaultWorkspaceDir, loadWorkspaceDir, saveWorkspaceDir } from '../core/studio/settings';
 import { COVER_EXTENSIONS, type LocalPack } from '../core/studio/workspace';
 import { downloadFromCurseForgeSite } from './siteDownload';
+import { t } from '../shared/i18n';
 
 /** Protocole qui sert les images des modpacks à la fenêtre (déclaré avant `ready` dans index.ts). */
 export const COVER_SCHEME = 'studio-media';
@@ -147,7 +148,7 @@ export async function registerStudio(window: () => BrowserWindow | null): Promis
     getModrinthClient: () => ModrinthClient.create(),
     getHangarClient: () => HangarClient.create(),
     siteDownload: downloadFromCurseForgeSite,
-    ...operationTools('l’application'),
+    ...operationTools(t('main.holderApp')),
   });
   registerCoverProtocol();
   registerMaintenanceIpc(() => service, getWindow);
@@ -158,7 +159,7 @@ export async function registerStudio(window: () => BrowserWindow | null): Promis
 
   ipcMain.handle('studio:pickWorkspace', async () => {
     const options: Electron.OpenDialogOptions = {
-      title: 'Dossier de tes contenus',
+      title: t('main.contentsFolder'),
       defaultPath: workspaceDir ?? defaultWorkspaceDir(),
       properties: ['openDirectory', 'createDirectory'],
     };
@@ -193,9 +194,9 @@ export async function registerStudio(window: () => BrowserWindow | null): Promis
   ipcMain.handle('studio:pickCover', (_e, folder: string) =>
     action(async () => {
       const options: Electron.OpenDialogOptions = {
-        title: 'Image de couverture (16:9 conseillé)',
+        title: t('main.coverImage169'),
         properties: ['openFile'],
-        filters: [{ name: 'Images', extensions: COVER_EXTENSIONS.map((e) => e.slice(1)) }],
+        filters: [{ name: t('main.images'), extensions: COVER_EXTENSIONS.map((e) => e.slice(1)) }],
       };
       const result = parent() ? await dialog.showOpenDialog(parent()!, options) : await dialog.showOpenDialog(options);
       if (!result.canceled && result.filePaths[0]) await service.setCover(folder, result.filePaths[0]);
@@ -257,9 +258,7 @@ export async function registerStudio(window: () => BrowserWindow | null): Promis
   ipcMain.handle('studio:createModFromSource', (_e, kind?: string) =>
     outcomeOf(async () => {
       const type = kind === 'plugin' ? 'plugin' : 'mod';
-      const source = await pickModSource(
-        `Dossier où le projet du ${type} dépose ses jars (releases, build/libs, target…)`,
-      );
+      const source = await pickModSource(t('main.folderWhereProjectDrops', { type }));
       return { folder: source ? await service.createModFromSource(source, undefined, type) : null };
     }),
   );
@@ -286,7 +285,7 @@ export async function registerStudio(window: () => BrowserWindow | null): Promis
   ipcMain.handle('studio:linkModSource', (_e, folder: string, mode: 'pick' | null) =>
     action(async () => {
       if (mode !== 'pick') return service.linkModSource(folder, null);
-      const source = await pickModSource('Dossier où le contenu est créé (jars d’un mod, dossier d’un pack)');
+      const source = await pickModSource(t('main.folderWhereContentMade'));
       if (source) await service.linkModSource(folder, source);
     }),
   );
@@ -294,11 +293,14 @@ export async function registerStudio(window: () => BrowserWindow | null): Promis
   ipcMain.handle('studio:createPackContent', (_e, kind: string, from: string) =>
     outcomeOf(async () => {
       const type = kind === 'shader' ? 'shader' : 'resourcepack';
-      const label = type === 'shader' ? 'du shader' : 'du pack de ressources';
       const options: Electron.OpenDialogOptions =
         from === 'zip'
-          ? { title: `Zip ${label}`, properties: ['openFile'], filters: [{ name: 'Zip', extensions: ['zip'] }] }
-          : { title: `Dossier ${label} en cours de création`, properties: ['openDirectory'] };
+          ? {
+              title: t(`main.packZip.${type}`),
+              properties: ['openFile'],
+              filters: [{ name: 'Zip', extensions: ['zip'] }],
+            }
+          : { title: t(`main.packFolder.${type}`), properties: ['openDirectory'] };
       const result = parent() ? await dialog.showOpenDialog(parent()!, options) : await dialog.showOpenDialog(options);
       const source = result.canceled ? null : (result.filePaths[0] ?? null);
       return { folder: source ? await service.createPackContent(type, source) : null };

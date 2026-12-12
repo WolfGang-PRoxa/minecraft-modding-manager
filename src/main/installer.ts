@@ -13,6 +13,7 @@ import { carryOverExtras } from '../core/extras';
 import { applyModStates, carryOverConfigs, hashConfigFiles, readModStates } from '../core/playerChoices';
 import { getSettings } from '../core/settings';
 import { extractZip } from '../core/zip';
+import { t } from '../shared/i18n';
 
 /**
  * Ce qu'on fait des données du joueur lors d'une mise à jour sur place :
@@ -233,7 +234,7 @@ export async function installModpack(
   options: { background?: boolean } = {},
 ): Promise<InstallResult> {
   if (jobs.size > 0) {
-    return { ok: false, cancelled: false, error: 'Une installation est déjà en cours.' };
+    return { ok: false, cancelled: false, error: t('main.installationAlreadyProgress') };
   }
   const controller = new AbortController();
   const job = { controller, cancellable: true };
@@ -252,14 +253,14 @@ export async function installModpack(
     const settings = await getSettings();
     const status = await getCurseForgeStatus(settings);
     if (!status.installed && !status.instancesDirExists) {
-      throw new UserError("CurseForge n'est pas installé sur ce PC. Installe-le puis réessaie.");
+      throw new UserError(t('main.curseforgeNotInstalledPc'));
     }
     const instancesDir = status.instancesDir;
     await mkdir(instancesDir, { recursive: true });
 
     const previous = (await listInstalled(instancesDir)).find((i) => i.id === version.id) ?? null;
     if (previous && (await isGameRunningFrom(previous.instancePath))) {
-      throw new UserError('Minecraft est lancé avec ce modpack. Ferme le jeu puis réessaie.');
+      throw new UserError(t('main.minecraftRunningModpackClose'));
     }
 
     // Le dossier de travail est sur le même disque que les instances : le basculement final
@@ -269,9 +270,7 @@ export async function installModpack(
 
     // Sans empreinte, rien ne prouverait que le zip reçu est celui publié.
     if (!version.archiveSha256) {
-      throw new UserError(
-        'Ce modpack ne peut pas être vérifié (empreinte absente de sa release) : installation refusée. Signale-le à son publieur.',
-      );
+      throw new UserError(t('main.modpackCannotVerifiedHash'));
     }
     const { sha256 } = await downloadFile({
       url: version.archiveUrl,
@@ -283,7 +282,7 @@ export async function installModpack(
 
     report('verifying');
     if (version.archiveSha256.toLowerCase() !== sha256) {
-      throw new UserError('Le fichier téléchargé est corrompu (empreinte SHA-256 différente). Réessaie.');
+      throw new UserError(t('main.downloadedFileCorruptedDifferent'));
     }
 
     await extractZip(zipPath, stagingDir, {
@@ -301,7 +300,7 @@ export async function installModpack(
     const coverName = await downloadCover(version, stagingDir);
     const instanceFile = join(stagingDir, CURSEFORGE_INSTANCE_FILE);
     const instance = await readJson<InstanceJson>(instanceFile);
-    if (!instance) throw new UserError('Archive invalide : minecraftinstance.json est illisible.');
+    if (!instance) throw new UserError(t('main.invalidArchiveMinecraftinstanceJson'));
 
     const marker: InstanceMarker = {
       id: version.id,
@@ -369,9 +368,7 @@ export async function installModpack(
         // Par sécurité, on ne supprime rien : les mondes peuvent être dans l'un ou l'autre dossier.
         keepWorkDir = true;
         if (!(await pathExists(targetDir))) await renameWithRetry(oldDir, targetDir).catch(() => {});
-        throw new UserError(
-          `La mise à jour a échoué (${describeError(err)}). Aucune donnée n'a été supprimée : ${workDir}`,
-        );
+        throw new UserError(t('main.updateFailedNoData', { describeError: describeError(err), workDir }));
       }
     } else {
       targetDir = await uniqueInstanceDir(instancesDir, sanitizeFolderName(version.name, version.id));
@@ -395,7 +392,7 @@ export async function installModpack(
       installed: installedFrom(marker, targetDir),
     };
   } catch (err) {
-    if (signal.aborted) return { ok: false, cancelled: true, error: 'Installation annulée.' };
+    if (signal.aborted) return { ok: false, cancelled: true, error: t('main.installationCancelled') };
     return { ok: false, cancelled: false, error: describeError(err) };
   } finally {
     jobs.delete(version.id);
@@ -427,12 +424,12 @@ async function downloadCover(version: ModpackVersion, stagingDir: string): Promi
 function describeError(err: unknown): string {
   if (err instanceof UserError) return err.message;
   const code = (err as NodeJS.ErrnoException)?.code;
-  if (code === 'ENOSPC') return 'Espace disque insuffisant pour installer ce modpack.';
+  if (code === 'ENOSPC') return t('main.notEnoughDiskSpace2');
   if (code === 'EPERM' || code === 'EBUSY' || code === 'EACCES') {
-    return 'Un fichier du modpack est utilisé par un autre programme. Ferme Minecraft et réessaie.';
+    return t('main.modpackFileUsedAnother');
   }
   if (err instanceof TypeError && /fetch/i.test(err.message)) {
-    return 'Connexion à GitHub impossible. Vérifie ta connexion internet.';
+    return t('main.canTConnectGithub');
   }
   return err instanceof Error ? err.message : String(err);
 }

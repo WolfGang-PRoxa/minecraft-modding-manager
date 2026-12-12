@@ -24,7 +24,7 @@ import { openFolder } from './openFolder';
 import { openReportInBrowser, reportInfo, submitReport } from './report';
 import { registerRoleIpc } from './roleIpc';
 import { getSettings, updateSettings } from '../core/settings';
-import { isLanguage, setLanguage } from '../shared/i18n';
+import { isLanguage, setLanguage, t } from '../shared/i18n';
 import { createShortcut, PLAYER_SHORTCUT, shortcutStatus } from './shortcut';
 import { syncLaunchAtStartup } from './startup';
 import { studioTask } from './studioIpc';
@@ -61,7 +61,7 @@ export function registerIpc(
     }
   });
   ipcMain.handle('cfauth:save', async (_e, kind: CurseForgeSecretKind, value: string | null) => {
-    if (kind !== 'apiKey' && kind !== 'uploadToken') return { ok: false, error: 'Secret inconnu.' };
+    if (kind !== 'apiKey' && kind !== 'uploadToken') return { ok: false, error: t('main.unknownSecret') };
     try {
       await saveCurseForgeSecret(kind, typeof value === 'string' ? value : null);
       return { ok: true };
@@ -90,7 +90,7 @@ export function registerIpc(
   ipcMain.handle('install:start', (_e, version: ModpackVersion): InstallResult | Promise<InstallResult> => {
     // L'application va se fermer pour se mettre à jour : une installation serait coupée en plein milieu.
     const updating = appUpdateTask();
-    if (updating) return { ok: false, cancelled: false, error: `Patiente : ${updating} est en cours.` };
+    if (updating) return { ok: false, cancelled: false, error: t('main.pleaseWait', { busy: updating }) };
     return installModpack(version, (progress) => send('install:progress', progress));
   });
   ipcMain.handle('install:cancel', (_e, id: string) => cancelInstall(id));
@@ -133,7 +133,7 @@ export function registerIpc(
     const win = getWindow();
     const current = await resolveInstancesDir(await getSettings());
     const options: Electron.OpenDialogOptions = {
-      title: 'Choisir le dossier Instances de CurseForge',
+      title: t('main.chooseCurseforgeInstancesFolder'),
       defaultPath: current.dir,
       properties: ['openDirectory', 'createDirectory'],
     };
@@ -171,7 +171,7 @@ export function registerIpc(
   // Depuis la fenêtre (bouton, ou réglage autoUpdate au lancement) et depuis la mise à jour en arrière-plan.
   const startAppUpdate = () =>
     installAppUpdate({
-      busyWith: () => (isInstalling() ? 'l’installation d’un modpack' : studioTask()),
+      busyWith: () => (isInstalling() ? t('main.modpackInstallation') : studioTask()),
       relaunch: () => {
         const win = getWindow();
         if (!win || !win.isVisible()) return 'background';

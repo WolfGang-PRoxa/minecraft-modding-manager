@@ -3,6 +3,8 @@
 // --color-ink-*, --color-grass-*…) en sont calculées dans l'espace OKLab, pour garder les mêmes écarts de clarté
 // que le style d'origine.
 
+import { t } from './i18n';
+
 /** Arrondi des angles : facteur appliqué aux rayons de Tailwind. */
 export type Corners = 'square' | 'soft' | 'round' | 'extra';
 /** Police des titres. */
@@ -45,37 +47,49 @@ const ASPECT_DEFAULTS = { corners: 'round', displayFont: 'grotesk', animations: 
 export const PRESET_THEMES: Theme[] = [
   {
     id: DEFAULT_THEME_ID,
-    name: 'Herbe',
+    get name() {
+      return t('appearance.theme.herbe');
+    },
     colors: { background: '#07090d', text: '#e9edf3', accent: '#7ed957' },
     ...ASPECT_DEFAULTS,
   },
   {
     id: 'ocean',
-    name: 'Océan',
+    get name() {
+      return t('appearance.theme.ocean');
+    },
     colors: { background: '#050a12', text: '#e5eef7', accent: '#4cc4ef' },
     ...ASPECT_DEFAULTS,
   },
   {
     id: 'amethyste',
-    name: 'Améthyste',
+    get name() {
+      return t('appearance.theme.amethyste');
+    },
     colors: { background: '#0a0711', text: '#ede8f5', accent: '#b48cff' },
     ...ASPECT_DEFAULTS,
   },
   {
     id: 'nether',
-    name: 'Nether',
+    get name() {
+      return t('appearance.theme.nether');
+    },
     colors: { background: '#0f0807', text: '#f4ebe8', accent: '#ff7a4d' },
     ...ASPECT_DEFAULTS,
   },
   {
     id: 'contraste',
-    name: 'Contraste élevé',
+    get name() {
+      return t('appearance.theme.contraste');
+    },
     colors: { background: '#000000', text: '#ffffff', accent: '#9dff6b' },
     ...ASPECT_DEFAULTS,
   },
   {
     id: 'neige',
-    name: 'Neige',
+    get name() {
+      return t('appearance.theme.neige');
+    },
     colors: { background: '#f5f7fa', text: '#141922', accent: '#3a8a22' },
     ...ASPECT_DEFAULTS,
   },
@@ -91,10 +105,18 @@ export const MAX_THEME_NAME = 40;
 export const DEFAULT_APPEARANCE: AppearanceSettings = { theme: DEFAULT_THEME_ID, scale: 1, customThemes: [] };
 
 export const CORNER_LABELS: Record<Corners, string> = {
-  square: 'Carrés',
-  soft: 'Légers',
-  round: 'Arrondis',
-  extra: 'Très arrondis',
+  get square() {
+    return t('appearance.corners.square');
+  },
+  get soft() {
+    return t('appearance.corners.soft');
+  },
+  get round() {
+    return t('appearance.corners.round');
+  },
+  get extra() {
+    return t('appearance.corners.extra');
+  },
 };
 export const FONT_LABELS: Record<DisplayFont, string> = {
   grotesk: 'Space Grotesk',
@@ -303,23 +325,23 @@ export function stepScale(current: number, direction: 1 | -1): number {
 /** Style personnalisé lu dans les réglages (ou reçu de la fenêtre), remis au propre ; null s'il est inutilisable. */
 export function normalizeTheme(value: unknown): Theme | null {
   if (!value || typeof value !== 'object') return null;
-  const t = value as Record<string, unknown>;
-  const colors = (t.colors ?? {}) as Record<string, unknown>;
-  if (typeof t.id !== 'string' || !/^custom-[a-z0-9-]{1,40}$/.test(t.id)) return null;
+  const raw = value as Record<string, unknown>;
+  const colors = (raw.colors ?? {}) as Record<string, unknown>;
+  if (typeof raw.id !== 'string' || !/^custom-[a-z0-9-]{1,40}$/.test(raw.id)) return null;
   if (!isHexColor(colors.background) || !isHexColor(colors.text) || !isHexColor(colors.accent)) return null;
-  const name = typeof t.name === 'string' ? t.name.trim().slice(0, MAX_THEME_NAME) : '';
+  const name = typeof raw.name === 'string' ? raw.name.trim().slice(0, MAX_THEME_NAME) : '';
   return {
-    id: t.id,
-    name: name || 'Style personnalisé',
+    id: raw.id,
+    name: name || t('appearance.customStyle'),
     colors: {
       background: colors.background.toLowerCase(),
       text: colors.text.toLowerCase(),
       accent: colors.accent.toLowerCase(),
     },
-    corners: isCorners(t.corners) ? t.corners : ASPECT_DEFAULTS.corners,
-    displayFont: isFont(t.displayFont) ? t.displayFont : ASPECT_DEFAULTS.displayFont,
-    animations: t.animations !== false,
-    blur: t.blur !== false,
+    corners: isCorners(raw.corners) ? raw.corners : ASPECT_DEFAULTS.corners,
+    displayFont: isFont(raw.displayFont) ? raw.displayFont : ASPECT_DEFAULTS.displayFont,
+    animations: raw.animations !== false,
+    blur: raw.blur !== false,
   };
 }
 

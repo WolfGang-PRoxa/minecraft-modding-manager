@@ -19,6 +19,7 @@ import { feedSignature, hasIncompleteRelease } from '../shared/autoUpdate';
 import { readJson, writeJsonAtomic } from '../core/fsutil';
 import { hasGitHubApiOverride, repoApiBase } from '../core/githubEnv';
 import { getSettings } from '../core/settings';
+import { locale, t } from '../shared/i18n';
 
 const MAX_PAGES = 5;
 const MEMORY_TTL_MS = 60_000;
@@ -71,14 +72,14 @@ async function apiGet<T>(url: string, repo: RepoRef): Promise<T> {
   if (res.status === 403 || res.status === 429) {
     const reset = Number(res.headers.get('x-ratelimit-reset'));
     const when = reset
-      ? new Date(reset * 1000).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
-      : 'plus tard';
-    throw new GitHubError(`Limite de requêtes GitHub atteinte. Réessaie après ${when}.`);
+      ? new Date(reset * 1000).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' })
+      : t('main.later');
+    throw new GitHubError(t('main.githubRequestLimitReached', { when }));
   }
   if (res.status === 404) {
-    throw new GitHubError(`Dépôt ${repoSlug(repo)} introuvable (il doit être public).`);
+    throw new GitHubError(t('main.repositoryNotFoundMust', { repoSlug: repoSlug(repo) }));
   }
-  if (!res.ok) throw new GitHubError(`GitHub a répondu ${res.status} ${res.statusText}.`);
+  if (!res.ok) throw new GitHubError(t('main.githubAnswered', { status: res.status, statusText: res.statusText }));
 
   const data = (await res.json()) as T;
   const etag = res.headers.get('etag');
@@ -298,8 +299,7 @@ async function readReleases(repo: RepoRef, mode: ReadMode): Promise<{ releases: 
     watch.seen = signature ?? (await readFeed(repo, watch).catch(() => null)) ?? watch.seen;
     return { releases, error: null };
   } catch (err) {
-    const error =
-      err instanceof GitHubError ? err.message : 'Impossible de joindre GitHub. Vérifie ta connexion internet.';
+    const error = err instanceof GitHubError ? err.message : t('main.canTReachGithub');
     return { releases: cachedReleases(repo), error };
   }
 }

@@ -10,6 +10,7 @@ import { isGameRunningFrom, resolveInstancesDir } from '../core/curseforge';
 import { getSettings } from '../core/settings';
 import { appUpdateTask } from './appUpdate';
 import { installModpack, isInstalling, listInstalled } from './installer';
+import { t } from '../shared/i18n';
 
 /** Après un échec ou une annulation, la même version n'est retentée qu'au bout d'une heure. */
 const RETRY_AFTER_FAILURE_MS = 60 * 60_000;
@@ -48,13 +49,13 @@ function notifyResult(options: PackAutoUpdateOptions, version: ModpackVersion, r
   if (result.ok) {
     notify(
       options,
-      `${version.name} est à jour`,
+      t('main.upDate', { name: version.name }),
       result.curseForgeRunning
-        ? `Version ${version.version} installée. CurseForge était ouvert : relance-le pour qu’il affiche la nouvelle version.`
-        : `Version ${version.version} installée automatiquement.`,
+        ? t('main.versionInstalledCurseforgeWas', { version: version.version })
+        : t('main.versionInstalledAutomatically', { version: version.version }),
     );
   } else if (!result.cancelled) {
-    notify(options, `Mise à jour de ${version.name} impossible`, result.error);
+    notify(options, t('main.couldNotUpdate', { name: version.name }), result.error);
   }
 }
 
@@ -82,7 +83,7 @@ export async function autoUpdatePacks(catalog: Catalog, options: PackAutoUpdateO
     if (result.ok) failures.delete(version.tag);
     else {
       failures.set(version.tag, Date.now());
-      if (!result.cancelled) console.warn(`Mise à jour automatique de ${version.name} impossible :`, result.error);
+      if (!result.cancelled) console.warn(`Automatic update of ${version.name} failed:`, result.error);
     }
     send(options.getWindow, 'install:auto', { kind: 'end', version, result, announce } satisfies AutoInstallEvent);
     if (announce) notifyResult(options, version, result);

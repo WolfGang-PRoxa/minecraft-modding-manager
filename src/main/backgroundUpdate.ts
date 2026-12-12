@@ -84,11 +84,11 @@ export function startBackgroundUpdates(options: BackgroundUpdateOptions): { soon
       // Réussite : l'application se ferme. Occupée (installation, publication…) : réessayé au prochain examen.
       // Échec (réseau, empreinte) : la version reste à installer, réessayée à la prochaine vérification.
       if (!result.ok && result.reason === 'failed') {
-        console.warn('Mise à jour en arrière-plan impossible :', result.error);
+        console.warn('Background update failed:', result.error);
         pending = false;
       }
     } catch (err) {
-      console.warn('Vérification en arrière-plan impossible :', err);
+      console.warn('Background check failed:', err);
     } finally {
       running = false;
     }

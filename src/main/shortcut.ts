@@ -5,6 +5,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { APP_NAME, APP_USER_MODEL_ID } from '../shared/config';
 import type { ShortcutLocation, ShortcutResult, ShortcutStatus } from '../shared/types';
+import { t } from '../shared/i18n';
 
 export interface ShortcutSpec {
   /** Nom du fichier .lnk, sans extension. */
@@ -24,7 +25,9 @@ export const WINDOWS_APP_ID = app.isPackaged ? APP_USER_MODEL_ID : `${APP_USER_M
 
 export const PLAYER_SHORTCUT: ShortcutSpec = {
   name: APP_NAME,
-  description: 'Installer et gérer les modpacks Minecraft de CurseForge',
+  get description() {
+    return t('main.installManageCurseforgeMinecraft');
+  },
   args: [],
   appUserModelId: WINDOWS_APP_ID,
 };
@@ -72,10 +75,10 @@ export async function createShortcut(
   let file = desktopShortcutPath(spec);
   if (location === 'choose') {
     const options: Electron.SaveDialogOptions = {
-      title: 'Où créer le raccourci ?',
+      title: t('main.whereShouldShortcutGo'),
       defaultPath: file,
-      buttonLabel: 'Créer le raccourci',
-      filters: [{ name: 'Raccourci', extensions: ['lnk'] }],
+      buttonLabel: t('main.createShortcut'),
+      filters: [{ name: t('main.shortcut'), extensions: ['lnk'] }],
     };
     const result = window ? await dialog.showSaveDialog(window, options) : await dialog.showSaveDialog(options);
     if (result.canceled || !result.filePath) return { ok: false, cancelled: true };
@@ -94,7 +97,7 @@ export async function createShortcut(
     iconIndex: 0,
     appUserModelId: spec.appUserModelId,
   });
-  if (!ok) return { ok: false, cancelled: false, error: 'Windows a refusé de créer le raccourci à cet emplacement.' };
+  if (!ok) return { ok: false, cancelled: false, error: t('main.windowsRefusedCreateShortcut') };
   refreshShellIcons();
   return { ok: true, path: file };
 }

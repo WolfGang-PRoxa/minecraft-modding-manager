@@ -9,6 +9,7 @@ import {
   saveLogin,
   startDeviceLogin,
 } from '../core/auth';
+import { t } from '../shared/i18n';
 
 const message = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
@@ -47,7 +48,7 @@ export function registerAuthIpc(): void {
 
   ipcMain.handle('auth:waitDevice', async (): Promise<LoginResult> => {
     const current = pending;
-    if (!current) return { ok: false, cancelled: false, error: 'Aucune connexion en cours.' };
+    if (!current) return { ok: false, cancelled: false, error: t('main.noSignProgress') };
     try {
       return {
         ok: true,
@@ -64,7 +65,7 @@ export function registerAuthIpc(): void {
 
   ipcMain.handle('auth:loginWithToken', async (_e, token: string): Promise<LoginResult> => {
     const value = typeof token === 'string' ? token.trim() : '';
-    if (!value) return { ok: false, cancelled: false, error: 'Colle un jeton GitHub.' };
+    if (!value) return { ok: false, cancelled: false, error: t('main.pasteGithubToken') };
     try {
       return { ok: true, account: await saveLogin(value) };
     } catch (err) {
@@ -72,7 +73,7 @@ export function registerAuthIpc(): void {
       return {
         ok: false,
         cancelled: false,
-        error: /401|refuse/.test(text) ? 'GitHub refuse ce jeton : vérifie qu’il est complet et pas expiré.' : text,
+        error: /401|refuse/.test(text) ? t('main.githubRefusesTokenCheck') : text,
       };
     }
   });

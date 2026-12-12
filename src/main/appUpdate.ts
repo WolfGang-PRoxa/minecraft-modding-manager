@@ -16,6 +16,7 @@ import { migrateLocalDataDir } from '../core/previousIdentity';
 import { getCatalog } from './github';
 import { getSettings, updateSettings } from '../core/settings';
 import { BACKGROUND_SWITCH, MINIMIZED_SWITCH } from './startup';
+import { t } from '../shared/i18n';
 
 const INSTALLER_PREFIX = 'Modding-Manager-Setup-';
 /** Où les versions jusqu'à la 2.3.1 téléchargeaient l'installeur. */
@@ -37,7 +38,7 @@ let cleaning: Promise<void> = Promise.resolve();
 
 /** « la mise à jour de l'application » tant qu'elle est en cours : rien d'autre ne doit alors démarrer. */
 export function appUpdateTask(): string | null {
-  return controller ? 'la mise à jour de l’application' : null;
+  return controller ? t('main.appUpdate') : null;
 }
 
 export function cancelAppUpdate(): void {
@@ -105,7 +106,7 @@ async function sha256Of(file: string): Promise<string> {
 
 async function fetchBlockMap(url: string, signal: AbortSignal) {
   const res = await fetch(url, { headers: { 'User-Agent': userAgent() }, redirect: 'follow', signal });
-  if (!res.ok) throw new Error(`Blockmap indisponible (HTTP ${res.status}).`);
+  if (!res.ok) throw new Error(t('main.blockmapUnavailableHttp', { status: res.status }));
   return parseBlockMap(Buffer.from(await res.arrayBuffer()));
 }
 
@@ -149,15 +150,15 @@ async function downloadChangedBlocks(
     });
   } catch (err) {
     if (signal.aborted) throw err;
-    console.warn('Mise à jour différentielle impossible, téléchargement complet :', err);
+    console.warn('Differential update failed, full download:', err);
     return null;
   }
 }
 
 function describeError(err: unknown): string {
   const code = (err as NodeJS.ErrnoException)?.code;
-  if (code === 'ENOSPC') return 'Espace disque insuffisant pour télécharger la mise à jour.';
-  if (err instanceof TypeError) return 'Connexion à GitHub interrompue. Vérifie ta connexion internet.';
+  if (code === 'ENOSPC') return t('main.notEnoughDiskSpace');
+  if (err instanceof TypeError) return t('main.connectionGithubInterruptedCheck');
   return err instanceof Error ? err.message : String(err);
 }
 
@@ -165,7 +166,9 @@ function describeError(err: unknown): string {
 function launchInstaller(path: string, relaunch: 'background' | 'minimized' | null): Promise<void> {
   return new Promise((resolve, reject) => {
     const fail = (err: unknown) =>
-      reject(new Error(`L’installeur n’a pas pu être lancé (${err instanceof Error ? err.message : String(err)}).`));
+      reject(
+        new Error(t('main.installerCouldNotStarted', { value: err instanceof Error ? err.message : String(err) })),
+      );
     try {
       // --updated : l'installeur sait qu'il s'agit d'une mise à jour demandée par l'application. Il ne pose
       // alors aucune question (application déjà installée, application en cours d'exécution) et la relance à la fin.
@@ -197,9 +200,9 @@ export async function installAppUpdate(options: {
   onProgress: (progress: AppUpdateProgress) => void;
 }): Promise<AppUpdateResult> {
   const failed = (error: string): AppUpdateResult => ({ ok: false, reason: 'failed', error });
-  if (controller) return { ok: false, reason: 'busy', error: 'La mise à jour est déjà en cours.' };
+  if (controller) return { ok: false, reason: 'busy', error: t('main.updateAlreadyProgress') };
   const busy = options.busyWith();
-  if (busy) return { ok: false, reason: 'busy', error: `Patiente : ${busy} est en cours.` };
+  if (busy) return { ok: false, reason: 'busy', error: t('main.pleaseWait', { busy }) };
 
   controller = new AbortController();
   const { signal } = controller;
@@ -207,20 +210,18 @@ export async function installAppUpdate(options: {
   try {
     // Le ménage du démarrage ne doit pas emporter le fichier qu'on s'apprête à télécharger.
     const [{ appUpdate: update }] = await Promise.all([getCatalog(), cleaning]);
-    if (!update) return failed('L’application est déjà à jour.');
+    if (!update) return failed(t('main.appAlreadyUpDate'));
     signal.throwIfAborted();
 
     // Sans l'empreinte publiée par GitHub, l'installeur ne pourrait pas être vérifié : il n'est pas téléchargé.
     if (!update.installerSha256) {
-      return failed(
-        'Cette mise à jour ne peut pas être vérifiée (empreinte absente sur GitHub). Le bouton « Télécharger depuis GitHub » permet de l’installer à la main.',
-      );
+      return failed(t('main.updateCannotVerifiedHash'));
     }
     // Le numéro de version vient du tag de la release : on n'en garde que ce qui convient à un nom de fichier.
     const destination = join(downloadDir(), installerName(update.version));
     let downloaded = await downloadChangedBlocks(update, destination, signal, options.onProgress);
     if (downloaded && downloaded.sha256 !== update.installerSha256) {
-      console.warn('Installeur assemblé différent de celui publié, téléchargement complet.');
+      console.warn('Assembled installer differs from the published one, full download.');
       await removeQuietly(destination);
       downloaded = null;
     }
@@ -237,7 +238,7 @@ export async function installAppUpdate(options: {
     const { sha256, size } = downloaded;
     if (sha256 !== update.installerSha256) {
       await removeQuietly(destination);
-      return failed('L’installeur téléchargé ne correspond pas à celui publié sur GitHub. Réessaie.');
+      return failed(t('main.downloadedInstallerDoesnT'));
     }
     signal.throwIfAborted();
 
@@ -248,7 +249,7 @@ export async function installAppUpdate(options: {
     setTimeout(() => app.quit(), 500);
     return { ok: true };
   } catch (err) {
-    if (signal.aborted) return { ok: false, reason: 'cancelled', error: 'Mise à jour annulée.' };
+    if (signal.aborted) return { ok: false, reason: 'cancelled', error: t('main.updateCancelled') };
     return failed(describeError(err));
   } finally {
     // Installeur lancé : l'application va se fermer, plus rien ne doit démarrer d'ici là.
