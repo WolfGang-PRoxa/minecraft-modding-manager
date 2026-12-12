@@ -10,6 +10,8 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Pour te
 
 ## [Non publié]
 
+## [2.8.0] - 2026-12-12
+
 <!-- 10ad44e a73b083 e1dbee1 1a8cf98 c53bd11 4e65340 f6cf895 ac95d50 -->
 
 ### Ajouts
@@ -582,7 +584,8 @@ Première version publique.
 - Mises à jour de l’application proposées en haut de la fenêtre, quelle que soit la vue : téléchargement vérifié,
   installation et redémarrage automatiques.
 
-[Non publié]: https://github.com/WolfGang-PRoxa/minecraft-modding-manager/compare/app-v2.7.0...HEAD
+[Non publié]: https://github.com/WolfGang-PRoxa/minecraft-modding-manager/compare/app-v2.8.0...HEAD
+[2.8.0]: https://github.com/WolfGang-PRoxa/minecraft-modding-manager/compare/app-v2.7.0...app-v2.8.0
 [2.7.0]: https://github.com/WolfGang-PRoxa/minecraft-modding-manager/compare/app-v2.6.0...app-v2.7.0
 [2.6.0]: https://github.com/WolfGang-PRoxa/minecraft-modding-manager/compare/app-v2.5.0...app-v2.6.0
 [2.5.0]: https://github.com/WolfGang-PRoxa/minecraft-modding-manager/compare/app-v2.4.1...app-v2.5.0
