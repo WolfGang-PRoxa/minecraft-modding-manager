@@ -62,7 +62,10 @@ export async function startFakeGitHub(): Promise<FakeGitHub> {
       return void res.end(data);
     }
     if (method === 'GET' && path === '/user') {
-      return authorized ? json(res, 200, { login: 'tester' }) : json(res, 401, { message: 'Requires authentication' });
+      if (!authorized) return json(res, 401, { message: 'Requires authentication' });
+      // Le jeton « owner » est celui du compte du propriétaire des applications (bouton de soutien).
+      const owner = req.headers.authorization === 'Bearer owner';
+      return json(res, 200, owner ? { login: 'WolfGang-PRoxa', id: 194086681 } : { login: 'tester', id: 1 });
     }
     if (method === 'POST' && path.startsWith('/uploads/releases/')) {
       if (!authorized) return json(res, 401, { message: 'Requires authentication' });

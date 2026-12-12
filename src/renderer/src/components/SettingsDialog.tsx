@@ -90,6 +90,8 @@ export function SettingsDialog() {
   const checking = useStore((s) => s.refreshing);
   const checkAppUpdate = useStore((s) => s.checkAppUpdate);
   const openReport = useStore((s) => s.setReportOpen);
+  const support = useStore((s) => s.support);
+  const setSupportHidden = useStore((s) => s.setSupportHidden);
   const wide = useMediaQuery(WIDE_QUERY);
   const releasedOn = findRelease(docsContent().changelog, appVersion)?.date ?? null;
   // L'aide s'affiche sous les fenêtres de dialogue : les paramètres se referment pour la laisser voir.
@@ -128,6 +130,23 @@ export function SettingsDialog() {
       </div>
     </Section>
   );
+
+  // Réservé au propriétaire des applications (compte GitHub reconnu) : absent pour tout autre utilisateur.
+  const supportSection = support?.canHide ? (
+    <Section key="support" title={t('settings.support')}>
+      <div className="flex items-center justify-between gap-6">
+        <div>
+          <div className="text-sm font-medium text-ink-100">{t('settings.support.hide')}</div>
+          <div className="mt-0.5 text-xs text-ink-400">{t('settings.support.hide.hint')}</div>
+        </div>
+        <Toggle
+          label={t('settings.support.hide')}
+          checked={support.hidden}
+          onChange={(value) => void setSupportHidden(value)}
+        />
+      </div>
+    </Section>
+  ) : null;
 
   const usage = (
     <Section key="usage" title={t('settings.usage')}>
@@ -405,6 +424,7 @@ export function SettingsDialog() {
         windowSection,
         shortcutSection,
         about,
+        supportSection,
         curseForgeSection,
         instances,
         workspace,
@@ -424,6 +444,7 @@ export function SettingsDialog() {
         startup,
         shortcutSection,
         about,
+        supportSection,
       ];
   const threeColumns = publisher && wide;
 

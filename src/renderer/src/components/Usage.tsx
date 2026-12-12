@@ -239,7 +239,11 @@ function usePlayerContext(): UsageContext {
       },
       notify: pushToast,
       openStudio,
-      onAccountChange: () => refreshStudioIfOpen({ remote: true }),
+      onAccountChange: () => {
+        refreshStudioIfOpen({ remote: true });
+        // Le compte connecté décide qui peut masquer le bouton de soutien.
+        void useStore.getState().refreshSupport();
+      },
     }),
     [applyRoleResult, pushToast, openStudio],
   );

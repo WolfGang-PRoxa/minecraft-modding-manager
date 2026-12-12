@@ -11,6 +11,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). To 
 
 ## [Unreleased]
 
+### Added
+
+- **Settings → Support**, for the owner of the WolfGang-PRoxa apps only (recognised by their GitHub account): hides the
+  **Buy me a coffee** button, in this app and in the developer’s other apps on the same PC. For everyone else, the
+  button stays.
+
 ## [2.8.0] - 2026-12-12
 
 <!-- 10ad44e a73b083 e1dbee1 1a8cf98 c53bd11 4e65340 f6cf895 ac95d50 -->

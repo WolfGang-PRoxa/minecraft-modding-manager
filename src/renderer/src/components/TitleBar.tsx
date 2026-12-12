@@ -17,7 +17,7 @@ import type { AppView, WindowState } from '../../../shared/types';
 import { useDocs } from '../docs/store';
 import { useStudio } from '../studio/store';
 import { useStore } from '../store';
-import { APP_NAME, SUPPORT_URL } from '../../../shared/config';
+import { APP_NAME } from '../../../shared/config';
 import { IconButton } from './Button';
 import { Logo } from './Logo';
 import { t } from '../lib/i18n';
@@ -45,12 +45,17 @@ function CurseForgeChip() {
   );
 }
 
-/** Soutenir le développeur : sa page Buy Me a Coffee, dans le navigateur. */
+/**
+ * Soutenir le développeur : sa page Buy Me a Coffee, dans le navigateur. Seul le propriétaire des applications peut le
+ * masquer (Paramètres → Soutien) ; il n'apparaît qu'une fois son état lu.
+ */
 function CoffeeChip() {
+  const support = useStore((s) => s.support);
+  if (!support || support.hidden) return null;
   return (
     <button
       type="button"
-      onClick={() => void window.api.openExternal(SUPPORT_URL)}
+      onClick={() => void window.api.openExternal(support.url)}
       title={t('titleBar.supportDeveloperBuyMe')}
       className="no-drag flex items-center gap-1.5 rounded-full bg-amber-glow/10 py-1.5 pr-3.5 pl-3 text-xs font-semibold text-amber-glow ring-1 ring-inset ring-amber-glow/25 transition hover:bg-amber-glow/20"
     >

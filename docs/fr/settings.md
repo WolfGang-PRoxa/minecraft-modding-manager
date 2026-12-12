@@ -205,6 +205,13 @@ Le numéro de la version installée et sa date de publication.
 - **Signaler un problème** ouvre le formulaire de signalement (voir [Signaler un problème](reporting.md)).
 - **Dépôt GitHub** ouvre la page du projet dans le navigateur.
 
+## Soutien
+
+Affiché seulement pour le propriétaire des applications WolfGang-PRoxa, quand le compte GitHub connecté dans
+l’application est le sien (GitHub le confirme). **Masquer le bouton « Offrir un café »** retire le bouton de la barre
+de titre, dans cette application et dans toutes les applications WolfGang-PRoxa de ce PC qui ont ce bouton. Pour tous
+les autres, le bouton reste toujours affiché.
+
 ## La fenêtre
 
 - La fenêtre s’ouvre en grand, la barre des tâches restant visible, ou à l’emplacement choisi dans

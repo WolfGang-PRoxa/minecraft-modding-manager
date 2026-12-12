@@ -10,6 +10,12 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Pour te
 
 ## [Non publié]
 
+### Ajouts
+
+- **Paramètres → Soutien**, pour le propriétaire des applications WolfGang-PRoxa seulement (reconnu par son compte
+  GitHub) : masque le bouton **Offrir un café**, dans cette application et dans les autres applications du
+  développeur sur le même PC. Pour tous les autres, le bouton reste.
+
 ## [2.8.0] - 2026-12-12
 
 <!-- 10ad44e a73b083 e1dbee1 1a8cf98 c53bd11 4e65340 f6cf895 ac95d50 -->

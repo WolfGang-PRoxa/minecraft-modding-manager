@@ -499,9 +499,23 @@ export interface ExtrasApi {
   ): Promise<{ ok: true } | { ok: false; error: string }>;
 }
 
+/** Bouton « Buy Me a Coffee » : masquable par le propriétaire des applications seulement. */
+export interface SupportStatus {
+  url: string;
+  /** Le propriétaire l'a masqué (choix commun aux applications de WolfGang-PRoxa sur ce PC). */
+  hidden: boolean;
+  /** Le compte GitHub connecté est celui du propriétaire : le réglage apparaît dans les paramètres. */
+  canHide: boolean;
+}
+
+export interface SupportApi {
+  getSupport(): Promise<SupportStatus>;
+  setSupportHidden(hidden: boolean): Promise<{ ok: true; support: SupportStatus } | { ok: false; error: string }>;
+}
+
 /** API exposée au renderer par le preload (`window.api`). */
 export interface RendererApi
-  extends AuthApi, RoleApi, ClaudeApi, CurseForgeAuthApi, ModrinthAuthApi, HangarAuthApi, ExtrasApi {
+  extends AuthApi, RoleApi, ClaudeApi, CurseForgeAuthApi, ModrinthAuthApi, HangarAuthApi, ExtrasApi, SupportApi {
   getLaunchInfo(): Promise<LaunchInfo>;
   /** L'application a été relancée alors qu'elle tournait : relire l'état, et ouvrir la vue demandée. */
   onActivated(listener: (view: AppView | null) => void): () => void;

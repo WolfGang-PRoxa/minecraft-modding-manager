@@ -44,7 +44,10 @@ les serveurs de Minecraft et de ses chargeurs. Elle ne contient ni statistiques 
 | Pendant un test (serveur ou partie avec des joueurs) | Le serveur et les jeux de test ne se connectent qu’entre eux, sur le PC, sans compte. Comme lors d’une partie ordinaire, Minecraft et certains mods peuvent contacter leurs propres services (vérification de mises à jour, par exemple).                                        |
 | Avec **Confier les échecs à Claude Code** activé     | Le résumé d’un passage des mises à jour automatiques qui a échoué (nom du modpack, mises à jour essayées, message des tests) est envoyé à Claude Code, installé sur le PC, qui le transmet à Anthropic avec le compte Claude du publieur. Désactivé par défaut.                  |
 
-Le bouton **Offrir un café** n’envoie rien : il ouvre la page Buy Me a Coffee du développeur dans le navigateur.
+Le bouton **Offrir un café** n’envoie rien : il ouvre la page Buy Me a Coffee du développeur dans le navigateur. Pour
+savoir s’il peut proposer de le masquer, l’application demande à GitHub quel compte est connecté, comme elle le fait
+déjà pour l’afficher ; le choix du propriétaire est gardé dans `%APPDATA%\WolfGang-PRoxa\soutien.json`, commun aux
+autres applications du développeur.
 
 Comme tout site web, ces services voient l’adresse IP du PC lors de ces échanges. Aucune autre information n’est
 transmise à un autre système.

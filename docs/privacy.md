@@ -44,7 +44,9 @@ Minecraft and of its loaders. It contains neither usage statistics nor advertisi
 | During a test (server or game with players)   | The server and the test games only connect to each other, on the PC, without an account. As during an ordinary game, Minecraft and some mods may contact their own services (update checks, for example).                                                               |
 | With **Hand failures over to Claude Code** on | The summary of a failed run of the automatic updates (modpack name, updates tried, test message) is sent to Claude Code, installed on the PC, which passes it on to Anthropic with the publisher’s Claude account. Off by default.                                      |
 
-The **Buy me a coffee** button sends nothing: it opens the developer’s Buy Me a Coffee page in the browser.
+The **Buy me a coffee** button sends nothing: it opens the developer’s Buy Me a Coffee page in the browser. To know
+whether it may offer to hide it, the app asks GitHub which account is connected, as it already does to show it; the
+owner’s choice is kept in `%APPDATA%\WolfGang-PRoxa\soutien.json`, shared with the developer’s other apps.
 
 Like any website, these services see the PC’s IP address during these exchanges. No other information is passed on to
 any other system.

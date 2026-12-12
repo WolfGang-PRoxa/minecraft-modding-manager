@@ -16,6 +16,7 @@ import type {
   Settings,
   ShortcutLocation,
   ShortcutStatus,
+  SupportStatus,
   WindowState,
 } from '../../shared/types';
 import type { ToastItem as Toast } from './components/Toasts';
@@ -51,6 +52,8 @@ interface State {
   updateDismissed: string | null;
   /** Vue affichée : la bibliothèque, ou le studio pour un publieur. */
   view: AppView;
+  /** Bouton « Buy Me a Coffee » (null tant qu'il n'est pas lu : rien n'est affiché). */
+  support: SupportStatus | null;
 
   init(): Promise<void>;
   refresh(force?: boolean): Promise<void>;
@@ -83,6 +86,10 @@ interface State {
   /** Recherche demandée dans les paramètres : dit aussi quand il n'y a rien de nouveau. */
   checkAppUpdate(): Promise<void>;
   pushToast(toast: Omit<Toast, 'id'>): void;
+  /** Relit l'état du bouton de soutien (compte GitHub changé, choix fait dans une autre application…). */
+  refreshSupport(): Promise<void>;
+  /** Propriétaire seulement : masque ou réaffiche le bouton dans toutes les applications de ce PC. */
+  setSupportHidden(hidden: boolean): Promise<void>;
   dismissToast(id: number): void;
 }
 
@@ -126,6 +133,7 @@ export const useStore = create<State>((set, get) => ({
   appUpdateProgress: null,
   updateDismissed: null,
   view: 'library',
+  support: null,
 
   async init() {
     if (initialized) return;
@@ -163,6 +171,7 @@ export const useStore = create<State>((set, get) => ({
     window.api.onWindowStateChange((windowState) => set({ windowState }));
     window.api.onActivated((view) => {
       void get().refreshLocal();
+      void get().refreshSupport();
       if (view) get().setView(view);
     });
     const [settings, appVersion, launch] = await Promise.all([
@@ -173,6 +182,7 @@ export const useStore = create<State>((set, get) => ({
     // Un publieur retrouve la dernière vue utilisée (ou le studio avec --studio).
     const view = settings.role === 'publisher' ? (launch.view ?? settings.lastView) : 'library';
     set({ settings, appVersion, view });
+    void get().refreshSupport();
     if (launch.justUpdated) {
       // Les nouveautés reçues depuis la version précédente sont mises en avant dans l'aide.
       useDocs.getState().setUpdatedFrom(launch.previousVersion);
@@ -292,6 +302,19 @@ export const useStore = create<State>((set, get) => ({
 
   setSettingsOpen(settingsOpen) {
     set({ settingsOpen });
+    // Le réglage du bouton de soutien suit le compte GitHub connecté et les autres applications du PC.
+    if (settingsOpen) void get().refreshSupport();
+  },
+
+  async refreshSupport() {
+    const support = await window.api.getSupport().catch(() => null);
+    if (support) set({ support });
+  },
+
+  async setSupportHidden(hidden) {
+    const result = await window.api.setSupportHidden(hidden);
+    if (result.ok) set({ support: result.support });
+    else get().pushToast({ kind: 'error', title: t('settings.support'), message: result.error });
   },
 
   setReportOpen(reportOpen) {

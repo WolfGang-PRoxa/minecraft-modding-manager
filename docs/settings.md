@@ -198,6 +198,12 @@ The number of the installed version and its release date.
 - **Report a problem** opens the report form (see [Reporting a problem](reporting.md)).
 - **GitHub repository** opens the project’s page in the browser.
 
+## Support
+
+Shown only to the owner of the WolfGang-PRoxa apps, when the GitHub account connected in the app is theirs (GitHub
+confirms it). **Hide the “Buy me a coffee” button** removes the button from the title bar, in this app and in every
+WolfGang-PRoxa app on this PC that has this button. For everyone else, the button always stays.
+
 ## The window
 
 - The window opens maximised, with the taskbar still visible, or at the place chosen in

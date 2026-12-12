@@ -20,6 +20,7 @@ import { getCurseForgeStatus, launchCurseForge, resolveInstancesDir, restartCurs
 import { getCatalog } from './github';
 import { cancelInstall, installModpack, isInstalling, listInstalled } from './installer';
 import { listProfiles } from '../core/profiles';
+import { setSupportHidden, supportStatus } from '../core/support';
 import { openFolder } from './openFolder';
 import { openReportInBrowser, reportInfo, submitReport } from './report';
 import { registerRoleIpc } from './roleIpc';
@@ -41,6 +42,14 @@ export function registerIpc(
   registerRoleIpc();
   registerClaudeCodeIpc();
   registerExtrasIpc();
+  ipcMain.handle('support:get', () => supportStatus());
+  ipcMain.handle('support:setHidden', async (_e, hidden: unknown) => {
+    try {
+      return { ok: true, support: await setSupportHidden(hidden === true) };
+    } catch (err) {
+      return { ok: false, error: err instanceof Error ? err.message : String(err) };
+    }
+  });
   ipcMain.handle('cfauth:status', () => curseForgeAuthStatus());
   ipcMain.handle('mrauth:status', () => modrinthAuthStatus());
   ipcMain.handle('hangarauth:status', () => hangarAuthStatus());
