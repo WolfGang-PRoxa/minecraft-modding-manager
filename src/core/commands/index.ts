@@ -39,7 +39,7 @@ import {
   packsSettings,
   packsShow,
 } from './packs';
-import { publishApply, publishPlan, rangerApply, rangerPlan, releasesDelete } from './publish';
+import { publishApply, publishPlan, organizeApply, organizePlan, releasesDelete } from './publish';
 import { packsLink, profilesList } from './profiles';
 import type { Command } from './registry';
 import { testsAll, testsCheck, testsPlayers, testsServer } from './tests';
@@ -90,8 +90,8 @@ export const COMMANDS = [
   maintenanceValidate,
   maintenanceDiscard,
   maintenanceSchedule,
-  rangerPlan,
-  rangerApply,
+  organizePlan,
+  organizeApply,
   publishPlan,
   publishApply,
   curseforgeLink,

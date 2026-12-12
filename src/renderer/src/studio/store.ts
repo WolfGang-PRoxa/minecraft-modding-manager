@@ -46,7 +46,7 @@ export type Dialog =
   | { kind: 'calendar'; folder?: string }
   /** Créer un modpack (et sa v1) depuis un profil CurseForge. */
   | { kind: 'from-profile'; profilePath: string; profileName: string }
-  | { kind: 'ranger' }
+  | { kind: 'organize' }
   | { kind: 'publish' }
   | { kind: 'delete'; target: DeleteTarget }
   /** `label` : « la v3 », ou le nom d'un zip pas encore rangé. */

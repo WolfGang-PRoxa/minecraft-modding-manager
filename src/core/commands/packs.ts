@@ -6,6 +6,7 @@ import type { DisabledMod, PackView, VersionView } from '../../shared/studio';
 import { StudioError } from '../studio/analyze';
 import { findProfile, packOf, packParam } from './refs';
 import { command, type CommandContext } from './registry';
+import { t } from '../../shared/i18n';
 
 const versionSummary = (v: VersionView) => ({
   number: v.number,
@@ -26,10 +27,10 @@ const settingsSummary = (pack: PackView) => ({
 
 export const packsList = command({
   name: 'packs list',
-  summary: 'Liste les modpacks du dossier des contenus, avec leur dernière version et son état sur GitHub.',
+  summary: 'Lists the modpacks of the contents folder, with their latest version and its status on GitHub.',
   description:
-    'L’état sur GitHub (published, create, update…) n’est connu qu’une fois GitHub lu : passe refresh pour le relire.',
-  params: z.object({ refresh: z.boolean().optional().describe('Relire GitHub avant de répondre.') }),
+    'The status on GitHub (published, create, update…) is only known once GitHub has been read: pass refresh to read it again.',
+  params: z.object({ refresh: z.boolean().optional().describe('Read GitHub again before answering.') }),
   kind: 'read',
   async run({ refresh }, ctx) {
     const overview = await ctx.service.overview({ refreshRemote: refresh });
@@ -53,20 +54,27 @@ export const packsList = command({
       ? packs
           .map((p) => {
             const latest = p.latest
-              ? `v${p.latest.number} · ${p.latest.minecraftVersion ?? '?'} · ${p.latest.modLoader ?? '?'} · ${p.latest.modCount ?? '?'} mods · ${p.latest.github}`
-              : 'aucune version';
-            const extra = [p.pendingZips ? `${p.pendingZips} zip(s) à ranger` : '', ...p.errors].filter(Boolean);
+              ? t('cli.vMods', {
+                  number: p.latest.number,
+                  value: p.latest.minecraftVersion ?? '?',
+                  value2: p.latest.modLoader ?? '?',
+                  value3: p.latest.modCount ?? '?',
+                  github: p.latest.github,
+                })
+              : t('cli.noVersion');
+            const extra = [p.pendingZips ? t('cli.zipsToOrganize', { count: p.pendingZips }) : '', ...p.errors].filter(
+              Boolean,
+            );
             const kind = p.type === 'modpack' ? '' : ` [${CONTENT_KINDS[p.type].label}]`;
             return `${p.name}${kind} (${p.folder}) — ${latest}${extra.length ? `\n  ⚠ ${extra.join('\n  ⚠ ')}` : ''}`;
           })
           .join('\n')
-      : 'Aucun modpack dans le dossier.',
+      : t('cli.noModpackFolder'),
 });
 
 export const packsShow = command({
   name: 'packs show',
-  summary:
-    'Détaille un modpack : fiche, réglages des versions, toutes ses versions, leurs notes et le bilan de leurs tests.',
+  summary: 'Details a modpack: info, version settings, all its versions, their notes and their test results.',
   params: z.object({ pack: packParam }),
   kind: 'read',
   async run({ pack: ref }, ctx) {
@@ -98,14 +106,13 @@ export const packsShow = command({
 
 export const packsCreate = command({
   name: 'packs create',
-  summary: 'Crée un modpack dans le dossier des contenus, éventuellement depuis un profil CurseForge (avec sa v1).',
+  summary: 'Creates a modpack in the contents folder, optionally from a CurseForge profile (with its v1).',
   description:
-    'Son identifiant publié est tiré du nom et ne change plus. Avec profile, le profil est zippé comme v1 et devient la ' +
-    'source du modpack ; sans, ajoute ensuite une version avec « versions create ».',
+    'Its published ID is derived from the name and never changes. With profile, the profile is zipped as v1 and becomes the modpack’s source; without, add a version afterwards with “versions create”.',
   params: z.object({
-    name: z.string().min(1).describe('Nom affiché du modpack.'),
-    profile: z.string().min(1).optional().describe('Profil CurseForge source (nom, guid ou chemin), zippé comme v1.'),
-    includeSaves: z.boolean().optional().describe('Avec profile : inclure les mondes dans la v1.'),
+    name: z.string().min(1).describe('Display name of the modpack.'),
+    profile: z.string().min(1).optional().describe('Source CurseForge profile (name, guid or path), zipped as v1.'),
+    includeSaves: z.boolean().optional().describe('With profile: include worlds in v1.'),
   }),
   kind: 'write',
   async run({ name, profile: profileRef, includeSaves }, ctx) {
@@ -115,21 +122,21 @@ export const packsCreate = command({
       name,
       profile.path,
       includeSaves ?? false,
-      (done, total) => ctx.progress('Création du zip', done, total),
+      (done, total) => ctx.progress(t('cli.creatingZip'), done, total),
       ctx.signal,
     );
     return { folder, file: fileName };
   },
-  print: ({ folder, file }) => `Modpack créé : ${folder}${file ? ` (${file})` : ''}`,
+  print: ({ folder, file }) => t('cli.modpackCreated', { folder, value: file ? ` (${file})` : '' }),
 });
 
 export const packsEdit = command({
   name: 'packs edit',
-  summary: 'Change le nom affiché ou la description d’un modpack.',
+  summary: 'Changes a modpack’s display name or description.',
   params: z.object({
     pack: packParam,
-    name: z.string().optional().describe('Nouveau nom affiché.'),
-    description: z.string().optional().describe('Nouvelle description (Markdown simple).'),
+    name: z.string().optional().describe('New display name.'),
+    description: z.string().optional().describe('New description (simple Markdown).'),
   }),
   kind: 'write',
   async run({ pack: ref, name, description }, ctx) {
@@ -140,36 +147,30 @@ export const packsEdit = command({
     });
     return { folder: pack.folder };
   },
-  print: ({ folder }) => `Fiche de ${folder} enregistrée.`,
+  print: ({ folder }) => t('cli.infoSaved', { folder }),
 });
 
 export const packsGroup = command({
   name: 'packs group',
-  summary: 'Range un modpack ou un contenu dans un groupe du Studio, ou l’en sort.',
+  summary: 'Puts a modpack or a content in a Studio group, or takes it out.',
   description:
-    'Un groupe est un sous-dossier de la colonne de gauche du Studio, dans la section de son type (Packs de ressources, ' +
-    'Mods…) : les contenus du même groupe y sont réunis. Rien ne bouge sur le disque ni chez les joueurs. Sans group ' +
-    '(ou vide) : retiré de son groupe.',
+    'A group is a subfolder of the Studio’s left column, in the section of its type (Resource packs, Mods…): contents of the same group are gathered there. Nothing moves on disk or for players. Without group (or empty): taken out of its group.',
   params: z.object({
     pack: packParam,
-    group: z
-      .string()
-      .optional()
-      .describe('Nom du groupe (« Mystical Agriculture 3D ») ; absent ou vide pour l’en sortir.'),
+    group: z.string().optional().describe('Group name (“Mystical Agriculture 3D”); missing or empty to take it out.'),
   }),
   kind: 'write',
   async run({ pack: ref, group }, ctx) {
     const pack = await packOf(ctx, ref);
     return { folder: pack.folder, group: await ctx.service.setPackGroup(pack.folder, group ?? null) };
   },
-  print: ({ folder, group }) =>
-    group ? `${folder} rangé dans le groupe « ${group} ».` : `${folder} n’est plus dans un groupe.`,
+  print: ({ folder, group }) => (group ? t('cli.putGroup', { folder, group }) : t('cli.noLongerGroup', { folder })),
 });
 
 /** Mods désignés par leur fichier ou leur projet CurseForge, retrouvés dans la dernière version du modpack. */
 async function resolveMods(ctx: CommandContext, pack: PackView, refs: string[]): Promise<DisabledMod[]> {
   const latest = pack.versions[0];
-  if (!latest) throw new StudioError('Ce modpack n’a encore aucune version : impossible de choisir ses mods.');
+  if (!latest) throw new StudioError(t('cli.modpackHasNoVersion'));
   const { mods } = await ctx.service.zipContents(pack.folder, latest.fileName);
   return refs
     .filter((ref) => ref.trim())
@@ -182,36 +183,29 @@ async function resolveMods(ctx: CommandContext, pack: PackView, refs: string[]):
         mods.find((m) => String(m.addonId) === wanted) ??
         mods.find((m) => m.fileName.toLowerCase().replace(/\.disabled$/, '') === wanted) ??
         mods.find((m) => m.name?.toLowerCase() === wanted);
-      if (!mod) throw new StudioError(`Mod introuvable dans ${latest.fileName} : « ${ref} ».`);
+      if (!mod) throw new StudioError(t('cli.modNotFound', { fileName: latest.fileName, ref }));
       return { addonId: mod.addonId, file: mod.fileName.replace(/\.disabled$/i, ''), name: mod.name };
     });
 }
 
 export const packsSettings = command({
   name: 'packs settings',
-  summary:
-    'Règle les versions d’un modpack : fichiers exclus, mods désactivés chez les joueurs, configurations gardées.',
+  summary: 'Sets a modpack’s versions: excluded files, mods disabled for players, kept configurations.',
   description:
-    'Chaque réglage absent reste tel quel ; une liste donnée remplace l’ancienne (liste vide, ou valeur vide en ligne de ' +
-    'commande : tout retirer). Les fichiers ' +
-    'exclus s’appliquent aux zips créés ensuite, jamais à un zip existant (voir « versions strip »). Les mods désactivés ' +
-    'et keepPlayerConfigs partent dans le modpack.json de toutes les versions à la prochaine publication.',
+    'Each missing setting stays as it is; a given list replaces the old one (empty list, or empty value on the command line: remove everything). Excluded files apply to zips created afterwards, never to an existing zip (see “versions strip”). Disabled mods and keepPlayerConfigs go into the modpack.json of every version at the next publication.',
   params: z.object({
     pack: packParam,
     exclude: z
       .array(z.string())
       .optional()
-      .describe('Chemins depuis la racine de l’instance (dossier = tout son contenu ; jokers *, ?, **/).'),
+      .describe('Paths from the instance root (folder = all its contents; wildcards *, ?, **/).'),
     disabledMods: z
       .array(z.string())
       .optional()
       .describe(
-        'Mods installés désactivés chez les joueurs : fichier, projet CurseForge ou nom, pris dans la dernière version.',
+        'Installed mods disabled for players: file, CurseForge project or name, taken from the latest version.',
       ),
-    keepPlayerConfigs: z
-      .boolean()
-      .optional()
-      .describe('Une mise à jour garde les fichiers de config que le joueur a modifiés.'),
+    keepPlayerConfigs: z.boolean().optional().describe('An update keeps the config files the player changed.'),
   }),
   kind: 'write',
   async run({ pack: ref, exclude, disabledMods, keepPlayerConfigs }, ctx) {
@@ -228,47 +222,47 @@ export const packsSettings = command({
 
 export const packsNotes = command({
   name: 'packs notes',
-  summary: 'Écrit les notes d’une version (Markdown), affichées aux joueurs et dans la release GitHub.',
+  summary: 'Writes a version’s notes (Markdown), shown to players and in the GitHub release.',
   params: z.object({
     pack: packParam,
-    version: z.number().int().positive().describe('Numéro de la version (v3 → 3).'),
-    notes: z.string().describe('Texte complet des notes ; vide pour les effacer.'),
+    version: z.number().int().positive().describe('Version number (v3 → 3).'),
+    notes: z.string().describe('Full text of the notes; empty to clear them.'),
   }),
   kind: 'write',
   async run({ pack: ref, version, notes }, ctx) {
     const pack = await packOf(ctx, ref);
     if (!pack.versions.some((v) => v.number === version)) {
-      throw new StudioError(`${pack.folder} n’a pas de v${version}.`);
+      throw new StudioError(t('cli.hasNoV', { folder: pack.folder, version }));
     }
     await ctx.service.setNotes(pack.folder, version, notes);
     return { folder: pack.folder, version };
   },
-  print: ({ folder, version }) => `Notes de la v${version} de ${folder} enregistrées.`,
+  print: ({ folder, version }) => t('cli.notesVSaved', { version, folder }),
 });
 
 export const packsCover = command({
   name: 'packs cover',
-  summary: 'Change l’image d’un modpack (png, jpg ou webp, 16:9 conseillé), ou la retire.',
+  summary: 'Changes a modpack’s image (png, jpg or webp, 16:9 recommended), or removes it.',
   params: z.object({
     pack: packParam,
-    file: z.string().optional().describe('Chemin absolu de la nouvelle image.'),
-    remove: z.boolean().optional().describe('Retirer l’image.'),
+    file: z.string().optional().describe('Absolute path of the new image.'),
+    remove: z.boolean().optional().describe('Remove the image.'),
   }),
   kind: 'write',
   async run({ pack: ref, file, remove }, ctx) {
-    if (!file === !remove) throw new StudioError('Donne soit file, soit remove.');
-    if (file && !isAbsolute(file)) throw new StudioError('Le chemin de l’image doit être absolu.');
+    if (!file === !remove) throw new StudioError(t('cli.giveEitherFileRemove'));
+    if (file && !isAbsolute(file)) throw new StudioError(t('cli.imagePathMustAbsolute'));
     const pack = await packOf(ctx, ref);
     await ctx.service.setCover(pack.folder, file ?? null);
-    return { folder: pack.folder, cover: file ? 'changée' : 'retirée' };
+    return { folder: pack.folder, cover: file ? t('cli.changed') : t('cli.removed2') };
   },
-  print: ({ folder, cover }) => `Image de ${folder} ${cover}.`,
+  print: ({ folder, cover }) => t('cli.image', { folder, cover }),
 });
 
 export const packsDelete = command({
   name: 'packs delete',
-  summary: 'Supprime un modpack : son dossier part à la corbeille et toutes ses releases sont retirées de GitHub.',
-  description: 'Irréversible sur GitHub. Le profil CurseForge d’origine n’est jamais touché.',
+  summary: 'Deletes a modpack: its folder goes to the Recycle Bin and all its releases are removed from GitHub.',
+  description: 'Irreversible on GitHub. The original CurseForge profile is never touched.',
   params: z.object({ pack: packParam }),
   kind: 'destructive',
   async run({ pack: ref }, ctx) {
@@ -277,5 +271,5 @@ export const packsDelete = command({
     if (!result.ok) throw new StudioError(result.error);
     return { folder: pack.folder, releasesRemoved: result.done };
   },
-  print: ({ folder, releasesRemoved }) => `${folder} supprimé (${releasesRemoved} release(s) retirée(s) de GitHub).`,
+  print: ({ folder, releasesRemoved }) => t('cli.packDeleted', { folder, count: releasesRemoved }),
 });

@@ -9,12 +9,15 @@ import { COMMANDS } from '../core/commands';
 import type { createCommandRuntime } from '../core/commands/context';
 import { toolName } from '../core/commands/registry';
 import { describeError } from '../core/studio/analyze';
-import { MCP_INSTRUCTIONS } from './instructions';
+import { mcpInstructions } from './instructions';
 
 type Runtime = Awaited<ReturnType<typeof createCommandRuntime>>;
 
 export async function startMcpServer(runtime: Runtime): Promise<void> {
-  const server = new McpServer({ name: MCP_SERVER_NAME, title: APP_NAME, version }, { instructions: MCP_INSTRUCTIONS });
+  const server = new McpServer(
+    { name: MCP_SERVER_NAME, title: APP_NAME, version },
+    { instructions: mcpInstructions() },
+  );
 
   for (const command of COMMANDS) {
     server.registerTool(

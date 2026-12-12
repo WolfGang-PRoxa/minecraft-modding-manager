@@ -118,9 +118,9 @@ describe('studio', () => {
     const [v1] = (await readdir(dir)).filter((f) => f.endsWith('-v1.zip'));
     const { copyFile } = await import('node:fs/promises');
     await copyFile(join(dir, v1), join(dir, 'export du jour.zip'));
-    const plan = await service.rangerPlan();
+    const plan = await service.organizePlan();
     assert.equal(plan.total, 1);
-    assert.equal(await service.applyRanger(), 1);
+    assert.equal(await service.applyOrganize(), 1);
     assert.ok((await readdir(dir)).includes('Pack_A-v2.zip'));
   });
 

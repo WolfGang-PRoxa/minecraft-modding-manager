@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
 import { ArrowDown, ArrowRight, ArrowUp, CircleAlert, CircleCheck, TriangleAlert } from 'lucide-react';
-import type { RangerOrders, RangerPackPlan, RangerPlan } from '../../../shared/studio';
+import type { OrganizeOrders, OrganizePackPlan, OrganizePlan } from '../../../shared/studio';
 import { Button, IconButton } from '../components/Button';
 import { Modal, Spinner } from './Modal';
 import { errorMessage, useStudio } from './store';
 import { t } from '../lib/i18n';
 
-function PackPlan({ plan, onMove }: { plan: RangerPackPlan; onMove: (from: number, to: number) => void }) {
+function PackPlan({ plan, onMove }: { plan: OrganizePackPlan; onMove: (from: number, to: number) => void }) {
   const newOnes = plan.renames.filter((r) => r.kind === 'new');
   return (
     <section>
@@ -28,14 +28,14 @@ function PackPlan({ plan, onMove }: { plan: RangerPackPlan; onMove: (from: numbe
                   <div className="flex shrink-0">
                     <IconButton
                       icon={ArrowUp}
-                      label={t('studio.ranger.oldest')}
+                      label={t('studio.organize.oldest')}
                       size={16}
                       disabled={index === 0}
                       onClick={() => onMove(index, index - 1)}
                     />
                     <IconButton
                       icon={ArrowDown}
-                      label={t('studio.ranger.newest')}
+                      label={t('studio.organize.newest')}
                       size={16}
                       disabled={index === newOnes.length - 1}
                       onClick={() => onMove(index, index + 1)}
@@ -43,7 +43,7 @@ function PackPlan({ plan, onMove }: { plan: RangerPackPlan; onMove: (from: numbe
                   </div>
                 ) : (
                   <span className="w-[72px] shrink-0 text-right text-[11px] leading-tight text-ink-500">
-                    {t('studio.ranger.folderName')}
+                    {t('studio.organize.folderName')}
                   </span>
                 )}
               </div>
@@ -68,18 +68,18 @@ function PackPlan({ plan, onMove }: { plan: RangerPackPlan; onMove: (from: numbe
   );
 }
 
-export function RangerDialog() {
+export function OrganizeDialog() {
   const close = useStudio((s) => s.closeDialog);
   const pushToast = useStudio((s) => s.pushToast);
   const refresh = useStudio((s) => s.refresh);
-  const [orders, setOrders] = useState<RangerOrders>({});
-  const [plan, setPlan] = useState<RangerPlan | null>(null);
+  const [orders, setOrders] = useState<OrganizeOrders>({});
+  const [plan, setPlan] = useState<OrganizePlan | null>(null);
   const [applying, setApplying] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
     window.studio
-      .getRangerPlan(orders)
+      .getOrganizePlan(orders)
       .then((next) => !cancelled && setPlan(next))
       .catch((err: unknown) =>
         pushToast({ kind: 'error', title: t('studio.couldNotReadFolder'), message: errorMessage(err) }),
@@ -89,7 +89,7 @@ export function RangerDialog() {
     };
   }, [orders, pushToast]);
 
-  function move(pack: RangerPackPlan, from: number, to: number) {
+  function move(pack: OrganizePackPlan, from: number, to: number) {
     const names = pack.renames.filter((r) => r.kind === 'new').map((r) => r.from);
     [names[from], names[to]] = [names[to], names[from]];
     setOrders((current) => ({ ...current, [pack.folder]: names }));
@@ -98,20 +98,20 @@ export function RangerDialog() {
   async function apply() {
     setApplying(true);
     try {
-      const result = await window.studio.applyRanger(orders);
+      const result = await window.studio.applyOrganize(orders);
       if (result.ok) {
         const n = result.renamed ?? 0;
         pushToast({
           kind: 'success',
-          title: t('studio.ranger.filesRenamed', { count: n }),
-          message: t('studio.ranger.newVersionsReadyAdd'),
+          title: t('studio.organize.filesRenamed', { count: n }),
+          message: t('studio.organize.newVersionsReadyAdd'),
         });
         close();
       } else {
-        pushToast({ kind: 'error', title: t('studio.ranger.organisingInterrupted'), message: result.error });
+        pushToast({ kind: 'error', title: t('studio.organize.organisingInterrupted'), message: result.error });
       }
     } catch (err) {
-      pushToast({ kind: 'error', title: t('studio.ranger.organisingInterrupted'), message: errorMessage(err) });
+      pushToast({ kind: 'error', title: t('studio.organize.organisingInterrupted'), message: errorMessage(err) });
     } finally {
       setApplying(false);
       void refresh();
@@ -121,20 +121,20 @@ export function RangerDialog() {
   const total = plan?.total ?? 0;
   return (
     <Modal
-      title={t('studio.ranger.organiseZips')}
-      subtitle={t('studio.ranger.eachNewZipReceives')}
+      title={t('studio.organize.organiseZips')}
+      subtitle={t('studio.organize.eachNewZipReceives')}
       onClose={close}
       width="max-w-3xl"
       closable={!applying}
       footer={
         <>
-          <p className="flex-1 text-xs leading-relaxed text-ink-400">{t('studio.ranger.numberNeverReusedIf')}</p>
+          <p className="flex-1 text-xs leading-relaxed text-ink-400">{t('studio.organize.numberNeverReusedIf')}</p>
           <Button variant="ghost" onClick={close} disabled={applying}>
             {total ? t('common.cancel') : t('common.close')}
           </Button>
           {total > 0 && (
             <Button variant="primary" onClick={() => void apply()} disabled={applying}>
-              {applying ? t('studio.ranger.organising') : t('studio.ranger.renameFiles', { count: total })}
+              {applying ? t('studio.organize.organising') : t('studio.organize.renameFiles', { count: total })}
             </Button>
           )}
         </>
@@ -142,12 +142,12 @@ export function RangerDialog() {
     >
       {!plan ? (
         <div className="flex items-center gap-3 py-6 text-ink-300">
-          <Spinner /> {t('studio.ranger.readingFolder')}
+          <Spinner /> {t('studio.organize.readingFolder')}
         </div>
       ) : plan.packs.length === 0 ? (
         <div className="flex items-center gap-3 rounded-2xl bg-grass-400/10 px-5 py-4 ring-1 ring-inset ring-grass-400/30">
           <CircleCheck size={22} className="shrink-0 text-grass-400" />
-          <p className="font-medium text-ink-100">{t('studio.ranger.everythingAlreadyOrganised')}</p>
+          <p className="font-medium text-ink-100">{t('studio.organize.everythingAlreadyOrganised')}</p>
         </div>
       ) : (
         <div className="space-y-6">

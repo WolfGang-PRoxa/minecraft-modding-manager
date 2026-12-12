@@ -95,7 +95,7 @@ npm run format           # formate le code avec Prettier
 npm run lint             # ESLint
 npm run check            # formatage, ESLint, types et documentation (lancé par la CI, avec les tests)
 npm run typecheck
-npm run docs:verifier    # documentation et historique des versions
+npm run docs:check    # documentation et historique des versions
 npm test
 npm run changelog        # changements pas encore mentionnés dans l'historique
 npm run build:win        # installeur local dans dist/

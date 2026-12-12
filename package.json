@@ -9,20 +9,20 @@
   "main": "./out/main/index.js",
   "scripts": {
     "dev": "electron-vite dev",
-    "build": "npm run typecheck && npm run docs:verifier && npm test && electron-vite build",
+    "build": "npm run typecheck && npm run docs:check && npm test && electron-vite build",
     "test": "tsx --test \"test/*.test.ts\"",
     "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json && tsc -p relay/tsconfig.json",
     "format": "prettier --write .",
     "lint": "eslint .",
-    "check": "prettier --check . && eslint . && npm run typecheck && npm run docs:verifier",
-    "docs:verifier": "tsx scripts/docs.ts",
+    "check": "prettier --check . && eslint . && npm run typecheck && npm run docs:check",
+    "docs:check": "tsx scripts/docs.ts",
     "changelog": "tsx scripts/changelog.ts",
     "build:win": "npm run build && tsx scripts/generate-installer-images.ts && electron-builder --win --publish never",
     "preview": "electron-vite preview",
     "studio": "electron-vite dev -- --studio",
     "mpm": "tsx src/cli/index.ts",
-    "modpacks:ranger": "tsx src/cli/index.ts ranger",
-    "modpacks:publier": "tsx src/cli/index.ts publier"
+    "modpacks:organize": "tsx src/cli/index.ts organize",
+    "modpacks:publish": "tsx src/cli/index.ts publish"
   },
   "dependencies": {
     "yauzl": "^3.4.0"

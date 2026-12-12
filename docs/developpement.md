@@ -26,21 +26,21 @@ d’Electron est donc téléchargé au premier lancement. S’il manque, `node -
 
 ## Commandes
 
-| Commande                                       | Effet                                                                                                                                                                                                                                                                                      |
-| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `npm run dev`                                  | L’application en développement, avec rechargement à chaud de l’interface.                                                                                                                                                                                                                  |
-| `npm run studio`                               | La même chose, ouverte sur le Studio (`--studio`).                                                                                                                                                                                                                                         |
-| `npm run format`                               | Formate tout le dépôt avec Prettier.                                                                                                                                                                                                                                                       |
-| `npm run lint`                                 | Analyse du code par ESLint.                                                                                                                                                                                                                                                                |
-| `npm run check`                                | Tout ce que vérifie la CI hors tests : formatage (`prettier --check`), ESLint, types et documentation.                                                                                                                                                                                     |
-| `npm run typecheck`                            | Vérification des types : processus principal, scripts, interface et relais.                                                                                                                                                                                                                |
-| `npm run docs:verifier`                        | Vérification de la documentation et de l’historique des versions (voir plus bas).                                                                                                                                                                                                          |
-| `npm test`                                     | Les tests (`test/*.test.ts`, avec `node:test` et tsx) : moteur, commandes, serveur MCP, sur des dossiers temporaires et un faux GitHub.                                                                                                                                                    |
-| `npm run build`                                | Types, documentation, tests, puis compilation dans `out/`.                                                                                                                                                                                                                                 |
-| `npm run build:win`                            | L’installeur Windows, dans `dist/` : compilation, images des fenêtres de l’installeur, puis electron-builder.                                                                                                                                                                              |
-| `npm run changelog`                            | État de l’historique des versions (voir [Suivi des changements](#suivi-des-changements)).                                                                                                                                                                                                  |
-| `npm run mpm -- <commande>`                    | Les commandes du moteur (voir [Claude Code et commandes](commandes.md)) ; sans argument, leur liste ; options communes `--json`, `--yes`, `--dir`, `--repo` ; `npm run mpm -- mcp` démarre le serveur MCP. `npm run modpacks:ranger` et `npm run modpacks:publier` en sont des raccourcis. |
-| `npx tsx scripts/generate-installer-images.ts` | Régénère les images des fenêtres de l’installeur (`build/installer/`), à partir du logo `build/icon.png`. `npm run build:win` le fait.                                                                                                                                                     |
+| Commande                                       | Effet                                                                                                                                                                                                                                                                                        |
+| ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run dev`                                  | L’application en développement, avec rechargement à chaud de l’interface.                                                                                                                                                                                                                    |
+| `npm run studio`                               | La même chose, ouverte sur le Studio (`--studio`).                                                                                                                                                                                                                                           |
+| `npm run format`                               | Formate tout le dépôt avec Prettier.                                                                                                                                                                                                                                                         |
+| `npm run lint`                                 | Analyse du code par ESLint.                                                                                                                                                                                                                                                                  |
+| `npm run check`                                | Tout ce que vérifie la CI hors tests : formatage (`prettier --check`), ESLint, types et documentation.                                                                                                                                                                                       |
+| `npm run typecheck`                            | Vérification des types : processus principal, scripts, interface et relais.                                                                                                                                                                                                                  |
+| `npm run docs:check`                           | Vérification de la documentation et de l’historique des versions (voir plus bas).                                                                                                                                                                                                            |
+| `npm test`                                     | Les tests (`test/*.test.ts`, avec `node:test` et tsx) : moteur, commandes, serveur MCP, sur des dossiers temporaires et un faux GitHub.                                                                                                                                                      |
+| `npm run build`                                | Types, documentation, tests, puis compilation dans `out/`.                                                                                                                                                                                                                                   |
+| `npm run build:win`                            | L’installeur Windows, dans `dist/` : compilation, images des fenêtres de l’installeur, puis electron-builder.                                                                                                                                                                                |
+| `npm run changelog`                            | État de l’historique des versions (voir [Suivi des changements](#suivi-des-changements)).                                                                                                                                                                                                    |
+| `npm run mpm -- <commande>`                    | Les commandes du moteur (voir [Claude Code et commandes](commandes.md)) ; sans argument, leur liste ; options communes `--json`, `--yes`, `--dir`, `--repo` ; `npm run mpm -- mcp` démarre le serveur MCP. `npm run modpacks:organize` et `npm run modpacks:publish` en sont des raccourcis. |
+| `npx tsx scripts/generate-installer-images.ts` | Régénère les images des fenêtres de l’installeur (`build/installer/`), à partir du logo `build/icon.png`. `npm run build:win` le fait.                                                                                                                                                       |
 
 ## Organisation du code
 
@@ -85,7 +85,7 @@ l’intègre à la compilation : bouton **Aide** de la barre de titre, ou `F1`.
   (`C:\Users\<utilisateur>`) vont entre accents graves.
 - Les tableaux, listes, blocs de code et la mise en forme courante de Markdown sont pris en charge.
 
-`npm run docs:verifier` contrôle le sommaire (chaque page existe et y figure), les titres, les liens (fichier et
+`npm run docs:check` contrôle le sommaire (chaque page existe et y figure), les titres, les liens (fichier et
 ancre), le format de l’historique des versions et la concordance de ses deux fichiers. `npm run build` le lance avant chaque compilation : une documentation cassée
 bloque la publication.
 
@@ -107,7 +107,7 @@ cités tels quels dans les deux fichiers.
 
 La section « Non publié » (« Unreleased »), en tête, reçoit les changements qui ne sont pas encore sortis. **Chaque
 commit qui change ce que voient les utilisateurs (`feat`, `fix`, `perf`) ajoute son entrée dans les deux fichiers,
-dans le même commit.** `npm run docs:verifier` vérifie qu’ils concordent : mêmes versions, mêmes dates, mêmes
+dans le même commit.** `npm run docs:check` vérifie qu’ils concordent : mêmes versions, mêmes dates, mêmes
 rubriques et autant d’entrées dans chacune.
 
 Le texte français sert partout dans l’application :
@@ -556,7 +556,7 @@ fenêtre ni de processus. Interface et messages en français.
   `publish apply` exige l'empreinte de `publish plan`. Toute commande doit figurer dans `docs/commandes.md` (test).
 - `src/cli/` — `mpm` (`index.ts`) : options déduites du schéma zod (`args.ts`, via `z.toJSONSchema` : `--kebab`,
   `--no-x`, option répétée pour une liste, obligatoires aussi dans l'ordre), confirmation des commandes
-  `destructive` (sauf `--yes`), progression sur stderr, `--json` sur stdout. `mpm ranger` / `mpm publier` : aperçu,
+  `destructive` (sauf `--yes`), progression sur stderr, `--json` sur stdout. `mpm organize` / `mpm publish` (alias `ranger` / `publier`) : aperçu,
   confirmation, opération. Compilé en `out/main/cli.js` (deuxième entrée de `electron.vite.config.ts`) ; l'app
   installée a `mpm.cmd` (`build/mpm.cmd`, `extraFiles`) qui lance l'exécutable avec `ELECTRON_RUN_AS_NODE=1`.
   `MM_GITHUB_API` ignoré quand cli.js est dans `app.asar`.
@@ -639,7 +639,7 @@ fenêtre ni de processus. Interface et messages en français.
   lecture des notes d'une release GitHub (`parseReleaseNotes` : tout ce qui précède le premier `---`).
 - `README.md` (anglais, affiché par défaut sur GitHub) et ses traductions `README.<langue>.md` (`README.fr.md`),
   chacune avec les boutons des langues en tête : un changement se reporte dans toutes. Liens et ancres vérifiés par
-  `docs:verifier` (le HTML y est permis).
+  `docs:check` (le HTML y est permis).
 - `docs/` — la documentation (Markdown lu sur GitHub et dans l'app). **Ton impersonnel**, comme les README : ni
   tutoiement ni impératif (« Cliquer sur… », « le joueur », « le publieur ») ; seuls les libellés et messages de
   l'interface, qui tutoient, sont cités tels quels. Une page = un `# Titre` puis un paragraphe d'introduction ; liens relatifs `page.md#ancre` ; pas de HTML (non affiché : chevrons entre accents graves) ; saut de

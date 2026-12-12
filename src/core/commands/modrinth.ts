@@ -4,41 +4,52 @@ import { modrinthAuthStatus } from '../modrinth';
 import { StudioError } from '../studio/analyze';
 import { packOf } from './refs';
 import { command } from './registry';
+import { t } from '../../shared/i18n';
 
 const modParam = z
   .string()
   .min(1)
-  .describe('Le mod : nom de son dossier, identifiant publié ou nom affiché (la casse est ignorée).');
+  .describe('The mod: its folder name, published ID or display name (case is ignored).');
 
 export const modrinthStatus = command({
   name: 'modrinth status',
-  summary: 'Dit si le jeton Modrinth est disponible et accepté, et à quel compte il appartient.',
-  description:
-    'Ne l’affiche jamais. Il s’enregistre dans l’application (Paramètres → Compte Modrinth), pas par une commande.',
+  summary: 'Says whether the Modrinth token is available and accepted, and which account it belongs to.',
+  description: 'Never shows it. It is saved in the app (Settings → Modrinth account), not by a command.',
   params: z.object({}),
   kind: 'read',
   run: () => modrinthAuthStatus({ dotenvDir: process.cwd() }),
   print: (s) =>
     !s.source
-      ? 'Jeton Modrinth : absent'
-      : `Jeton Modrinth : ${s.source === 'saved' ? 'enregistré dans l’application' : s.source === 'env' ? 'variable d’environnement' : 'fichier .env'}, ${
-          s.valid ? `accepté (compte ${s.username ?? '?'})` : s.valid === false ? 'refusé' : 'non vérifié'
-        }${s.error ? ` (${s.error})` : ''}`,
+      ? t('cli.modrinthTokenMissing')
+      : t('cli.modrinthToken', {
+          value:
+            s.source === 'saved'
+              ? t('cli.source.saved')
+              : s.source === 'env'
+                ? t('cli.source.env')
+                : t('cli.source.dotenv'),
+          value2: s.valid
+            ? t('cli.acceptedAccount2', { value: s.username ?? '?' })
+            : s.valid === false
+              ? t('cli.refused2')
+              : t('cli.notChecked2'),
+          value3: s.error ? ` (${s.error})` : '',
+        }),
 });
 
 export const modrinthLink = command({
   name: 'modrinth link',
-  summary: 'Lie un mod à son projet Modrinth (adresse de la page, slug ou identifiant), ou retire ce lien.',
+  summary: 'Links a mod to its Modrinth project (page address, slug or ID), or removes this link.',
   description:
-    'Le projet se crée une fois sur le site de Modrinth. Les versions mises en ligne depuis le site sont reconnues au nom de leurs fichiers.',
+    'The project is created once on the Modrinth site. Versions put online from the site are recognised by their file names.',
   params: z.object({
     pack: modParam,
-    project: z.string().min(1).optional().describe('Adresse (modrinth.com/mod/…), slug ou identifiant du projet.'),
-    unlink: z.boolean().optional().describe('Retirer le lien.'),
+    project: z.string().min(1).optional().describe('Address (modrinth.com/mod/…), slug or project ID.'),
+    unlink: z.boolean().optional().describe('Remove the link.'),
   }),
   kind: 'write',
   async run({ pack: ref, project, unlink }, ctx) {
-    if (!project === !unlink) throw new StudioError('Donne soit project, soit unlink.');
+    if (!project === !unlink) throw new StudioError(t('cli.giveProjectOrUnlink'));
     const pack = await packOf(ctx, ref);
     if (unlink) {
       await ctx.service.updatePublishTargets(pack.folder, { unlinkModrinth: true });
@@ -48,19 +59,18 @@ export const modrinthLink = command({
   },
   print: (r) =>
     r.project
-      ? `${r.folder} est lié au projet Modrinth ${r.project.slug} (${r.project.url}).`
-      : `${r.folder} n’est plus lié à Modrinth.`,
+      ? t('cli.linkedModrinthProject', { folder: r.folder, slug: r.project.slug, url: r.project.url })
+      : t('cli.noLongerLinkedModrinth', { folder: r.folder }),
 });
 
 export const modrinthVersions = command({
   name: 'modrinth versions',
-  summary:
-    'Versions du projet Modrinth d’un mod, de la plus récente à la plus ancienne, avec la version locale correspondante.',
+  summary: 'Versions of a mod’s Modrinth project, newest first, with the matching local version.',
   params: z.object({ pack: modParam }),
   kind: 'read',
   async run({ pack: ref }, ctx) {
     const pack = await packOf(ctx, ref);
-    if (!pack.modrinth) throw new StudioError(`${pack.name} n’est lié à aucun projet Modrinth (modrinth link).`);
+    if (!pack.modrinth) throw new StudioError(t('cli.isnTLinkedAny3', { name: pack.name }));
     return { folder: pack.folder, versions: await ctx.service.modrinthVersions(pack.folder) };
   },
   print: (r) =>
@@ -68,24 +78,21 @@ export const modrinthVersions = command({
       ? r.versions
           .map(
             (v) =>
-              `${v.versionNumber} : ${v.name}, ${v.status}${v.date ? `, ${v.date.slice(0, 10)}` : ''}${v.version ? ` → ${v.version}` : ''}${v.sentByApp ? ' (envoyée par l’application)' : ''}`,
+              `${v.versionNumber} : ${v.name}, ${v.status}${v.date ? `, ${v.date.slice(0, 10)}` : ''}${v.version ? ` → ${v.version}` : ''}${v.sentByApp ? t('cli.sentByApp') : ''}`,
           )
           .join('\n')
-      : `${r.folder} n’a encore aucune version sur Modrinth.`,
+      : t('cli.hasNoVersionModrinth', { folder: r.folder }),
 });
 
 export const modrinthPublish = command({
   name: 'modrinth publish',
-  summary: 'Met une version d’un mod en ligne sur son projet Modrinth.',
+  summary: 'Puts a version of a mod online on its Modrinth project.',
   description:
-    'Ses jars, nommée « <nom> <version> », numéro = version du jar, avec ses versions de Minecraft, ses chargeurs, ses ' +
-    'notes et ses dépendances obligatoires dont l’identifiant est aussi un projet Modrinth (fabric-api…). Visible tout ' +
-    'de suite si le projet est approuvé : montre au publieur la version et ses notes avant. Seule une version plus ' +
-    'récente que celles déjà envoyées est acceptée.',
+    'Its jars, named “<name> <version>”, number = jar version, with its Minecraft versions, its loaders, its notes and its required dependencies whose ID is also a Modrinth project (fabric-api…). Visible right away if the project is approved: show the publisher the version and its notes first. Only a version newer than the ones already sent is accepted.',
   params: z.object({
     pack: modParam,
-    version: z.string().min(1).describe('Version déclarée par le jar (« 1.2.0-26.3 »).'),
-    releaseType: z.enum(['release', 'beta', 'alpha']).optional().describe('Type de version (release par défaut).'),
+    version: z.string().min(1).describe('Version declared by the jar (“1.2.0-26.3”).'),
+    releaseType: z.enum(['release', 'beta', 'alpha']).optional().describe('Release type (release by default).'),
   }),
   kind: 'destructive',
   async run({ pack: ref, version, releaseType }, ctx) {
@@ -102,9 +109,9 @@ export const modrinthPublish = command({
   },
   print: (r) =>
     [
-      `Version ${r.version} publiée sur Modrinth.`,
+      t('cli.versionPublishedModrinth', { version: r.version }),
       ...(r.unknownDependencies.length
-        ? [`Dépendances introuvables sur Modrinth, à ajouter depuis le site : ${r.unknownDependencies.join(', ')}.`]
+        ? [t('cli.dependenciesNotFoundModrinth', { join: r.unknownDependencies.join(', ') })]
         : []),
       ...(r.url ? [r.url] : []),
     ].join('\n'),

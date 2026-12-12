@@ -674,7 +674,7 @@ export interface StudioOverview {
   plan: SyncPlan | null;
 }
 
-export interface RangerRename {
+export interface OrganizeRename {
   from: string;
   to: string;
   number: number;
@@ -683,20 +683,20 @@ export interface RangerRename {
   warning: string | null;
 }
 
-export interface RangerPackPlan {
+export interface OrganizePackPlan {
   folder: string;
   name: string;
-  renames: RangerRename[];
+  renames: OrganizeRename[];
   errors: string[];
 }
 
-export interface RangerPlan {
-  packs: RangerPackPlan[];
+export interface OrganizePlan {
+  packs: OrganizePackPlan[];
   total: number;
 }
 
 /** Ordre choisi pour les zips à ranger, par dossier de modpack. */
-export type RangerOrders = Record<string, string[]>;
+export type OrganizeOrders = Record<string, string[]>;
 
 export type PublishStepStatus = 'pending' | 'running' | 'done' | 'error' | 'skipped';
 
@@ -779,8 +779,8 @@ export interface StudioApi {
   setNotes(folder: string, version: number | string, notes: string): Promise<ActionResult>;
   importFiles(folder: string, paths: string[]): Promise<ImportResult>;
 
-  getRangerPlan(orders?: RangerOrders): Promise<RangerPlan>;
-  applyRanger(orders?: RangerOrders): Promise<ActionResult & { renamed?: number }>;
+  getOrganizePlan(orders?: OrganizeOrders): Promise<OrganizePlan>;
+  applyOrganize(orders?: OrganizeOrders): Promise<ActionResult & { renamed?: number }>;
 
   publish(fingerprint: string): Promise<PublishResult>;
   cancelPublish(): Promise<void>;

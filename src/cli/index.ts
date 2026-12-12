@@ -3,7 +3,7 @@
 //   mpm                        liste des commandes
 //   mpm <commande> --help      aide d'une commande
 //   mpm packs list             exemple ; --json pour une sortie lisible par un programme
-//   mpm ranger | mpm publier   rangement et publication avec aperçu et confirmation
+//   mpm organize | mpm publish rangement et publication avec aperçu et confirmation (alias : ranger, publier)
 //   mpm mcp                    serveur MCP (stdio)
 //
 // Options communes : --dir <dossier des contenus>, --repo <propriétaire/dépôt>, --yes (pas de confirmation), --json.
@@ -24,7 +24,7 @@ import { setGitHubApiOverride } from '../core/githubEnv';
 import { describeError, StudioError } from '../core/studio/analyze';
 import { startMcpServer } from '../mcp/server';
 import { initLanguage } from '../core/settings';
-import { language } from '../shared/i18n';
+import { language, t, translateFromEnglish } from '../shared/i18n';
 import { commandHelp, parseParams } from './args';
 
 const GLOBAL_FLAGS = new Set(['--json', '--yes', '-y', '--help', '-h']);
@@ -49,12 +49,15 @@ function splitGlobals(argv: string[]): { globals: Globals; rest: string[] } {
       else globals.help = true;
     } else if (GLOBAL_VALUES.has(name)) {
       const value = inline ?? argv[++i];
-      if (value === undefined) throw new StudioError(`${name} attend une valeur.`);
+      if (value === undefined) throw new StudioError(t('cli.expectsValue', { name }));
       globals[name === '--dir' ? 'dir' : 'repo'] = value;
     } else rest.push(argv[i]);
   }
   return { globals, rest };
 }
+
+/** Anciens noms français, gardés comme alias. */
+const ALIASES: Record<string, string> = { ranger: 'organize', publier: 'publish' };
 
 /** La commande dont le nom correspond au plus grand nombre de mots en tête des arguments. */
 function findCommand(args: string[]): { command: Command; rest: string[] } | null {
@@ -69,25 +72,25 @@ function findCommand(args: string[]): { command: Command; rest: string[] } | nul
 function mainHelp(): string {
   const width = Math.max(...COMMANDS.map((c) => c.name.length)) + 2;
   return [
-    `${APP_NAME} ${version} — commandes`,
+    t('cli.help.title', { app: APP_NAME, version }),
     '',
-    ...COMMANDS.map((c) => `  ${c.name.padEnd(width)}${c.summary}`),
+    ...COMMANDS.map((c) => `  ${c.name.padEnd(width)}${translateFromEnglish(c.summary)}`),
     '',
-    `  ${'ranger'.padEnd(width)}Aperçu puis numérotation des zips déposés (ranger plan + ranger apply).`,
-    `  ${'publier'.padEnd(width)}Aperçu puis publication sur GitHub (publish plan + publish apply).`,
-    `  ${'mcp'.padEnd(width)}Serveur MCP pour Claude Code (stdio).`,
+    `  ${'organize'.padEnd(width)}${t('cli.help.organize')}`,
+    `  ${'publish'.padEnd(width)}${t('cli.help.publish')}`,
+    `  ${'mcp'.padEnd(width)}${t('cli.help.mcp')}`,
     '',
-    'Options : --json, --yes, --dir <dossier des contenus>, --repo <propriétaire/dépôt>.',
-    'Aide d’une commande : mpm <commande> --help',
+    t('cli.help.globalOptions'),
+    t('cli.help.commandHelp'),
   ].join('\n');
 }
 
 async function confirm(question: string, globals: Globals): Promise<boolean> {
   if (globals.yes) return true;
-  if (!process.stdin.isTTY) throw new StudioError(`${question} Ajoute --yes pour confirmer sans question.`);
+  if (!process.stdin.isTTY) throw new StudioError(`${question} ${t('cli.addYes')}`);
   const rl = createInterface({ input: process.stdin, output: process.stderr });
   try {
-    return /^(o|oui|y|yes)$/i.test((await rl.question(`${question} (o/N) `)).trim());
+    return /^(o|oui|y|yes)$/i.test((await rl.question(`${question} ${t('cli.yesNo')} `)).trim());
   } finally {
     rl.close();
   }
@@ -131,14 +134,13 @@ async function run(
 ): Promise<unknown> {
   const parsed = command.params.safeParse(raw);
   if (!parsed.success) {
-    const issues = parsed.error.issues.map((i) => `${i.path.join('.') || 'paramètres'} : ${i.message}`).join(' ; ');
-    throw new StudioError(`${issues}. Voir mpm ${command.name} --help.`);
+    const issues = parsed.error.issues
+      .map((i) => t('cli.labelValue', { label: i.path.join('.') || t('cli.parameters'), value: i.message }))
+      .join(t('cli.issueSeparator'));
+    throw new StudioError(t('cli.seeHelp', { issues, command: command.name }));
   }
-  if (
-    command.kind === 'destructive' &&
-    !(await confirm(`« ${command.name} » supprime ou remplace des données.`, globals))
-  ) {
-    throw new StudioError('Annulé.');
+  if (command.kind === 'destructive' && !(await confirm(t('cli.destructive', { command: command.name }), globals))) {
+    throw new StudioError(t('cli.cancelled'));
   }
   const printer = progressPrinter();
   const controller = new AbortController();
@@ -152,14 +154,14 @@ async function run(
 
 type Runtime = Awaited<ReturnType<typeof createCommandRuntime>>;
 
-/** `mpm ranger` et `mpm publier` : l'aperçu, une confirmation, puis l'opération. */
-async function interactive(name: 'ranger' | 'publier', runtime: Runtime, globals: Globals): Promise<void> {
+/** `mpm organize` et `mpm publish` : l'aperçu, une confirmation, puis l'opération. */
+async function interactive(name: 'organize' | 'publish', runtime: Runtime, globals: Globals): Promise<void> {
   const byName = (n: string) => COMMANDS.find((c) => c.name === n)!;
-  if (name === 'ranger') {
-    const plan = (await run(byName('ranger plan'), {}, runtime, globals)) as { total: number };
-    output(plan, byName('ranger plan'), globals);
-    if (plan.total && (await confirm(`Renommer ${plan.total} fichier(s) ?`, globals))) {
-      output(await run(byName('ranger apply'), {}, runtime, globals), byName('ranger apply'), globals);
+  if (name === 'organize') {
+    const plan = (await run(byName('organize plan'), {}, runtime, globals)) as { total: number };
+    output(plan, byName('organize plan'), globals);
+    if (plan.total && (await confirm(t('cli.renameFiles', { count: plan.total }), globals))) {
+      output(await run(byName('organize apply'), {}, runtime, globals), byName('organize apply'), globals);
     }
     return;
   }
@@ -167,8 +169,8 @@ async function interactive(name: 'ranger' | 'publier', runtime: Runtime, globals
   if (!globals.json) process.stdout.write(printPlan(plan) + '\n');
   if (!plan.actions.length) return;
   const deletions = plan.actions.filter((a) => a.kind === 'delete').length;
-  const question = deletions ? `Publier ? (${deletions} release(s) supprimée(s) de GitHub)` : 'Publier ?';
-  if (!(await confirm(question, globals))) throw new StudioError('Annulé.');
+  const question = deletions ? t('cli.publishDeleting', { count: deletions }) : t('cli.publishQuestion');
+  if (!(await confirm(question, globals))) throw new StudioError(t('cli.cancelled'));
   output(
     await run(byName('publish apply'), { fingerprint: plan.fingerprint }, runtime, { ...globals, yes: true }),
     byName('publish apply'),
@@ -189,7 +191,7 @@ async function main(): Promise<void> {
   }
   const { globals, rest } = splitGlobals(process.argv.slice(2));
   const repo = globals.repo ? parseRepo(globals.repo) : undefined;
-  if (globals.repo && !repo) throw new StudioError(`Dépôt invalide : ${globals.repo} (format : propriétaire/dépôt).`);
+  if (globals.repo && !repo) throw new StudioError(t('cli.invalidRepo', { repo: globals.repo }));
 
   if (rest[0] === 'mcp') {
     const runtime = await createCommandRuntime({
@@ -205,22 +207,23 @@ async function main(): Promise<void> {
     return;
   }
 
-  const found = findCommand(rest);
-  if (!found && rest[0] !== 'ranger' && rest[0] !== 'publier') {
-    throw new StudioError(`Commande inconnue : « ${rest.join(' ')} ». Tape mpm pour la liste.`);
+  const args = rest.map((word, i) => (i === 0 ? (ALIASES[word] ?? word) : word));
+  const found = findCommand(args);
+  if (!found && args[0] !== 'organize' && args[0] !== 'publish') {
+    throw new StudioError(t('cli.unknownCommand', { command: rest.join(' ') }));
   }
   if (found && globals.help) {
     process.stdout.write(commandHelp(found.command) + '\n');
     return;
   }
   const runtime = await createCommandRuntime({
-    holder: 'la ligne de commande',
+    holder: t('cli.holder'),
     workspaceDir: globals.dir,
     repo: repo ?? undefined,
     dotenvDir: process.cwd(),
-    onAnalyzing: (file) => file && process.stderr.isTTY && process.stderr.write(`Analyse de ${file}…\n`),
+    onAnalyzing: (file) => file && process.stderr.isTTY && process.stderr.write(`${t('cli.analyzing', { file })}\n`),
   });
-  if (!found) return interactive(rest[0] as 'ranger' | 'publier', runtime, globals);
+  if (!found) return interactive(args[0] as 'organize' | 'publish', runtime, globals);
   output(await run(found.command, parseParams(found.command, found.rest), runtime, globals), found.command, globals);
 }
 

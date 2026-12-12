@@ -16,6 +16,7 @@ import { StudioService } from '../studio/service';
 import type { SiteDownload } from '../addonFiles';
 import { defaultWorkspaceDir, loadWorkspaceDir, previousDefaultWorkspaceDir } from '../studio/settings';
 import type { CommandContext } from './registry';
+import { t } from '../../shared/i18n';
 
 export interface ContextOptions {
   /** Qui agit, tel que le verrou et le journal l'afficheront (« la ligne de commande »…). */
@@ -43,7 +44,7 @@ function installedLauncher(): MaintenanceLauncher | null {
 /** Dossier Instances de CurseForge : réglage de l'application, logs de CurseForge, sinon l'emplacement par défaut. */
 async function instancesDir(): Promise<string> {
   const { dir } = await resolveInstancesDir(await getSettings());
-  if (!existsSync(dir)) throw new StudioError(`Dossier Instances de CurseForge introuvable : ${dir}`);
+  if (!existsSync(dir)) throw new StudioError(t('cli.curseforgeInstancesFolderNot', { dir }));
   return dir;
 }
 

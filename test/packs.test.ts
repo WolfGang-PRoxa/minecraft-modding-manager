@@ -143,7 +143,7 @@ describe('packs de ressources et shaders dans le Studio', () => {
       await makeJar({ 'pack.mcmeta': JSON.stringify({ pack: { pack_format: 97, description: 'retouche' } }) }),
     );
     assert.equal((await service.overview()).packs.find((p) => p.folder === 'Textures_HD')!.pending.length, 1);
-    assert.equal(await service.applyRanger(), 1);
+    assert.equal(await service.applyOrganize(), 1);
     const pack = (await service.overview()).packs.find((p) => p.folder === 'Textures_HD')!;
     assert.deepEqual(
       pack.contentVersions.map((v) => v.version),

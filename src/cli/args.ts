@@ -4,6 +4,7 @@
 import { z } from 'zod';
 import type { Command } from '../core/commands/registry';
 import { StudioError } from '../core/studio/analyze';
+import { t, translateFromEnglish } from '../shared/i18n';
 
 interface ParamInfo {
   key: string;
@@ -33,7 +34,7 @@ export function paramsOf(command: Command): ParamInfo[] {
 function convert(value: string, type: string | undefined, flag: string): string | number {
   if (type !== 'number' && type !== 'integer') return value;
   const number = Number(value.replace(',', '.'));
-  if (!Number.isFinite(number)) throw new StudioError(`${flag} attend un nombre (reçu : ${value}).`);
+  if (!Number.isFinite(number)) throw new StudioError(t('cli.expectsNumber', { flag, value }));
   return number;
 }
 
@@ -58,7 +59,7 @@ export function parseParams(command: Command, args: string[]): Record<string, un
     const param = byFlag.get(name);
     if (!param) {
       const known = params.map((p) => p.flag).join(', ') || 'aucune';
-      throw new StudioError(`Option inconnue pour « ${command.name} » : ${name}. Options : ${known}.`);
+      throw new StudioError(t('cli.unknownOption', { command: command.name, name, known }));
     }
     if (param.type === 'boolean') {
       values[param.key] = inline === undefined ? true : !/^(false|non|0)$/i.test(inline);
@@ -75,7 +76,7 @@ export function parseParams(command: Command, args: string[]): Record<string, un
   const free = params.filter((p) => p.required && values[p.key] === undefined && p.type !== 'boolean');
   for (const [i, value] of positionals.entries()) {
     const param = free[i];
-    if (!param) throw new StudioError(`Argument en trop : « ${value} ». Voir mpm ${command.name} --help.`);
+    if (!param) throw new StudioError(t('cli.extraArgument', { value, command: command.name }));
     values[param.key] =
       param.type === 'array' ? [convert(value, param.itemType, param.flag)] : convert(value, param.type, param.flag);
   }
@@ -88,15 +89,16 @@ export function commandHelp(command: Command): string {
   const usage = params.map((p) =>
     p.required ? `${p.flag} <${p.key}>` : `[${p.flag}${p.type === 'boolean' ? '' : ' …'}]`,
   );
-  const lines = [`mpm ${command.name} ${usage.join(' ')}`.trim(), '', command.summary];
-  if (command.description) lines.push('', command.description);
+  const lines = [`mpm ${command.name} ${usage.join(' ')}`.trim(), '', translateFromEnglish(command.summary)];
+  if (command.description) lines.push('', translateFromEnglish(command.description));
   if (params.length) {
-    lines.push('', 'Options :');
+    lines.push('', t('cli.help.options'));
     for (const p of params) {
-      const repeat = p.type === 'array' ? ' (répétable)' : '';
-      lines.push(`  ${p.flag.padEnd(24)} ${p.description}${repeat}${p.required ? ' Obligatoire.' : ''}`);
+      const repeat = p.type === 'array' ? t('cli.help.repeatable') : '';
+      const description = p.description ? translateFromEnglish(p.description) : '';
+      lines.push(`  ${p.flag.padEnd(24)} ${description}${repeat}${p.required ? t('cli.help.required') : ''}`);
     }
   }
-  if (command.kind === 'destructive') lines.push('', 'Demande confirmation (sauf --yes).');
+  if (command.kind === 'destructive') lines.push('', t('cli.help.asksConfirmation'));
   return lines.join('\n');
 }

@@ -13,9 +13,9 @@ import {
   type PackProfileLink,
   type PackSettings,
   type PackUpdates,
-  type RangerOrders,
-  type RangerPackPlan,
-  type RangerPlan,
+  type OrganizeOrders,
+  type OrganizePackPlan,
+  type OrganizePlan,
   type UpdateFrequency,
 } from '../../shared/studio';
 import { pathExists, renameWithRetry, writeJsonAtomic } from '../fsutil';
@@ -618,15 +618,15 @@ function orderPending(pending: LocalZip[], order: string[] | undefined): LocalZi
  * Numérote les zips déposés à la suite des versions existantes (du plus ancien au plus récent,
  * sauf ordre choisi), et renomme au nom du dossier les zips déjà numérotés qui ne le sont pas.
  */
-export function planRanger(workspace: LocalWorkspace, orders: RangerOrders = {}): RangerPlan {
-  const packs: RangerPackPlan[] = [];
+export function planOrganize(workspace: LocalWorkspace, orders: OrganizeOrders = {}): OrganizePlan {
+  const packs: OrganizePackPlan[] = [];
   for (const pack of workspace.packs) {
     if (pack.packFileError) {
       if (pack.pending.length)
         packs.push({ folder: pack.folder, name: pack.meta.name, renames: [], errors: [pack.packFileError] });
       continue;
     }
-    const plan: RangerPackPlan = { folder: pack.folder, name: pack.meta.name, renames: [], errors: [] };
+    const plan: OrganizePackPlan = { folder: pack.folder, name: pack.meta.name, renames: [], errors: [] };
 
     for (const version of pack.versions) {
       const wanted = versionFileName(pack.folder, version.number);
@@ -663,7 +663,7 @@ export function planRanger(workspace: LocalWorkspace, orders: RangerOrders = {})
   return { packs, total: packs.reduce((sum, p) => sum + p.renames.length, 0) };
 }
 
-export async function applyRanger(workspace: LocalWorkspace, plan: RangerPlan): Promise<number> {
+export async function applyOrganize(workspace: LocalWorkspace, plan: OrganizePlan): Promise<number> {
   let renamed = 0;
   for (const packPlan of plan.packs) {
     const pack = workspace.packs.find((p) => p.folder === packPlan.folder);

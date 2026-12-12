@@ -4,6 +4,7 @@ import { describeIssue } from '../gameTests/logIssues';
 import { MAX_TEST_PLAYERS } from '../gameTests/playerTest';
 import { profileFor, target } from './refs';
 import { command } from './registry';
+import { t } from '../../shared/i18n';
 
 const SEVERITY = { error: '✖', warning: '⚠', info: '·' } as const;
 
@@ -13,12 +14,12 @@ const playersParam = z
   .min(1)
   .max(MAX_TEST_PLAYERS)
   .optional()
-  .describe(`Nombre de joueurs (1 à ${MAX_TEST_PLAYERS}, 2 par défaut ; moins si la mémoire libre manque).`);
+  .describe(t('cmd.shared.p.players', { max: MAX_TEST_PLAYERS }, 'en'));
 
 const printFiles = (r: StaticCheckReport) =>
   [
-    `${r.profile} — ${r.jars} mods vérifiés`,
-    ...(r.findings.filter((f) => f.severity !== 'info').length ? [] : ['  Aucun problème trouvé.']),
+    t('cli.modsChecked', { profile: r.profile, jars: r.jars }),
+    ...(r.findings.filter((f) => f.severity !== 'info').length ? [] : [t('cli.noProblemFound')]),
     ...r.findings.map((f) => `  ${SEVERITY[f.severity]} ${f.message}\n      ${f.files.join(', ')}`),
   ].join('\n');
 
@@ -26,7 +27,7 @@ const printIssues = (title: string, issues: LogIssue[] | undefined) => {
   const errors = (issues ?? []).filter((i) => i.level === 'error');
   if (!issues?.length) return [];
   return [
-    `  ${title} : ${errors.length} erreur(s), ${issues.length - errors.length} avertissement(s)`,
+    t('cli.errorsWarnings', { title, errors: errors.length, warnings: issues.length - errors.length }),
     ...errors.slice(0, 10).map((i) => `    ✖ ${describeIssue(i)}`),
   ];
 };
@@ -34,10 +35,10 @@ const printIssues = (title: string, issues: LogIssue[] | undefined) => {
 const printServer = (r: ServerTestReport) =>
   [
     `${r.profile} — ${r.outcome === 'started' ? '✔' : '✖'} ${r.message} (${Math.round(r.durationMs / 1000)} s)`,
-    ...(r.clientOnly.length ? [`  Laissés de côté (client) : ${r.clientOnly.join(', ')}`] : []),
-    ...(r.crashReport ? [`  Rapport de plantage : ${r.crashReport.file}`] : []),
-    ...printIssues('Journal du serveur', r.logIssues),
-    ...(r.outcome === 'started' ? [] : ['  Fin du journal :', ...r.logTail.slice(-20).map((l) => `    ${l}`)]),
+    ...(r.clientOnly.length ? [t('cli.leftOutClient', { join: r.clientOnly.join(', ') })] : []),
+    ...(r.crashReport ? [t('cli.crashReport', { file: r.crashReport.file })] : []),
+    ...printIssues(t('cli.serverLog'), r.logIssues),
+    ...(r.outcome === 'started' ? [] : [t('cli.endLog'), ...r.logTail.slice(-20).map((l) => `    ${l}`)]),
   ].join('\n');
 
 const printPlayers = (r: PlayerTestReport) =>
@@ -45,23 +46,21 @@ const printPlayers = (r: PlayerTestReport) =>
     `${r.profile} — ${r.outcome === 'passed' ? '✔' : '✖'} ${r.message} (${Math.round(r.durationMs / 1000)} s)`,
     ...r.players.map(
       (p) =>
-        `  ${p.outcome === 'played' ? '✔' : '✖'} ${p.name} : ${p.message}${p.crashReport ? `\n      Rapport de plantage : ${p.crashReport.file}` : ''}`,
+        `  ${p.outcome === 'played' ? '✔' : '✖'} ${p.name} : ${p.message}${p.crashReport ? t('cli.nCrashReport', { file: p.crashReport.file }) : ''}`,
     ),
-    ...(r.server ? printIssues('Journal du serveur', r.server.logIssues) : []),
-    ...printIssues('Journal du jeu', r.clientIssues),
+    ...(r.server ? printIssues(t('cli.serverLog'), r.server.logIssues) : []),
+    ...printIssues(t('cli.gameLog'), r.clientIssues),
     ...r.players
       .filter((p) => p.outcome !== 'played' && p.logTail.length)
-      .flatMap((p) => [`  Fin du journal de ${p.name} :`, ...p.logTail.slice(-15).map((l) => `    ${l}`)]),
+      .flatMap((p) => [t('cli.endSLog', { name: p.name }), ...p.logTail.slice(-15).map((l) => `    ${l}`)]),
   ].join('\n');
 
 export const testsCheck = command({
   name: 'tests check',
   summary:
-    'Vérifie les fichiers d’un profil sans lancer le jeu : doublons, dépendances manquantes ou dans la mauvaise version, incompatibilités, mauvais chargeur.',
+    'Checks a profile’s files without starting the game: duplicates, dependencies missing or in the wrong version, incompatibilities, wrong loader.',
   description:
-    'Quelques secondes. Une erreur (error) empêche presque toujours le jeu de démarrer : dépendance absente, version ' +
-    'refusée par un mod (de Minecraft, du chargeur ou d’un autre mod), incompatibilité déclarée. Le profil peut être une ' +
-    'copie d’essai (« <profil> (essai) ») : c’est elle qu’il faut tester avant de garder un essai.',
+    'A few seconds. An error (error) almost always stops the game from starting: missing dependency, version refused by a mod (of Minecraft, of the loader or of another mod), declared incompatibility. The profile can be a trial copy (“<profile> (essai)”): that is the one to test before keeping a trial.',
   params: z.object(target),
   kind: 'read',
   async run({ pack, profile }, ctx) {
@@ -73,13 +72,9 @@ export const testsCheck = command({
 export const testsServer = command({
   name: 'tests server',
   summary:
-    'Démarre un serveur dédié avec les mods du profil jusqu’au bout, puis l’arrête : détecte la plupart des incompatibilités.',
+    'Starts a dedicated server with the profile’s mods all the way, then stops it: detects most incompatibilities.',
   description:
-    'Quelques minutes, sans fenêtre ni compte. La première fois pour une version du chargeur, le serveur est téléchargé ' +
-    '(en cache ensuite). Les mods réservés au client sont laissés de côté. outcome « started » = réussi ; sinon, ' +
-    'crashReport (description, mods suspectés) et logTail expliquent l’échec. logIssues : erreurs du journal même quand ' +
-    'il démarre (beaucoup sont sans gravité : compare avec le test du profil d’origine). Ne teste pas les mods du client : ' +
-    'tests players le fait.',
+    'A few minutes, without a window or an account. The first time for a loader version, the server is downloaded (cached afterwards). Client-only mods are left out. outcome “started” = passed; otherwise, crashReport (description, suspected mods) and logTail explain the failure. logIssues: log errors even when it starts (many are harmless: compare with the original profile’s test). Doesn’t test client mods: tests players does.',
   params: z.object({
     ...target,
     timeoutMinutes: z
@@ -88,7 +83,7 @@ export const testsServer = command({
       .positive()
       .max(60)
       .optional()
-      .describe('Délai avant d’abandonner (15 minutes par défaut).'),
+      .describe('Time before giving up (15 minutes by default).'),
   }),
   kind: 'write',
   async run({ pack, profile, timeoutMinutes }, ctx) {
@@ -102,14 +97,9 @@ export const testsServer = command({
 
 export const testsPlayers = command({
   name: 'tests players',
-  summary:
-    'Partie de test : le serveur démarre, puis de vrais clients Minecraft (tous les mods du profil) le rejoignent et jouent.',
+  summary: 'Test game: the server starts, then real Minecraft clients (all the profile’s mods) join it and play.',
   description:
-    'Quelques minutes. Les joueurs (Testeur1, Testeur2…) sont des clients hors ligne, sans compte, qui ne se connectent ' +
-    'qu’au serveur de test local ; leurs fenêtres peuvent s’ouvrir pendant le test. Une fois connectés, ils sont ' +
-    'dispersés loin les uns des autres, de nuit, puis on vérifie qu’aucun jeu n’a planté ni n’a été déconnecté. outcome ' +
-    '« passed » = réussi ; « unavailable » = test impossible ici (profil jamais lancé depuis CurseForge, mémoire ' +
-    'insuffisante) ; sinon players dit qui a échoué et pourquoi (crashReport, logTail). Le test du serveur est compris.',
+    'A few minutes. The players (Testeur1, Testeur2…) are offline clients, without an account, that only connect to the local test server; their windows may open during the test. Once connected, they are spread far from each other, at night, then we check that no game crashed or was disconnected. outcome “passed” = passed; “unavailable” = test not possible here (profile never started from CurseForge, not enough memory); otherwise players says who failed and why (crashReport, logTail). The server test is included.',
   params: z.object({
     ...target,
     players: playersParam,
@@ -119,7 +109,7 @@ export const testsPlayers = command({
       .min(10)
       .max(1800)
       .optional()
-      .describe('Temps de jeu une fois tout le monde connecté (90 s par défaut).'),
+      .describe('Play time once everyone is connected (90 s by default).'),
   }),
   kind: 'write',
   async run({ pack, profile, players, playSeconds }, ctx) {
@@ -134,8 +124,8 @@ export const testsPlayers = command({
 
 export const testsAll = command({
   name: 'tests all',
-  summary: 'Tous les tests d’un profil à la suite : fichiers, puis partie avec des joueurs (serveur compris).',
-  description: 'Ce que fait le bouton « Tout tester » et ce que font les mises à jour automatiques. Quelques minutes.',
+  summary: 'All of a profile’s tests in a row: files, then a game with players (server included).',
+  description: 'What the “Test everything” button does and what automatic updates do. A few minutes.',
   params: z.object({ ...target, players: playersParam }),
   kind: 'write',
   async run({ pack, profile, players }, ctx) {

@@ -34,8 +34,8 @@ import {
   type TrialResult,
   type UpdateChannel,
   type UpdatePlan,
-  type RangerOrders,
-  type RangerPlan,
+  type OrganizeOrders,
+  type OrganizePlan,
   type StudioOverview,
   type StudioSettings,
   type ZipAnalysis,
@@ -91,7 +91,7 @@ import {
   type RemoteState,
 } from './sync';
 import {
-  applyRanger,
+  applyOrganize,
   createPack,
   importFiles,
   loadPackMeta,
@@ -100,7 +100,7 @@ import {
   normalizeMinecraftVersions,
   normalizePackSettings,
   normalizePackUpdates,
-  planRanger,
+  planOrganize,
   requireModpack,
   scanWorkspace,
   setCover,
@@ -403,7 +403,7 @@ export class StudioService {
       packs: workspace ? workspace.packs.map((pack) => this.packView(pack, plan, excluded, tests)) : [],
       strayZips: workspace?.strayZips ?? [],
       orphanPacks: workspace && plan ? this.orphanPacks(workspace, plan) : [],
-      toRange: workspace ? planRanger(workspace).total : 0,
+      toRange: workspace ? planOrganize(workspace).total : 0,
       github: this.github,
       plan: plan?.view ?? null,
     };
@@ -549,18 +549,18 @@ export class StudioService {
   // ---------------------------------------------------------------------------------------------
   // Rangement
 
-  async rangerPlan(orders?: RangerOrders): Promise<RangerPlan> {
+  async organizePlan(orders?: OrganizeOrders): Promise<OrganizePlan> {
     const workspace = await this.scan();
-    return workspace ? planRanger(workspace, orders) : { packs: [], total: 0 };
+    return workspace ? planOrganize(workspace, orders) : { packs: [], total: 0 };
   }
 
-  applyRanger(orders?: RangerOrders): Promise<number> {
+  applyOrganize(orders?: OrganizeOrders): Promise<number> {
     return this.exclusive(
       t('engine.organizing'),
       async () => {
         this.requireWorkspace();
         const workspace = (await this.scan())!;
-        return applyRanger(workspace, planRanger(workspace, orders));
+        return applyOrganize(workspace, planOrganize(workspace, orders));
       },
       (renamed) => ({ ok: true, detail: t('engine.zipsRenamed', { count: renamed }) }),
     );

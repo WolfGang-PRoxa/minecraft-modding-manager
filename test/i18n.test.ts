@@ -9,7 +9,10 @@ import en from '../src/locales/en.json';
 import fr from '../src/locales/fr.json';
 import { getSettings, initLanguage, updateSettings, useSettingsFile } from '../src/core/settings';
 import { formatBytes } from '../src/shared/format';
-import { hasKey, language, languageFromTags, setLanguage, t } from '../src/shared/i18n';
+import { hasKey, language, languageFromTags, setLanguage, t, translateFromEnglish } from '../src/shared/i18n';
+import { COMMANDS } from '../src/core/commands';
+import { paramsOf } from '../src/cli/args';
+import { mcpInstructions } from '../src/mcp/instructions';
 
 const ROOT = resolve(import.meta.dirname, '..');
 const variables = (text: string) => new Set([...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]));
@@ -60,6 +63,35 @@ describe('dictionnaires', () => {
     assert.equal(languageFromTags([undefined, 'fr_CA.UTF-8']), 'fr');
     assert.equal(languageFromTags(['C.UTF-8', 'en-US', 'fr-FR']), 'en');
     assert.equal(languageFromTags([]), 'en');
+  });
+});
+
+describe('commandes de mpm et serveur MCP', () => {
+  it('décrit chaque commande en anglais, avec sa traduction française pour l’aide de mpm', (ctx) => {
+    ctx.after(() => setLanguage('en'));
+    const texts = COMMANDS.flatMap((c) => [
+      c.summary,
+      ...(c.description ? [c.description] : []),
+      ...paramsOf(c)
+        .map((p) => p.description)
+        .filter((d) => d && !d.startsWith('Number of players')),
+    ]);
+    setLanguage('fr');
+    const missing = texts.filter((text) => translateFromEnglish(text) === text);
+    assert.deepEqual(missing, []);
+  });
+
+  it('organize et publish remplacent ranger et publier', () => {
+    const names = COMMANDS.map((c) => c.name);
+    assert.ok(names.includes('organize plan') && names.includes('organize apply'));
+    assert.ok(!names.some((n) => /ranger|publier/.test(n)));
+  });
+
+  it('demande à Claude de répondre dans la langue de l’application', (ctx) => {
+    ctx.after(() => setLanguage('en'));
+    assert.match(mcpInstructions(), /Reply to the publisher in English\./);
+    setLanguage('fr');
+    assert.match(mcpInstructions(), /Reply to the publisher in French\./);
   });
 });
 

@@ -80,8 +80,8 @@ const studio: StudioApi = {
   setNotes: (folder, version, notes) => ipcRenderer.invoke('studio:setNotes', folder, version, notes),
   importFiles: (folder, paths) => ipcRenderer.invoke('studio:importFiles', folder, paths),
 
-  getRangerPlan: (orders) => ipcRenderer.invoke('studio:rangerPlan', orders),
-  applyRanger: (orders) => ipcRenderer.invoke('studio:applyRanger', orders),
+  getOrganizePlan: (orders) => ipcRenderer.invoke('studio:organizePlan', orders),
+  applyOrganize: (orders) => ipcRenderer.invoke('studio:applyOrganize', orders),
 
   publish: (fingerprint) => ipcRenderer.invoke('studio:publish', fingerprint),
   cancelPublish: () => ipcRenderer.invoke('studio:cancelPublish'),

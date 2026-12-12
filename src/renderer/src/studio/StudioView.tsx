@@ -43,7 +43,7 @@ import { PackSettingsDialog, StripDialog } from './PackSettingsDialog';
 import { ProfileDetail, ProfilesSidebar, UnlinkedPackDetail } from './Profiles';
 import { PublishDialog } from './PublishDialog';
 import { isGitHubPublication, usePublications } from './publications';
-import { RangerDialog } from './RangerDialog';
+import { OrganizeDialog } from './OrganizeDialog';
 import { useStore } from '../store';
 import { openPath, useStudio } from './store';
 import { t } from '../lib/i18n';
@@ -407,7 +407,7 @@ function WorkspaceColumn({ overview }: { overview: StudioOverview }) {
             icon={ArrowDownWideNarrow}
             disabled={toRange === 0}
             title={toRange === 0 ? t('studio.view.allZipsAlreadyNumbered') : undefined}
-            onClick={() => openDialog({ kind: 'ranger' })}
+            onClick={() => openDialog({ kind: 'organize' })}
           >
             {t('studio.view.organiseZips')}
             {toRange > 0 && <Count tone="bg-tint/15 text-ink-100">{toRange}</Count>}
@@ -446,7 +446,7 @@ function WorkspaceColumn({ overview }: { overview: StudioOverview }) {
             icon={ArrowDownWideNarrow}
             tone="bg-tint/[0.04] text-ink-200 ring-tint/[0.08]"
             action={
-              <Button size="sm" onClick={() => openDialog({ kind: 'ranger' })}>
+              <Button size="sm" onClick={() => openDialog({ kind: 'organize' })}>
                 {t('studio.view.organise')}
               </Button>
             }
@@ -591,8 +591,8 @@ function Dialogs() {
       return (
         <FromProfileDialog key={dialog.profilePath} profilePath={dialog.profilePath} profileName={dialog.profileName} />
       );
-    case 'ranger':
-      return <RangerDialog />;
+    case 'organize':
+      return <OrganizeDialog />;
     case 'publish':
       return <PublishDialog />;
     case 'delete':

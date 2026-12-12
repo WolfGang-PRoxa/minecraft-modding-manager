@@ -6,17 +6,18 @@ import type { CurseForgeProfile } from '../../shared/types';
 import { listProfiles, readProfile } from '../profiles';
 import { StudioError } from '../studio/analyze';
 import type { CommandContext } from './registry';
+import { t } from '../../shared/i18n';
 
 export const packParam = z
   .string()
   .min(1)
-  .describe('Le modpack : nom de son dossier, identifiant publié ou nom affiché (la casse est ignorée).');
+  .describe('The modpack: its folder name, published ID or display name (case is ignored).');
 
 export const profileParam = z
   .string()
   .min(1)
   .describe(
-    'Le profil CurseForge : son nom (dossier du profil dans Instances), son guid, ou le chemin absolu de son dossier.',
+    'The CurseForge profile: its name (profile folder in Instances), its guid, or the absolute path of its folder.',
   );
 
 /** Retrouve un modpack par son dossier, son identifiant ou son nom. */
@@ -28,33 +29,31 @@ export function findPack(overview: StudioOverview, ref: string): PackView {
     overview.packs.find((p) => p.name.toLowerCase() === wanted);
   if (!pack) {
     const known = overview.packs.map((p) => p.folder).join(', ') || 'aucun';
-    throw new StudioError(`Modpack introuvable : « ${ref} ». Modpacks du dossier : ${known}.`);
+    throw new StudioError(t('cli.modpackNotFoundModpacks', { ref, known }));
   }
   return pack;
 }
 
 export async function packOf(ctx: CommandContext, ref: string): Promise<PackView> {
   const overview = await ctx.service.overview();
-  if (!overview.settings.workspaceDir)
-    throw new StudioError('Aucun dossier des contenus : choisis-le dans l’application.');
+  if (!overview.settings.workspaceDir) throw new StudioError(t('cli.noContentsFolderChoose'));
   return findPack(overview, ref);
 }
 
 /** Paramètres d'une commande qui vise un profil : directement, ou par le modpack qui en vient. */
 export const target = {
-  pack: z.string().min(1).optional().describe('Le modpack : on travaille sur son profil CurseForge source.'),
-  profile: z.string().min(1).optional().describe('Ou directement un profil CurseForge (nom, guid ou dossier).'),
+  pack: z.string().min(1).optional().describe('The modpack: we work on its source CurseForge profile.'),
+  profile: z.string().min(1).optional().describe('Or a CurseForge profile directly (name, guid or folder).'),
 };
 
 /** Le profil visé : celui donné, sinon le profil source du modpack donné. */
 export async function profileFor(ctx: CommandContext, pack?: string, profile?: string): Promise<string> {
-  if (!pack === !profile) throw new StudioError('Donne soit pack, soit profile.');
+  if (!pack === !profile) throw new StudioError(t('cli.giveEitherPackProfile'));
   if (profile) return (await findProfile(ctx, profile)).path;
   const view = await packOf(ctx, pack!);
   const library = await ctx.service.library();
   const source = library.folders.flatMap((f) => f.profiles).find((p) => p.pack?.folder === view.folder);
-  if (!source)
-    throw new StudioError(`${view.folder} n’a pas de profil CurseForge source : lie-le avec « packs link ».`);
+  if (!source) throw new StudioError(t('cli.hasNoSourceCurseforge', { folder: view.folder }));
   return source.path;
 }
 
@@ -62,8 +61,7 @@ export async function profileFor(ctx: CommandContext, pack?: string, profile?: s
 export async function findProfile(ctx: CommandContext, ref: string): Promise<CurseForgeProfile> {
   if (isAbsolute(ref)) {
     const profile = await readProfile(ref);
-    if (!profile)
-      throw new StudioError(`${ref} n’est pas un profil CurseForge (minecraftinstance.json absent ou illisible).`);
+    if (!profile) throw new StudioError(t('cli.notCurseforgeProfileMinecraftinstance', { ref }));
     return profile;
   }
   const dir = await ctx.instancesDir();
@@ -71,7 +69,6 @@ export async function findProfile(ctx: CommandContext, ref: string): Promise<Cur
   const profiles = await listProfiles(dir);
   const profile =
     profiles.find((p) => p.name.toLowerCase() === wanted) ?? profiles.find((p) => p.guid?.toLowerCase() === wanted);
-  if (!profile)
-    throw new StudioError(`Profil CurseForge introuvable dans ${dir} : « ${ref} ». Voir « profiles list ».`);
+  if (!profile) throw new StudioError(t('cli.curseforgeProfileNotFound', { dir, ref }));
   return profile;
 }

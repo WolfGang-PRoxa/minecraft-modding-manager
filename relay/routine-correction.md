@@ -53,7 +53,7 @@ faire et le dire dans le résumé.
 - Un changement de comportement met aussi à jour la page de `docs/` qui le décrit (elle est affichée telle quelle dans
   l'aide de l'application) : ton impersonnel (ni tutoiement ni impératif : « Cliquer sur… », « le joueur », « le
   publieur »), seuls les libellés de l'interface, qui tutoient, cités tels quels ; liens relatifs (`page.md#ancre`) ;
-  pas de HTML (chevrons entre accents graves). `npm run docs:verifier` le contrôle.
+  pas de HTML (chevrons entre accents graves). `npm run docs:check` le contrôle.
 - Interface et messages de l'application en français, en tutoyant l'utilisateur.
 - Avant de modifier le code, lire la section « Référence technique » de `docs/developpement.md` : rôle de chaque
   fichier, conventions des releases, faits constatés sur CurseForge et pièges connus (par exemple : `src/core` n'importe

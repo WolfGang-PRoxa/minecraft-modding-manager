@@ -59,7 +59,7 @@ jobs:
         shell: bash
         run: npx tsx scripts/changelog.ts --notes "${{ steps.version.outputs.version }}" --sortie release-notes.md
 
-      # Vérifie aussi la documentation intégrée (npm run build lance docs:verifier).
+      # Vérifie aussi la documentation intégrée (npm run build lance docs:check).
       - run: npm run build:win
 
       - name: Préparer l'installeur à signer

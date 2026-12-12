@@ -3,7 +3,7 @@ import { watch, type FSWatcher } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import type { ActionResult, PackSettings, PublishResult, RangerOrders, UpdateChannel } from '../shared/studio';
+import type { ActionResult, PackSettings, PublishResult, OrganizeOrders, UpdateChannel } from '../shared/studio';
 import { appUpdateTask } from './appUpdate';
 import { maintenanceTask, registerMaintenanceIpc, stopMaintenance } from './maintenance';
 import { openFolder, OpenFolderError } from './openFolder';
@@ -214,10 +214,10 @@ export async function registerStudio(window: () => BrowserWindow | null): Promis
     }
   });
 
-  ipcMain.handle('studio:rangerPlan', (_e, orders?: RangerOrders) => service.rangerPlan(orders));
-  ipcMain.handle('studio:applyRanger', async (_e, orders?: RangerOrders) => {
+  ipcMain.handle('studio:organizePlan', (_e, orders?: OrganizeOrders) => service.organizePlan(orders));
+  ipcMain.handle('studio:applyOrganize', async (_e, orders?: OrganizeOrders) => {
     try {
-      return { ok: true, renamed: await service.applyRanger(orders) };
+      return { ok: true, renamed: await service.applyOrganize(orders) };
     } catch (err) {
       return { ok: false, error: describeError(err) };
     }

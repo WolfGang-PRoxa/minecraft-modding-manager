@@ -7,16 +7,17 @@ import { StudioError } from '../studio/analyze';
 import { CONTENT_KINDS, type ContentKind } from '../../shared/content';
 import { packOf } from './refs';
 import { command, type CommandContext } from './registry';
+import { formatList, t } from '../../shared/i18n';
 
 const modParam = z
   .string()
   .min(1)
-  .describe('Le contenu (mod, pack de ressources, shader) : nom de son dossier, identifiant publié ou nom affiché.');
+  .describe('The content (mod, resource pack, shader): its folder name, published ID or display name.');
 const modVersionParam = z
   .string()
   .min(1)
   .describe(
-    'Version : celle du jar pour un mod (« 1.2.0-26.3 »), le numéro pour un pack de ressources ou un shader (« 3 »), comme l’affiche « content versions ».',
+    'Version: the jar’s for a mod (“1.2.0-26.3”), the number for a resource pack or a shader (“3”), as shown by “content versions”.',
   );
 
 /** Un contenu qui n'est pas un modpack ; `kinds` : ceux acceptés par la commande. */
@@ -28,7 +29,14 @@ async function modOf(
   const pack = await packOf(ctx, ref);
   if (!kinds.includes(pack.type)) {
     throw new StudioError(
-      `${pack.folder} est un ${CONTENT_KINDS[pack.type].label} : cette commande vise les ${kinds.map((k) => CONTENT_KINDS[k].plural).join(' ou les ')}.`,
+      t('cli.wrongKind', {
+        folder: pack.folder,
+        label: CONTENT_KINDS[pack.type].label,
+        kinds: formatList(
+          kinds.map((k) => CONTENT_KINDS[k].plural),
+          'disjunction',
+        ),
+      }),
     );
   }
   return pack;
@@ -36,23 +44,17 @@ async function modOf(
 
 export const contentCreate = command({
   name: 'content create',
-  summary: 'Crée un mod, un pack de ressources ou un shader dans le dossier des contenus.',
+  summary: 'Creates a mod, a resource pack or a shader in the contents folder.',
   description:
-    'Mod (type mod) : depuis le dossier où son projet dépose ses jars (releases, build/libs…), qui reste lié ; nom, ' +
-    'identifiant, description et icône viennent du jar le plus récent, seule sa version est importée sauf versions. ' +
-    'Pack de ressources (resourcepack) ou shader : depuis le dossier du pack en cours de création (qui reste lié, et ' +
-    'dont la v1 est zippée) ou depuis un zip (copié comme v1). Le dossier source n’est jamais modifié.',
+    'Mod (type mod): from the folder where its project drops its jars (releases, build/libs…), which stays linked; name, ID, description and icon come from the latest jar, and only its version is imported unless versions is given. Resource pack (resourcepack) or shader: from the folder of the pack being made (which stays linked, and whose v1 is zipped) or from a zip (copied as v1). The source folder is never changed.',
   params: z.object({
-    source: z
-      .string()
-      .min(1)
-      .describe('Chemin absolu : dossier des jars d’un mod ou d’un plugin, dossier ou zip d’un pack.'),
-    type: z.enum(['mod', 'resourcepack', 'shader', 'plugin']).optional().describe('Type de contenu (mod par défaut).'),
-    versions: z.array(z.string().min(1)).optional().describe('Mod : versions à importer ; par défaut la plus récente.'),
+    source: z.string().min(1).describe('Absolute path: jars folder of a mod or a plugin, folder or zip of a pack.'),
+    type: z.enum(['mod', 'resourcepack', 'shader', 'plugin']).optional().describe('Content type (mod by default).'),
+    versions: z.array(z.string().min(1)).optional().describe('Mod: versions to import; the latest by default.'),
   }),
   kind: 'write',
   async run({ source, type, versions }, ctx) {
-    if (!isAbsolute(source)) throw new StudioError('Donne un chemin absolu.');
+    if (!isAbsolute(source)) throw new StudioError(t('cli.giveAbsolutePath'));
     const kind = type ?? 'mod';
     const folder =
       kind === 'mod' || kind === 'plugin'
@@ -60,30 +62,33 @@ export const contentCreate = command({
         : await ctx.service.createPackContent(kind, source);
     return { folder, type: kind };
   },
-  print: (r) => `${CONTENT_KINDS[r.type].label.replace(/^./, (c) => c.toUpperCase())} créé : ${r.folder}.`,
+  print: (r) =>
+    t('cli.contentCreated', {
+      label: CONTENT_KINDS[r.type].label.replace(/^./, (c) => c.toUpperCase()),
+      folder: r.folder,
+    }),
 });
 
 export const contentZip = command({
   name: 'content zip',
-  summary: 'Zippe le dossier lié d’un pack de ressources ou d’un shader comme sa version suivante.',
+  summary: 'Zips the linked folder of a resource pack or a shader as its next version.',
   params: z.object({ pack: modParam }),
   kind: 'write',
   async run({ pack: ref }, ctx) {
     const pack = await modOf(ctx, ref, ['resourcepack', 'shader']);
     return { folder: pack.folder, number: await ctx.service.zipContentVersion(pack.folder) };
   },
-  print: (r) => `v${r.number} de ${r.folder} créée depuis son dossier.`,
+  print: (r) => t('cli.vCreatedFolder', { number: r.number, folder: r.folder }),
 });
 
 export const contentMinecraft = command({
   name: 'content minecraft',
-  summary: 'Donne les versions de Minecraft d’un pack de ressources, d’un shader ou d’un plugin.',
+  summary: 'Gives the Minecraft versions of a resource pack, a shader or a plugin.',
   description:
-    'Elles remplacent celles du fichier (pack.mcmeta, api-version d’un plugin, qui n’est que la plus ancienne visée) ; ' +
-    'une liste vide revient à celles du fichier. Un shader ne les déclare pas. CurseForge, Modrinth et Hangar les exigent.',
+    'They replace the file’s (pack.mcmeta, a plugin’s api-version, which is only the oldest targeted); an empty list goes back to the file’s. A shader doesn’t declare them. CurseForge, Modrinth and Hangar require them.',
   params: z.object({
     pack: modParam,
-    versions: z.array(z.string().min(1)).describe('Versions de Minecraft (« 26.3 »).'),
+    versions: z.array(z.string().min(1)).describe('Minecraft versions (“26.3”).'),
   }),
   kind: 'write',
   async run({ pack: ref, versions }, ctx) {
@@ -92,14 +97,14 @@ export const contentMinecraft = command({
   },
   print: (r) =>
     r.versions.length
-      ? `${r.folder} : Minecraft ${r.versions.join(', ')}.`
-      : `${r.folder} : versions lues dans le zip.`,
+      ? t('cli.minecraft', { folder: r.folder, join: r.versions.join(', ') })
+      : t('cli.versionsReadZip', { folder: r.folder }),
 });
 
 export const contentVersions = command({
   name: 'content versions',
   summary:
-    'Versions d’un mod, d’un pack de ressources ou d’un shader (état sur GitHub et CurseForge), et pour un mod celles de son dossier lié à importer.',
+    'Versions of a mod, a resource pack or a shader (status on GitHub and CurseForge), and for a mod those of its linked folder to import.',
   params: z.object({ pack: modParam }),
   kind: 'read',
   async run({ pack: ref }, ctx) {
@@ -127,75 +132,82 @@ export const contentVersions = command({
   },
   print: (r) =>
     [
-      ...r.versions.map(
-        (v) =>
-          `${v.version} — ${v.files.map((f) => f.file).join(', ')} · GitHub : ${v.github}${v.curseforgeFileId ? ` · CurseForge : fichier ${v.curseforgeFileId}` : ''}`,
+      ...r.versions.map((v) =>
+        t('cli.github', {
+          version: v.version,
+          join: v.files.map((f) => f.file).join(', '),
+          github: v.github,
+          value: v.curseforgeFileId ? t('cli.curseforgeFile', { curseforgeFileId: v.curseforgeFileId }) : '',
+        }),
       ),
-      ...(r.versions.length ? [] : ['Aucune version dans le Studio.']),
-      ...(r.toImport.length ? [`À importer depuis ${r.source} : ${r.toImport.map((v) => v.version).join(', ')}`] : []),
+      ...(r.versions.length ? [] : [t('cli.noVersionStudio')]),
+      ...(r.toImport.length
+        ? [t('cli.import', { source: r.source, join: r.toImport.map((v) => v.version).join(', ') })]
+        : []),
       ...r.errors.map((e) => `⚠ ${e}`),
     ].join('\n'),
 });
 
 export const contentImport = command({
   name: 'content import',
-  summary: 'Copie dans le Studio des versions du dossier lié d’un mod (par défaut la plus récente qui manque).',
+  summary: 'Copies versions from a mod’s linked folder into the Studio (by default the latest one missing).',
   params: z.object({
     pack: modParam,
-    versions: z.array(z.string().min(1)).optional().describe('Versions à importer.'),
+    versions: z.array(z.string().min(1)).optional().describe('Versions to import.'),
   }),
   kind: 'write',
   async run({ pack: ref, versions }, ctx) {
     const pack = await modOf(ctx, ref, ['mod', 'plugin']);
     return { folder: pack.folder, imported: await ctx.service.importModVersions(pack.folder, versions) };
   },
-  print: (r) => `Importé dans ${r.folder} : ${r.imported.join(', ')}.`,
+  print: (r) => t('cli.importedInto', { folder: r.folder, join: r.imported.join(', ') }),
 });
 
 export const contentSource = command({
   name: 'content source',
-  summary: 'Lie un contenu à son dossier (jars d’un mod, dossier d’un pack en cours de création), ou retire ce lien.',
+  summary: 'Links a content to its folder (a mod’s jars, the folder of a pack being made), or removes this link.',
   params: z.object({
     pack: modParam,
-    source: z.string().min(1).optional().describe('Chemin absolu du dossier.'),
-    unlink: z.boolean().optional().describe('Retirer le lien.'),
+    source: z.string().min(1).optional().describe('Absolute path of the folder.'),
+    unlink: z.boolean().optional().describe('Remove the link.'),
   }),
   kind: 'write',
   async run({ pack: ref, source, unlink }, ctx) {
-    if (!source === !unlink) throw new StudioError('Donne soit source, soit unlink.');
-    if (source && !isAbsolute(source)) throw new StudioError('Donne le chemin absolu du dossier.');
+    if (!source === !unlink) throw new StudioError(t('cli.giveSourceOrUnlink'));
+    if (source && !isAbsolute(source)) throw new StudioError(t('cli.giveAbsolutePathFolder'));
     const pack = await modOf(ctx, ref);
     await ctx.service.linkModSource(pack.folder, source ?? null);
     return { folder: pack.folder, source: source ?? null };
   },
   print: (r) =>
-    r.source ? `${r.folder} prend ses versions dans ${r.source}.` : `${r.folder} n’est plus lié à aucun dossier.`,
+    r.source
+      ? t('cli.takesVersions', { folder: r.folder, source: r.source })
+      : t('cli.noLongerLinkedAny', { folder: r.folder }),
 });
 
 export const contentNotes = command({
   name: 'content notes',
-  summary:
-    'Écrit les notes d’une version d’un contenu (Markdown), affichées dans la release GitHub, sur CurseForge et Modrinth.',
+  summary: 'Writes the notes of a content version (Markdown), shown in the GitHub release, on CurseForge and Modrinth.',
   params: z.object({
     pack: modParam,
     version: modVersionParam,
-    notes: z.string().describe('Texte complet des notes ; vide pour les effacer.'),
+    notes: z.string().describe('Full text of the notes; empty to clear them.'),
   }),
   kind: 'write',
   async run({ pack: ref, version, notes }, ctx) {
     const pack = await modOf(ctx, ref);
     if (!pack.contentVersions.some((v) => v.version === version))
-      throw new StudioError(`${pack.folder} n’a pas de version ${version}.`);
+      throw new StudioError(t('engine.noVersion2', { folder: pack.folder, version }));
     await ctx.service.setNotes(pack.folder, version, notes);
     return { folder: pack.folder, version };
   },
-  print: (r) => `Notes de la version ${r.version} de ${r.folder} enregistrées.`,
+  print: (r) => t('cli.notesVersionSaved', { version: r.version, folder: r.folder }),
 });
 
 export const contentDelete = command({
   name: 'content delete',
   summary:
-    'Supprime une version d’un contenu : ses fichiers à la corbeille, sa release retirée de GitHub. Ses fichiers CurseForge et Modrinth restent.',
+    'Deletes a content version: its files go to the Recycle Bin, its release is removed from GitHub. Its CurseForge and Modrinth files stay.',
   params: z.object({ pack: modParam, version: modVersionParam }),
   kind: 'destructive',
   async run({ pack: ref, version }, ctx) {
@@ -205,22 +217,23 @@ export const contentDelete = command({
     return { folder: pack.folder, version, releasesRemoved: result.done };
   },
   print: (r) =>
-    `Version ${r.version} de ${r.folder} supprimée${r.releasesRemoved ? ', release retirée de GitHub' : ''}.`,
+    t('cli.versionDeleted', {
+      version: r.version,
+      folder: r.folder,
+      value: r.releasesRemoved ? t('cli.releaseRemovedGithub') : '',
+    }),
 });
 
 export const contentCurseforge = command({
   name: 'content curseforge',
   summary:
-    'Met une version d’un mod, d’un pack de ressources ou d’un shader en ligne sur son projet CurseForge (elle passe ensuite en modération). Pas les plugins.',
+    'Puts a version of a mod, a resource pack or a shader online on its CurseForge project (it then goes through moderation). Not plugins.',
   description:
-    'Chaque fichier est envoyé (nommé comme le jar sans « .jar » pour un mod, « <nom> v<N> » pour un pack), avec ses versions de Minecraft, son chargeur, son côté ' +
-    '(client, serveur) et ses dépendances obligatoires dont l’identifiant est aussi un projet CurseForge (fabric-api…). ' +
-    'Irréversible : montre au publieur la version, ses notes et le type avant. Seule une version plus récente que ' +
-    'celles déjà envoyées est acceptée. Le projet se lie avec « curseforge link ».',
+    'Each file is sent (named like the jar without “.jar” for a mod, “<name> v<N>” for a pack), with its Minecraft versions, its loader, its side (client, server) and its required dependencies whose ID is also a CurseForge project (fabric-api…). Irreversible: show the publisher the version, its notes and the type first. Only a version newer than the ones already sent is accepted. The project is linked with “curseforge link”.',
   params: z.object({
     pack: modParam,
     version: modVersionParam,
-    releaseType: z.enum(['release', 'beta', 'alpha']).optional().describe('Type de version (release par défaut).'),
+    releaseType: z.enum(['release', 'beta', 'alpha']).optional().describe('Release type (release by default).'),
   }),
   kind: 'destructive',
   async run({ pack: ref, version, releaseType }, ctx) {
@@ -237,9 +250,9 @@ export const contentCurseforge = command({
   },
   print: (r) =>
     [
-      `Version ${r.version} envoyée sur CurseForge (fichier ${r.fileIds.join(', ')}), en modération.`,
+      t('cli.versionSentCurseforgeFile', { version: r.version, join: r.fileIds.join(', ') }),
       ...(r.unknownDependencies.length
-        ? [`Dépendances introuvables sur CurseForge, à lier depuis le site : ${r.unknownDependencies.join(', ')}.`]
+        ? [t('cli.dependenciesNotFoundCurseforge', { join: r.unknownDependencies.join(', ') })]
         : []),
       ...(r.url ? [r.url] : []),
     ].join('\n'),

@@ -83,3 +83,17 @@ export function t(key: string, vars?: Vars, lang: Language = current): string {
 export function formatList(items: readonly string[], type: 'conjunction' | 'disjunction' = 'conjunction'): string {
   return new Intl.ListFormat(LOCALES[current], { type }).format(items);
 }
+
+let fromEnglish: Map<string, string> | null = null;
+
+/**
+ * Un texte écrit en anglais dans le code (description d'une commande de `mpm`, que le serveur MCP donne toujours en
+ * anglais), dans la langue du processus : il est retrouvé parmi les textes anglais des dictionnaires. Un texte
+ * inconnu est renvoyé tel quel.
+ */
+export function translateFromEnglish(text: string): string {
+  if (current === 'en') return text;
+  fromEnglish ??= new Map(Object.entries(dictionaries.en).map(([key, value]) => [value, key]));
+  const key = fromEnglish.get(text);
+  return key ? t(key) : text;
+}

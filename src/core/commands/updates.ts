@@ -4,29 +4,25 @@ import { CurseForgeClient } from '../curseforgeApi';
 import { trialPathOf } from '../trialUpdates';
 import { profileFor, target } from './refs';
 import { command } from './registry';
+import { t } from '../../shared/i18n';
 
-const RELEASE = ['', '', ' (bêta)', ' (alpha)'];
+const RELEASE = ['', '', t('cli.beta'), t('cli.alpha')];
 
 function printUpdate(u: AddonUpdate): string {
-  const to = `${u.to.fileName}${RELEASE[u.to.releaseType] ?? ''}${u.downloadable ? '' : ' (à faire dans CurseForge)'}`;
-  if (!u.from) return `  + ${u.name} : ${to} (dépendance de ${u.requiredBy.join(', ')})`;
+  const to = `${u.to.fileName}${RELEASE[u.to.releaseType] ?? ''}${u.downloadable ? '' : t('cli.doCurseforge2')}`;
+  if (!u.from) return t('cli.dependency', { name: u.name, to, join: u.requiredBy.join(', ') });
   return `  ~ ${u.name} : ${u.from.fileName} → ${to}`;
 }
 
 export const updatesCheck = command({
   name: 'updates check',
   summary:
-    'Cherche sur CurseForge les mises à jour des mods, packs de textures et shaders d’un profil (sans rien changer).',
+    'Looks on CurseForge for updates of a profile’s mods, resource packs and shaders (without changing anything).',
   description:
-    'Même version de Minecraft et même chargeur que le profil ; dépendances obligatoires manquantes ajoutées. Demande la ' +
-    'clé de l’API CurseForge (curseforge status). Les fichiers posés à la main (untracked) ne sont jamais mis à jour. ' +
-    'Pour juger une mise à jour, lis ses notes de version avec « updates changelog ».',
+    'Same Minecraft version and same loader as the profile; missing required dependencies added. Needs the CurseForge API key (curseforge status). Files put there by hand (untracked) are never updated. To judge an update, read its release notes with “updates changelog”.',
   params: z.object({
     ...target,
-    beta: z
-      .boolean()
-      .optional()
-      .describe('Accepter aussi les versions bêta (par défaut : versions stables seulement).'),
+    beta: z.boolean().optional().describe('Also accept beta versions (by default: stable versions only).'),
   }),
   kind: 'read',
   async run({ pack, profile, beta }, ctx) {
@@ -34,64 +30,64 @@ export const updatesCheck = command({
   },
   print: (plan: UpdatePlan) =>
     [
-      `${plan.profile} — Minecraft ${plan.minecraftVersion}${plan.modLoader ? ` · ${plan.modLoader}` : ''} · ${plan.checked} projet(s) vérifié(s)`,
-      ...(plan.updates.length ? plan.updates.map(printUpdate) : ['  Tout est à jour.']),
+      t('cli.projectsChecked', {
+        count: plan.checked,
+        profile: plan.profile,
+        minecraft: plan.minecraftVersion,
+        loader: plan.modLoader ? ` · ${plan.modLoader}` : '',
+      }),
+      ...(plan.updates.length ? plan.updates.map(printUpdate) : [t('cli.everythingUpDate')]),
       ...plan.warnings.map((w) => `  ⚠ ${w}`),
-      ...(plan.untracked.length ? [`  Posés à la main, non suivis : ${plan.untracked.join(', ')}`] : []),
+      ...(plan.untracked.length ? [t('cli.putThereHandNot', { join: plan.untracked.join(', ') })] : []),
     ].join('\n'),
 });
 
 export const updatesApply = command({
   name: 'updates apply',
-  summary:
-    'Crée la copie d’essai « <profil> (essai) » avec les mises à jour du profil ; le profil d’origine n’est pas touché.',
+  summary: 'Creates the trial copy “<profile> (essai)” with the profile’s updates; the original profile isn’t touched.',
   description:
-    'L’essai apparaît dans CurseForge après sa relance : le publieur peut y jouer. Une mise à jour dont l’auteur interdit ' +
-    'le téléchargement hors de CurseForge est laissée de côté (skipped) : elle se fait dans CurseForge. Ensuite : ' +
-    '« updates promote » reporte l’essai dans le profil d’origine, « updates discard » l’abandonne.',
+    'The trial shows up in CurseForge after it restarts: the publisher can play it. An update whose author forbids downloading outside CurseForge is left out (skipped): it is done in CurseForge. Then: “updates promote” carries the trial over into the original profile, “updates discard” drops it.',
   params: z.object({
     ...target,
-    beta: z.boolean().optional().describe('Accepter aussi les versions bêta.'),
+    beta: z.boolean().optional().describe('Also accept beta versions.'),
     only: z
       .array(z.number().int().positive())
       .optional()
-      .describe('Seulement ces projets CurseForge (projectId de « updates check »).'),
+      .describe('Only these CurseForge projects (projectId from “updates check”).'),
   }),
   kind: 'write',
   async run({ pack, profile, beta, only }, ctx) {
     const path = await profileFor(ctx, pack, profile);
     return ctx.service.applyUpdatesToTrial(path, { channel: beta ? 'beta' : 'release', only }, (done, total, name) =>
-      ctx.progress(name ? `Mise à jour : ${name}` : 'Mises à jour appliquées', done, total),
+      ctx.progress(name ? t('cli.update', { name }) : t('cli.updatesApplied'), done, total),
     );
   },
   print: (result: TrialResult) =>
     [
-      `Essai créé : ${result.trialPath}`,
+      t('cli.trialCreated', { trialPath: result.trialPath }),
       ...result.applied.map(printUpdate),
       ...result.skipped.map((s) => `  ✖ ${s.update.name} : ${s.reason}`),
-      'Relance CurseForge pour le voir et y jouer, puis « updates promote » (garder) ou « updates discard » (abandonner).',
+      t('cli.restartCurseforgeSeePlay'),
     ].join('\n'),
 });
 
 export const updatesPromote = command({
   name: 'updates promote',
-  summary: 'Reporte l’essai validé dans le profil d’origine, puis met l’essai à la corbeille.',
+  summary: 'Carries the approved trial over into the original profile, then moves the trial to the Recycle Bin.',
   description:
-    'Seuls les fichiers des projets changés ou ajoutés sont reportés ; mondes, réglages et mods désactivés du profil ' +
-    'd’origine restent les siens. CurseForge est fermé le temps de l’écriture, puis rouvert. Refusé si Minecraft tourne ' +
-    'depuis le profil ou son essai. Ensuite, « versions create » en fait une nouvelle version du modpack.',
+    'Only the files of changed or added projects are carried over; worlds, settings and disabled mods of the original profile stay its own. CurseForge is closed while writing, then reopened. Refused if Minecraft is running from the profile or its trial. Then, “versions create” makes it a new version of the modpack.',
   params: z.object(target),
   kind: 'destructive',
   async run({ pack, profile }, ctx) {
     const path = await profileFor(ctx, pack, profile);
     return { profile: path, promoted: await ctx.service.promoteTrial(path) };
   },
-  print: ({ promoted }) => `Essai reporté : ${promoted.join(', ') || 'rien à reporter'}.`,
+  print: ({ promoted }) => t('cli.trialCarriedOver', { value: promoted.join(', ') || t('cli.nothingCarryOver') }),
 });
 
 export const updatesDiscard = command({
   name: 'updates discard',
-  summary: 'Abandonne l’essai d’un profil (corbeille) ; le profil d’origine n’est pas touché.',
+  summary: 'Drops a profile’s trial (Recycle Bin); the original profile isn’t touched.',
   params: z.object(target),
   kind: 'destructive',
   async run({ pack, profile }, ctx) {
@@ -99,7 +95,7 @@ export const updatesDiscard = command({
     await ctx.service.discardTrial(path);
     return { trial: trialPathOf(path) };
   },
-  print: ({ trial }) => `${trial} est à la corbeille.`,
+  print: ({ trial }) => t('cli.recycleBin', { trial }),
 });
 
 /** Texte brut d'un changelog HTML (assez pour être lu dans un terminal ou par Claude). */
@@ -121,10 +117,10 @@ export function htmlToText(html: string): string {
 
 export const updatesChangelog = command({
   name: 'updates changelog',
-  summary: 'Notes de version d’un fichier CurseForge (texte), pour juger une mise à jour avant de l’appliquer.',
+  summary: 'Release notes of a CurseForge file (text), to judge an update before applying it.',
   params: z.object({
-    project: z.number().int().positive().describe('Projet CurseForge (projectId de « updates check »).'),
-    file: z.number().int().positive().describe('Fichier (to.fileId de « updates check »).'),
+    project: z.number().int().positive().describe('CurseForge project (projectId from “updates check”).'),
+    file: z.number().int().positive().describe('File (to.fileId from “updates check”).'),
   }),
   kind: 'read',
   async run({ project, file }) {
@@ -132,5 +128,5 @@ export const updatesChangelog = command({
     const text = htmlToText(await client.getChangelog(project, file));
     return { project, file, changelog: text.length > 20_000 ? `${text.slice(0, 20_000)}\n…` : text };
   },
-  print: ({ changelog }) => changelog || '(pas de notes de version)',
+  print: ({ changelog }) => changelog || t('cli.noReleaseNotes'),
 });

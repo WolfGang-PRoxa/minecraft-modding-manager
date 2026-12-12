@@ -1,6 +1,6 @@
 // Vérifie la documentation intégrée à l'application et l'historique des versions :
 //
-//   npm run docs:verifier
+//   npm run docs:check
 //
 // Le sommaire (docs/README.md) liste chaque page de docs/, chaque page commence par son titre, les liens mènent à
 // un fichier existant et à une ancre existante (calculée comme sur GitHub), le texte ne contient pas de HTML (que

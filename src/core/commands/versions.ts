@@ -2,20 +2,19 @@ import { z } from 'zod';
 import { StudioError } from '../studio/analyze';
 import { findProfile, packOf, packParam, profileParam } from './refs';
 import { command } from './registry';
+import { t } from '../../shared/i18n';
 
-const fileParam = z.string().min(1).describe('Nom du zip dans le dossier du modpack (par exemple Mon_Pack-v3.zip).');
+const fileParam = z.string().min(1).describe('Name of the zip in the modpack folder (for example My_Pack-v3.zip).');
 
 export const versionsCreate = command({
   name: 'versions create',
-  summary: 'Crée la prochaine version d’un modpack en zippant un profil CurseForge.',
+  summary: 'Creates a modpack’s next version by zipping a CurseForge profile.',
   description:
-    'Les données du joueur (mondes, captures, journaux…) et les fichiers exclus du modpack ne sont pas zippés. ' +
-    'La version reste locale tant qu’elle n’est pas publiée (« publish plan » puis « publish apply »). Le profil ' +
-    'devient la source du modpack (« profiles list » compare ensuite ses mods à ceux des versions).',
+    'The player’s data (worlds, screenshots, logs…) and the modpack’s excluded files are not zipped. The version stays local until it is published (“publish plan” then “publish apply”). The profile becomes the modpack’s source (“profiles list” then compares its mods with the versions’).',
   params: z.object({
     pack: packParam,
     profile: profileParam,
-    includeSaves: z.boolean().optional().describe('Inclure les mondes (dossier saves).'),
+    includeSaves: z.boolean().optional().describe('Include worlds (saves folder).'),
   }),
   kind: 'write',
   async run({ pack: ref, profile: profileRef, includeSaves }, ctx) {
@@ -25,19 +24,19 @@ export const versionsCreate = command({
       pack.folder,
       profile.path,
       includeSaves ?? false,
-      (done, total) => ctx.progress('Création du zip', done, total),
+      (done, total) => ctx.progress(t('cli.creatingZip'), done, total),
       ctx.signal,
     );
     return { folder: pack.folder, file: fileName, profile: profile.name };
   },
-  print: ({ folder, file }) => `${file} créé dans ${folder}.`,
+  print: ({ folder, file }) => t('cli.created', { file, folder }),
 });
 
 export const versionsDelete = command({
   name: 'versions delete',
-  summary: 'Supprime une version : son zip part à la corbeille et sa release est retirée de GitHub.',
-  description: 'Son numéro reste pris : la version suivante ne le réutilise pas.',
-  params: z.object({ pack: packParam, version: z.number().int().positive().describe('Numéro de la version.') }),
+  summary: 'Deletes a version: its zip goes to the Recycle Bin and its release is removed from GitHub.',
+  description: 'Its number stays taken: the next version doesn’t reuse it.',
+  params: z.object({ pack: packParam, version: z.number().int().positive().describe('Version number.') }),
   kind: 'destructive',
   async run({ pack: ref, version }, ctx) {
     const pack = await packOf(ctx, ref);
@@ -45,12 +44,12 @@ export const versionsDelete = command({
     if (!result.ok) throw new StudioError(result.error);
     return { folder: pack.folder, version, releasesRemoved: result.done };
   },
-  print: ({ folder, version }) => `v${version} de ${folder} supprimée.`,
+  print: ({ folder, version }) => t('cli.vDeleted', { version, folder }),
 });
 
 export const versionsStrip = command({
   name: 'versions strip',
-  summary: 'Retire d’un zip du modpack les fichiers exclus dans ses réglages (le zip est réécrit).',
+  summary: 'Removes from a modpack zip the files excluded in its settings (the zip is rewritten).',
   params: z.object({ pack: packParam, file: fileParam }),
   kind: 'destructive',
   async run({ pack: ref, file }, ctx) {
@@ -58,22 +57,22 @@ export const versionsStrip = command({
     const removed = await ctx.service.stripExcluded(
       pack.folder,
       file,
-      (done, total) => ctx.progress('Réécriture du zip', done, total),
+      (done, total) => ctx.progress(t('cli.rewritingZip'), done, total),
       ctx.signal,
     );
     return { folder: pack.folder, file, removed };
   },
-  print: ({ file, removed }) => `${removed} fichier(s) retiré(s) de ${file}.`,
+  print: ({ file, removed }) => t('cli.filesRemovedFrom', { count: removed, file }),
 });
 
 export const versionsContents = command({
   name: 'versions contents',
-  summary: 'Contenu d’un zip du modpack : ses mods (avec leur projet CurseForge) et ses fichiers.',
-  description: 'Sans path, seuls les dossiers de premier niveau sont détaillés (nombre de fichiers et taille).',
+  summary: 'Contents of a modpack zip: its mods (with their CurseForge project) and its files.',
+  description: 'Without path, only top-level folders are detailed (number of files and size).',
   params: z.object({
     pack: packParam,
     file: fileParam,
-    path: z.string().optional().describe('Ne lister que les fichiers sous ce dossier (par exemple config).'),
+    path: z.string().optional().describe('Only list the files under this folder (for example config).'),
   }),
   kind: 'read',
   async run({ pack: ref, file, path }, ctx) {
@@ -108,11 +107,11 @@ export const versionsContents = command({
 
 export const versionsFile = command({
   name: 'versions file',
-  summary: 'Lit un fichier texte d’un zip du modpack (configuration, script…), coupé à 256 Ko.',
+  summary: 'Reads a text file from a modpack zip (configuration, script…), cut at 256 KB.',
   params: z.object({
     pack: packParam,
     file: fileParam,
-    path: z.string().min(1).describe('Chemin du fichier dans l’instance.'),
+    path: z.string().min(1).describe('Path of the file in the instance.'),
   }),
   kind: 'read',
   async run({ pack: ref, file, path }, ctx) {
@@ -122,5 +121,5 @@ export const versionsFile = command({
     if (preview.kind === 'image') return { path, kind: 'image' };
     return { path, kind: preview.kind };
   },
-  print: (result) => result.text ?? `${result.path} : fichier ${result.kind}, non affichable.`,
+  print: (result) => result.text ?? t('cli.fileCanTShown', { path: result.path, kind: result.kind }),
 });
