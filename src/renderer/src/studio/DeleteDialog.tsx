@@ -41,7 +41,7 @@ function describe(target: DeleteTarget, overview: StudioOverview): Description |
       subtitle: several || target.orphan ? target.versions.map((v) => `v${v}`).join(', ') : target.name,
       subject:
         several || target.orphan
-          ? `« ${target.name} »`
+          ? t('common.quoted', { name: target.name })
           : t('studio.delete.v2', { value: target.versions[0], name: target.name }),
       step: t('studio.delete.removingGithub'),
       points: [
@@ -72,7 +72,7 @@ function describe(target: DeleteTarget, overview: StudioOverview): Description |
     return {
       title: t('studio.delete.delete2', { name: pack.name }),
       subtitle: t('studio.delete.versionsInFolder', { count: versions.length, folder: pack.folder }),
-      subject: `« ${pack.name} »`,
+      subject: t('common.quoted', { name: pack.name }),
       step: online > 0 ? trashAndGitHub() : trashOnly(),
       points: [
         online > 0

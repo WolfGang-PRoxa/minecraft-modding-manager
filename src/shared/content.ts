@@ -2,6 +2,7 @@
 // releases GitHub. Jamais `pack-` ni `modpack.json` pour un autre type que le modpack : les applications installées
 // (jusqu'à la 1.9.3) affichent comme modpack toute release qui porte l'un ou l'autre.
 import { CONTENT_MANIFEST_ASSET, MODPACK_MANIFEST_ASSET, MODPACK_TAG_PREFIX } from './config';
+import { t } from './i18n';
 
 export type ContentKind = 'modpack' | 'mod' | 'resourcepack' | 'shader' | 'plugin';
 
@@ -75,8 +76,12 @@ export interface ContentKindInfo {
 
 export const CONTENT_KINDS: Record<ContentKind, ContentKindInfo> = {
   modpack: {
-    label: 'modpack',
-    plural: 'modpacks',
+    get label() {
+      return t('content.kind.modpack');
+    },
+    get plural() {
+      return t('content.kinds.modpack');
+    },
     tagPrefix: MODPACK_TAG_PREFIX,
     manifest: MODPACK_MANIFEST_ASSET,
     versioning: 'number',
@@ -85,8 +90,12 @@ export const CONTENT_KINDS: Record<ContentKind, ContentKindInfo> = {
     modrinth: 'modpack',
   },
   mod: {
-    label: 'mod',
-    plural: 'mods',
+    get label() {
+      return t('content.kind.mod');
+    },
+    get plural() {
+      return t('content.kinds.mod');
+    },
     tagPrefix: 'mod-',
     manifest: CONTENT_MANIFEST_ASSET,
     versioning: 'declared',
@@ -95,8 +104,12 @@ export const CONTENT_KINDS: Record<ContentKind, ContentKindInfo> = {
     modrinth: 'mod',
   },
   resourcepack: {
-    label: 'pack de ressources',
-    plural: 'packs de ressources',
+    get label() {
+      return t('content.kind.resourcepack');
+    },
+    get plural() {
+      return t('content.kinds.resourcepack');
+    },
     tagPrefix: 'rp-',
     manifest: CONTENT_MANIFEST_ASSET,
     versioning: 'number',
@@ -105,8 +118,12 @@ export const CONTENT_KINDS: Record<ContentKind, ContentKindInfo> = {
     modrinth: 'resourcepack',
   },
   shader: {
-    label: 'shader',
-    plural: 'shaders',
+    get label() {
+      return t('content.kind.shader');
+    },
+    get plural() {
+      return t('content.kinds.shader');
+    },
     tagPrefix: 'shader-',
     manifest: CONTENT_MANIFEST_ASSET,
     versioning: 'number',
@@ -115,8 +132,12 @@ export const CONTENT_KINDS: Record<ContentKind, ContentKindInfo> = {
     modrinth: 'shader',
   },
   plugin: {
-    label: 'plugin',
-    plural: 'plugins',
+    get label() {
+      return t('content.kind.plugin');
+    },
+    get plural() {
+      return t('content.kinds.plugin');
+    },
     tagPrefix: 'plugin-',
     manifest: CONTENT_MANIFEST_ASSET,
     versioning: 'declared',

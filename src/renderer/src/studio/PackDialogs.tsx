@@ -7,6 +7,7 @@ import { Notes } from '../components/Notes';
 import { formatBytes, formatLoader, formatRelative } from '../lib/format';
 import { Field, Modal, ProgressBar, Spinner, TextArea, TextInput } from './Modal';
 import { errorMessage, openLink, useStudio } from './store';
+import { t } from '../lib/i18n';
 
 function usePack(folder: string) {
   return useStudio((s) => s.overview?.packs.find((p) => p.folder === folder) ?? null);
@@ -25,24 +26,25 @@ export function NewPackDialog() {
 
   async function create() {
     setSaving(true);
-    if (await run(window.studio.createPack(name), `Modpack « ${name.trim()} » créé`)) close();
+    if (await run(window.studio.createPack(name), t('studio.packDialog.modpackCreated', { trim: name.trim() })))
+      close();
     setSaving(false);
   }
 
   return (
     <Modal
-      title="Nouveau modpack"
-      subtitle="Crée son dossier : tu y déposeras ensuite les zips de chaque mise à jour."
+      title={t('studio.packDialog.newModpack')}
+      subtitle={t('studio.packDialog.createsFolderWillThen')}
       onClose={close}
       width="max-w-lg"
       footer={
         <>
           <div className="flex-1" />
           <Button variant="ghost" onClick={close}>
-            Annuler
+            {t('common.cancel')}
           </Button>
           <Button variant="primary" icon={FolderPlus} disabled={!folder || saving} onClick={() => void create()}>
-            Créer
+            {t('studio.packDialog.create')}
           </Button>
         </>
       }
@@ -53,7 +55,12 @@ export function NewPackDialog() {
           if (folder && !saving) void create();
         }}
       >
-        <Field label="Nom affiché" hint={folder ? `Dossier créé : ${folder}` : 'Par exemple : Hardcore Endgame'}>
+        <Field
+          label={t('studio.packDialog.displayName')}
+          hint={
+            folder ? t('studio.packDialog.folderCreated', { folder }) : t('studio.packDialog.exampleHardcoreEndgame')
+          }
+        >
           <TextInput autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="Hardcore Endgame" />
         </Field>
       </form>
@@ -85,7 +92,7 @@ export function PackInfoDialog({ folder }: { folder: string }) {
     if (
       await run(
         window.studio.updatePackInfo(folder, { name, description, group: group.trim() || null }),
-        'Infos enregistrées',
+        t('studio.packDialog.infoSaved'),
       )
     )
       close();
@@ -94,17 +101,17 @@ export function PackInfoDialog({ folder }: { folder: string }) {
 
   return (
     <Modal
-      title="Infos du modpack"
-      subtitle="Ce que les joueurs voient dans l’application. Envoyé à GitHub à la prochaine publication."
+      title={t('studio.packDialog.modpackInfo')}
+      subtitle={t('studio.packDialog.whatPlayersSeeApp')}
       onClose={close}
       footer={
         <>
           <div className="flex-1" />
           <Button variant="ghost" onClick={close}>
-            Annuler
+            {t('common.cancel')}
           </Button>
           <Button variant="primary" disabled={!name.trim() || saving} onClick={() => void save()}>
-            Enregistrer
+            {t('common.save')}
           </Button>
         </>
       }
@@ -112,7 +119,7 @@ export function PackInfoDialog({ folder }: { folder: string }) {
       <div className="space-y-6">
         <div>
           <span className="mb-2 block text-xs font-semibold tracking-widest text-ink-400 uppercase">
-            Image de couverture
+            {t('studio.packDialog.coverImage')}
           </span>
           <div className="flex items-end gap-4">
             <Cover
@@ -123,7 +130,7 @@ export function PackInfoDialog({ folder }: { folder: string }) {
             />
             <div className="flex flex-col gap-2">
               <Button size="sm" icon={ImagePlus} onClick={() => void run(window.studio.pickCover(folder))}>
-                Choisir une image…
+                {t('studio.packDialog.chooseImage')}
               </Button>
               {pack.coverUrl && (
                 <Button
@@ -132,38 +139,31 @@ export function PackInfoDialog({ folder }: { folder: string }) {
                   icon={Trash2}
                   onClick={() => void run(window.studio.removeCover(folder))}
                 >
-                  Retirer
+                  {t('studio.packDialog.remove')}
                 </Button>
               )}
             </div>
           </div>
-          <p className="mt-2 text-xs text-ink-400">
-            PNG, JPG ou WebP, idéalement au format 16:9 (1920 × 1080 par exemple). Une image d’un autre format, carrée
-            par exemple, est affichée en entier, réduite pour tenir dans le cadre. Enregistrée comme cover dans le
-            dossier.
-          </p>
+          <p className="mt-2 text-xs text-ink-400">{t('studio.packDialog.pngJpgWebpIdeally')}</p>
         </div>
-        <Field label="Nom affiché">
+        <Field label={t('studio.packDialog.displayName')}>
           <TextInput value={name} onChange={(e) => setName(e.target.value)} />
         </Field>
-        <Field label="Description courte" hint="Une ou deux phrases, affichées sous le nom du modpack.">
+        <Field label={t('studio.packDialog.shortDescription')} hint={t('studio.packDialog.oneTwoSentencesShown')}>
           <TextArea
             rows={3}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            placeholder="Survie difficile, donjons et technologie…"
+            placeholder={t('studio.packDialog.hardSurvivalDungeonsTechnology')}
           />
         </Field>
-        <Field
-          label="Groupe"
-          hint="Range ce contenu dans un sous-dossier de la colonne de gauche, avec les autres du même groupe. Vide : aucun groupe. Rien ne change pour les joueurs."
-        >
+        <Field label={t('studio.packDialog.group')} hint={t('studio.packDialog.putsContentSubfolderLeft')}>
           <TextInput
             value={group}
             onChange={(e) => setGroup(e.target.value)}
             list="studio-groups"
             maxLength={64}
-            placeholder="Aucun groupe"
+            placeholder={t('studio.packDialog.noGroup')}
           />
           <datalist id="studio-groups">
             {groups.map((g) => (
@@ -172,8 +172,8 @@ export function PackInfoDialog({ folder }: { folder: string }) {
           </datalist>
         </Field>
         <p className="text-xs text-ink-500">
-          Identifiant : <span className="font-mono text-ink-300 select-text">{pack.id}</span> · utilisé dans les tags
-          GitHub et pour reconnaître le modpack chez les joueurs, il ne change jamais.
+          {t('studio.packDialog.id')} <span className="font-mono text-ink-300 select-text">{pack.id}</span>{' '}
+          {t('studio.packDialog.usedGithubTagsRecognise')}
         </p>
       </div>
     </Modal>
@@ -221,39 +221,43 @@ export function NotesDialog({
             }
             return { ok: true as const };
           })(),
-          `Notes enregistrées pour ${versions.length} versions`,
+          t('studio.packDialog.notesSavedVersions', { count: versions.length }),
         )
-      : await run(window.studio.setNotes(folder, version, notes), 'Notes enregistrées');
+      : await run(window.studio.setNotes(folder, version, notes), t('studio.packDialog.notesSaved'));
     if (saved) close();
     setSaving(false);
   }
 
   return (
     <Modal
-      title={`Notes de la ${label}`}
+      title={t('studio.packDialog.notes', { label })}
       subtitle={
         versions
-          ? `${pack.name} · les mêmes notes pour ses ${versions.length} versions${differ ? ' : elles avaient des notes différentes, celles-ci les remplacent toutes' : ''}. Envoyées à la prochaine publication.`
-          : `${pack.name} · affichées aux joueurs dans « Nouveautés ». Envoyées à la prochaine publication.`
+          ? t('studio.packDialog.sameNotesVersionsSent', {
+              name: pack.name,
+              count: versions.length,
+              value: differ ? t('studio.packDialog.theyHadDifferentNotes') : '',
+            })
+          : t('studio.packDialog.shownPlayersWhatS', { name: pack.name })
       }
       onClose={close}
       width="max-w-3xl"
       footer={
         <>
-          <p className="flex-1 text-xs text-ink-400">Markdown : ## Titre, - liste, **gras**, [lien](https://…)</p>
+          <p className="flex-1 text-xs text-ink-400">{t('studio.packDialog.markdown')}</p>
           <Button variant="ghost" onClick={close}>
-            Annuler
+            {t('common.cancel')}
           </Button>
           <Button variant="primary" disabled={saving} onClick={() => void save()}>
-            Enregistrer
+            {t('common.save')}
           </Button>
         </>
       }
     >
       <div className="mb-3 inline-flex rounded-xl bg-ink-950/60 p-1 ring-1 ring-inset ring-tint/[0.06]">
         {[
-          { value: false, label: 'Écrire', icon: PencilLine },
-          { value: true, label: 'Aperçu', icon: Eye },
+          { value: false, label: t('studio.packDialog.write'), icon: PencilLine },
+          { value: true, label: t('studio.packDialog.preview'), icon: Eye },
         ].map((tab) => (
           <button
             key={tab.label}
@@ -277,7 +281,7 @@ export function NotesDialog({
           rows={14}
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
-          placeholder={'## Nouveautés\n\n- Ajout de …\n- Correction de …'}
+          placeholder={t('studio.packDialog.notesPlaceholder')}
           className="font-mono text-[13px]"
         />
       )}
@@ -295,10 +299,10 @@ function InstanceRow({
   onSelect: () => void;
 }) {
   const meta = [
-    instance.minecraftVersion && `Minecraft ${instance.minecraftVersion}`,
+    instance.minecraftVersion && t('common.minecraftVersion', { minecraftVersion: instance.minecraftVersion }),
     formatLoader(instance.modLoader),
-    instance.modCount !== null && `${instance.modCount} mod${instance.modCount > 1 ? 's' : ''}`,
-    instance.lastPlayed && `joué ${formatRelative(instance.lastPlayed)}`,
+    instance.modCount !== null && t('common.mods', { count: instance.modCount }),
+    instance.lastPlayed && t('studio.packDialog.played', { lastPlayed: formatRelative(instance.lastPlayed) }),
   ]
     .filter(Boolean)
     .join(' · ');
@@ -340,7 +344,7 @@ export function ImportDialog({ folder, profilePath }: { folder: string; profileP
       .listInstances()
       .then(setData)
       .catch((err: unknown) =>
-        pushToast({ kind: 'error', title: 'Instances introuvables', message: errorMessage(err) }),
+        pushToast({ kind: 'error', title: t('studio.packDialog.instancesNotFound'), message: errorMessage(err) }),
       );
   }, [pushToast]);
   useEffect(() => window.studio.onZipProgress(setProgress), []);
@@ -355,15 +359,15 @@ export function ImportDialog({ folder, profilePath }: { folder: string; profileP
       if (result.ok) {
         pushToast({
           kind: 'success',
-          title: `${result.fileName} créé`,
-          message: 'Ajoute ses notes de version, puis publie.',
+          title: t('studio.packDialog.created', { fileName: result.fileName }),
+          message: t('studio.packDialog.addReleaseNotesThen'),
         });
         close();
       } else {
-        pushToast({ kind: 'error', title: 'Zip non créé', message: result.error });
+        pushToast({ kind: 'error', title: t('studio.packDialog.zipNotCreated'), message: result.error });
       }
     } catch (err) {
-      pushToast({ kind: 'error', title: 'Zip non créé', message: errorMessage(err) });
+      pushToast({ kind: 'error', title: t('studio.packDialog.zipNotCreated'), message: errorMessage(err) });
     } finally {
       setRunning(false);
       void refresh();
@@ -372,8 +376,8 @@ export function ImportDialog({ folder, profilePath }: { folder: string; profileP
 
   return (
     <Modal
-      title={`Créer la v${pack.nextVersion} depuis CurseForge`}
-      subtitle={`Zippe une instance directement dans le dossier de ${pack.name}, sans tes mondes, logs ni captures.`}
+      title={t('studio.packDialog.createVCurseforge', { nextVersion: pack.nextVersion })}
+      subtitle={t('studio.packDialog.zipsInstanceStraightInto', { name: pack.name })}
       onClose={close}
       closable={!running}
       footer={
@@ -381,7 +385,7 @@ export function ImportDialog({ folder, profilePath }: { folder: string; profileP
           <>
             <div className="flex-1">
               <div className="mb-1.5 flex justify-between text-xs text-ink-300 tabular-nums">
-                <span>Compression…</span>
+                <span>{t('studio.packDialog.compressing')}</span>
                 {progress && progress.total > 0 && (
                   <span>
                     {formatBytes(progress.done)} / {formatBytes(progress.total)}
@@ -391,7 +395,7 @@ export function ImportDialog({ folder, profilePath }: { folder: string; profileP
               <ProgressBar ratio={progress && progress.total ? progress.done / progress.total : 0} />
             </div>
             <Button variant="ghost" onClick={() => void window.studio.cancelZip()}>
-              Annuler
+              {t('common.cancel')}
             </Button>
           </>
         ) : (
@@ -403,13 +407,13 @@ export function ImportDialog({ folder, profilePath }: { folder: string; profileP
                 onChange={(e) => setIncludeSaves(e.target.checked)}
                 className="size-4 accent-grass-400"
               />
-              Inclure les mondes (saves)
+              {t('studio.packDialog.includeWorldsSaves')}
             </label>
             <Button variant="ghost" onClick={close}>
-              Annuler
+              {t('common.cancel')}
             </Button>
             <Button variant="primary" icon={PackagePlus} disabled={!selected} onClick={() => void start()}>
-              Créer {pack.folder}-v{pack.nextVersion}.zip
+              {t('studio.packDialog.createVZip', { folder: pack.folder, nextVersion: pack.nextVersion })}
             </Button>
           </>
         )
@@ -417,16 +421,17 @@ export function ImportDialog({ folder, profilePath }: { folder: string; profileP
     >
       {!data ? (
         <div className="flex items-center gap-3 py-6 text-ink-300">
-          <Spinner /> Recherche des instances CurseForge…
+          <Spinner /> {t('studio.packDialog.lookingCurseforgeInstances')}
         </div>
       ) : data.instances.length === 0 ? (
         <p className="py-4 text-sm text-ink-300">
-          Aucune instance trouvée dans <span className="font-mono text-ink-200 select-text">{data.dir}</span>.
+          {t('studio.packDialog.noInstanceFound')}{' '}
+          <span className="font-mono text-ink-200 select-text">{data.dir}</span>.
         </p>
       ) : (
         <>
           <p className="mb-3 text-xs text-ink-400">
-            Instances de <span className="font-mono select-text">{data.dir}</span>
+            {t('studio.packDialog.instances')} <span className="font-mono select-text">{data.dir}</span>
           </p>
           <div className={`space-y-1 ${running ? 'pointer-events-none opacity-60' : ''}`}>
             {data.instances.map((instance) => (
@@ -443,13 +448,11 @@ export function ImportDialog({ folder, profilePath }: { folder: string; profileP
       <p className="mt-4 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-xs text-ink-400">
         {pack.settings.exclude.length > 0 ? (
           <>
-            <span>Exclus aussi, d’après les réglages du modpack :</span>
+            <span>{t('studio.packDialog.alsoExcludedModpackSettings')}</span>
             <span className="font-mono text-ink-300 select-text">{pack.settings.exclude.join(' · ')}</span>
           </>
         ) : (
-          <span>
-            Pour laisser d’autres fichiers de côté (shaders, options…), exclus-les dans les réglages du modpack.
-          </span>
+          <span>{t('studio.packDialog.leaveOtherFilesOut')}</span>
         )}
         {!running && (
           <button
@@ -457,7 +460,7 @@ export function ImportDialog({ folder, profilePath }: { folder: string; profileP
             onClick={() => openDialog({ kind: 'pack-settings', folder, tab: 'files' })}
             className="font-semibold text-grass-300 transition hover:text-grass-400"
           >
-            Réglages des versions
+            {t('studio.packDialog.versionSettings')}
           </button>
         )}
       </p>
@@ -485,16 +488,16 @@ export function FromProfileDialog({ profilePath, profileName }: { profilePath: s
       if (result.ok) {
         pushToast({
           kind: 'success',
-          title: `Modpack « ${name.trim()} » créé`,
-          message: 'Sa v1 est prête : ajoute ses notes, puis publie.',
+          title: t('studio.packDialog.modpackCreated', { trim: name.trim() }),
+          message: t('studio.packDialog.v1ReadyAddNotes'),
         });
         close();
         select({ kind: 'profile', path: profilePath });
       } else {
-        pushToast({ kind: 'error', title: 'Modpack non créé', message: result.error });
+        pushToast({ kind: 'error', title: t('studio.packDialog.modpackNotCreated'), message: result.error });
       }
     } catch (err) {
-      pushToast({ kind: 'error', title: 'Modpack non créé', message: errorMessage(err) });
+      pushToast({ kind: 'error', title: t('studio.packDialog.modpackNotCreated'), message: errorMessage(err) });
     } finally {
       setRunning(false);
       void refresh();
@@ -503,8 +506,8 @@ export function FromProfileDialog({ profilePath, profileName }: { profilePath: s
 
   return (
     <Modal
-      title="Nouveau modpack depuis CurseForge"
-      subtitle={`Le profil « ${profileName} » devient la source du modpack : sa v1 est zippée tout de suite, sans tes mondes, logs ni captures.`}
+      title={t('studio.packDialog.newModpackCurseforge')}
+      subtitle={t('studio.packDialog.profileBecomesModpackSource', { profileName })}
       onClose={close}
       closable={!running}
       footer={
@@ -512,7 +515,7 @@ export function FromProfileDialog({ profilePath, profileName }: { profilePath: s
           <>
             <div className="flex-1">
               <div className="mb-1.5 flex justify-between text-xs text-ink-300 tabular-nums">
-                <span>Compression…</span>
+                <span>{t('studio.packDialog.compressing')}</span>
                 {progress && progress.total > 0 && (
                   <span>
                     {formatBytes(progress.done)} / {formatBytes(progress.total)}
@@ -522,7 +525,7 @@ export function FromProfileDialog({ profilePath, profileName }: { profilePath: s
               <ProgressBar ratio={progress && progress.total ? progress.done / progress.total : 0} />
             </div>
             <Button variant="ghost" onClick={() => void window.studio.cancelZip()}>
-              Annuler
+              {t('common.cancel')}
             </Button>
           </>
         ) : (
@@ -534,19 +537,19 @@ export function FromProfileDialog({ profilePath, profileName }: { profilePath: s
                 onChange={(e) => setIncludeSaves(e.target.checked)}
                 className="size-4 accent-grass-400"
               />
-              Inclure les mondes (saves)
+              {t('studio.packDialog.includeWorldsSaves')}
             </label>
             <Button variant="ghost" onClick={close}>
-              Annuler
+              {t('common.cancel')}
             </Button>
             <Button variant="primary" icon={FolderPlus} disabled={!name.trim()} onClick={() => void create()}>
-              Créer le modpack et sa v1
+              {t('studio.packDialog.createModpackV1')}
             </Button>
           </>
         )
       }
     >
-      <Field label="Nom du modpack" hint="Affiché aux joueurs. Son identifiant publié en est tiré et ne change plus.">
+      <Field label={t('studio.packDialog.modpackName')} hint={t('studio.packDialog.shownPlayersPublishedId')}>
         <TextInput value={name} onChange={(e) => setName(e.target.value)} autoFocus disabled={running} />
       </Field>
     </Modal>

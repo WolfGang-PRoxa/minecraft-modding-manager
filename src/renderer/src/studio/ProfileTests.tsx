@@ -15,6 +15,7 @@ import { Select } from '../components/Select';
 import { formatRelative } from '../lib/format';
 import { Spinner } from './Modal';
 import { useStudio } from './store';
+import { t } from '../lib/i18n';
 
 const SEVERITY_STYLES = {
   error: 'text-red-300',
@@ -25,10 +26,30 @@ const SEVERITY_STYLES = {
 const seconds = (ms: number) => `${Math.round(ms / 1000)} s`;
 
 const TEST_PILLS = {
-  passed: { label: 'Testée', className: 'bg-grass-400/15 text-grass-300 ring-grass-400/30' },
-  partial: { label: 'Testée en partie', className: 'bg-sky-400/15 text-sky-300 ring-sky-400/30' },
-  failed: { label: 'Tests en échec', className: 'bg-red-500/15 text-red-300 ring-red-400/30' },
-  never: { label: 'Pas testée', className: 'bg-tint/[0.04] text-ink-400 ring-tint/10' },
+  passed: {
+    get label() {
+      return t('studio.tests.tested');
+    },
+    className: 'bg-grass-400/15 text-grass-300 ring-grass-400/30',
+  },
+  partial: {
+    get label() {
+      return t('studio.tests.partlyTested');
+    },
+    className: 'bg-sky-400/15 text-sky-300 ring-sky-400/30',
+  },
+  failed: {
+    get label() {
+      return t('studio.tests.testsFailing');
+    },
+    className: 'bg-red-500/15 text-red-300 ring-red-400/30',
+  },
+  never: {
+    get label() {
+      return t('studio.tests.notTested');
+    },
+    className: 'bg-tint/[0.04] text-ink-400 ring-tint/10',
+  },
 };
 
 /** Bilan des derniers tests faits sur les mods d'une version ; `showUntested` : « Pas testée » plutôt que rien. */
@@ -37,11 +58,7 @@ export function TestsPill({ tests, showUntested = false }: { tests: VersionTests
   const pill = TEST_PILLS[tests?.state ?? 'never'];
   return (
     <span
-      title={
-        tests
-          ? `${tests.summary} (${formatRelative(tests.at)})`
-          : 'Aucun test sur ces mods : « Tout tester », dans le détail de son profil.'
-      }
+      title={tests ? `${tests.summary} (${formatRelative(tests.at)})` : t('studio.tests.noTestsTheseMods')}
       className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold whitespace-nowrap ring-1 ring-inset ${pill.className}`}
     >
       <span className="size-1.5 rounded-full bg-current" />
@@ -58,7 +75,10 @@ export function FilesReport({ report }: { report: StaticCheckReport }) {
         className={`flex items-center gap-2 ${problems.some((f) => f.severity === 'error') ? 'text-red-300' : problems.length ? 'text-amber-glow' : 'text-grass-400'}`}
       >
         {problems.length ? <TriangleAlert size={15} /> : <CircleCheck size={15} />}
-        {problems.length ? `${problems.length} point(s) à regarder` : 'Fichiers en ordre'} · {report.jars} mods ·{' '}
+        {problems.length
+          ? t('studio.tests.pointsToCheck', { count: problems.length })
+          : t('studio.tests.filesOrder')}{' '}
+        {t('studio.tests.mods', { jars: report.jars })}{' '}
         <span className="text-ink-400">{formatRelative(report.checkedAt)}</span>
       </p>
       {report.findings.map((f) => (
@@ -78,8 +98,7 @@ function Issues({ title, issues }: { title: string; issues: LogIssue[] | undefin
   return (
     <details className="mt-1.5 pl-6">
       <summary className="cursor-pointer text-xs text-ink-400">
-        {title} : {errors.length} erreur(s), {issues.length - errors.length} avertissement(s) — souvent sans gravité ;
-        les mises à jour automatiques ne relèvent que les nouvelles
+        {t('studio.tests.errorSWarningS', { title, count: errors.length, value: issues.length - errors.length })}
       </summary>
       <ul className="mt-1.5 max-h-56 space-y-1 overflow-auto rounded-lg bg-ink-950/70 p-3 font-mono text-[11px] text-ink-300 select-text">
         {issues.map((i) => (
@@ -122,13 +141,13 @@ export function ServerReport({ report }: { report: ServerTestReport }) {
       </p>
       {report.clientOnly.length > 0 && (
         <p className="mt-1 pl-6 text-xs text-ink-400">
-          Laissés de côté (jeu seulement) : {report.clientOnly.join(', ')}
+          {t('studio.tests.leftAsideGameOnly', { join: report.clientOnly.join(', ') })}
         </p>
       )}
-      <Issues title="Journal du serveur" issues={report.logIssues} />
+      <Issues title={t('studio.tests.serverLog')} issues={report.logIssues} />
       {!ok && (
         <Log
-          title="Fin du journal du serveur"
+          title={t('studio.tests.endServerLog')}
           lines={report.crashReport?.excerpt.split('\n') ?? report.logTail.slice(-40)}
         />
       )}
@@ -167,13 +186,13 @@ export function PlayersReport({ report }: { report: PlayerTestReport }) {
           </p>
           {p.outcome !== 'played' && (
             <Log
-              title={`Fin du journal de ${p.name}`}
+              title={t('studio.tests.endSLog', { name: p.name })}
               lines={p.crashReport?.excerpt.split('\n') ?? p.logTail.slice(-40)}
             />
           )}
         </div>
       ))}
-      <Issues title="Journal du jeu" issues={report.clientIssues} />
+      <Issues title={t('studio.tests.gameLog')} issues={report.clientIssues} />
     </div>
   );
 }
@@ -204,15 +223,15 @@ export function ProfileTests({ profilePath, label }: { profilePath: string; labe
       if (kind === 'files') {
         const result = await window.studio.checkProfile(profilePath);
         if (result.ok) setReports((r) => ({ ...r, files: result.report }));
-        else pushToast({ kind: 'error', title: 'Vérification impossible', message: result.error });
+        else pushToast({ kind: 'error', title: t('studio.tests.couldNotCheck'), message: result.error });
       } else if (kind === 'server') {
         const result = await window.studio.testServer(profilePath);
         if (result.ok) setReports((r) => ({ ...r, server: result.report }));
-        else pushToast({ kind: 'error', title: 'Test du serveur impossible', message: result.error });
+        else pushToast({ kind: 'error', title: t('studio.tests.couldNotTestServer'), message: result.error });
       } else if (kind === 'players') {
         const result = await window.studio.testPlayers(profilePath, players);
         if (result.ok) setReports((r) => ({ ...r, players: result.report, server: result.report.server ?? r.server }));
-        else pushToast({ kind: 'error', title: 'Test avec des joueurs impossible', message: result.error });
+        else pushToast({ kind: 'error', title: t('studio.tests.couldNotTestPlayers'), message: result.error });
       } else {
         const result = await window.studio.testAll(profilePath, players);
         if (result.ok)
@@ -221,7 +240,7 @@ export function ProfileTests({ profilePath, label }: { profilePath: string; labe
             players: result.reports.players,
             server: result.reports.server ?? r.server,
           }));
-        else pushToast({ kind: 'error', title: 'Tests impossibles', message: result.error });
+        else pushToast({ kind: 'error', title: t('studio.tests.couldNotRunTests'), message: result.error });
       }
     } finally {
       setRunning(null);
@@ -237,15 +256,12 @@ export function ProfileTests({ profilePath, label }: { profilePath: string; labe
       <div className="flex flex-wrap items-center gap-4">
         <ListChecks size={20} className="shrink-0 text-ink-300" />
         <div className="min-w-0 flex-1 text-sm">
-          <strong className="font-semibold text-ink-100">Tests</strong>{' '}
-          <span className="text-ink-300">
-            de {label}, avant de publier : les fichiers, un vrai serveur Minecraft, puis de vrais joueurs qui le
-            rejoignent.
-          </span>
+          <strong className="font-semibold text-ink-100">{t('studio.tests.tests')}</strong>{' '}
+          <span className="text-ink-300">{t('studio.tests.beforePublishingFilesReal', { label })}</span>
         </div>
         {long ? (
           <Button size="sm" variant="ghost" icon={Square} onClick={() => void window.studio.cancelTest()}>
-            Arrêter le test
+            {t('studio.tests.stopTest')}
           </Button>
         ) : (
           <Button
@@ -255,7 +271,7 @@ export function ProfileTests({ profilePath, label }: { profilePath: string; labe
             disabled={running !== null}
             onClick={() => void run('all')}
           >
-            Tout tester
+            {t('studio.tests.testEverything')}
           </Button>
         )}
       </div>
@@ -267,18 +283,18 @@ export function ProfileTests({ profilePath, label }: { profilePath: string; labe
           disabled={running !== null}
           onClick={() => void run('files')}
         >
-          {running === 'files' ? 'Vérification…' : 'Fichiers'}
+          {running === 'files' ? t('studio.tests.checking') : t('studio.tests.files')}
         </Button>
         <Button size="sm" variant="ghost" icon={Server} disabled={running !== null} onClick={() => void run('server')}>
-          Serveur seul
+          {t('studio.tests.serverOnly')}
         </Button>
         <Button size="sm" variant="ghost" icon={Users} disabled={running !== null} onClick={() => void run('players')}>
-          Partie avec des joueurs
+          {t('studio.tests.gamePlayers')}
         </Button>
         <span className="flex items-center gap-2 text-xs text-ink-400">
-          Joueurs
+          {t('studio.tests.players')}
           <Select
-            label="Nombre de joueurs"
+            label={t('studio.tests.numberPlayers')}
             value={players}
             disabled={running !== null}
             onChange={setPlayers}
@@ -290,14 +306,11 @@ export function ProfileTests({ profilePath, label }: { profilePath: string; labe
       </div>
       {long && (
         <p className="mt-3 flex items-center gap-2 text-sm text-ink-300">
-          <Spinner className="text-grass-300" /> <span className="truncate">{step ?? 'Préparation…'}</span>
+          <Spinner className="text-grass-300" /> <span className="truncate">{step ?? t('studio.tests.preparing')}</span>
         </p>
       )}
       {(running === 'players' || running === 'all') && (
-        <p className="mt-1 pl-6 text-xs text-ink-400">
-          Les fenêtres du jeu s’ouvrent derrière les tiennes pendant le test : ce sont les joueurs (hors ligne, sans
-          compte).
-        </p>
+        <p className="mt-1 pl-6 text-xs text-ink-400">{t('studio.tests.gameWindowsOpenBehind')}</p>
       )}
       {(reports.files || server || reports.players) && (
         <div className="mt-3 space-y-3">

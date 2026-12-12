@@ -45,13 +45,39 @@ import { TestsPill } from './ProfileTests';
 import { UpdatesLine } from './MaintenancePanel';
 import { describeExcluded, type SettingsTab } from './PackSettingsDialog';
 import { errorMessage, openLink, openPath, useStudio } from './store';
+import { t } from '../lib/i18n';
 
 export const STATUS: Record<RemoteStatus, { label: string; className: string }> = {
-  published: { label: 'En ligne', className: 'bg-grass-400/15 text-grass-300 ring-grass-400/30' },
-  create: { label: 'À publier', className: 'bg-sky-400/15 text-sky-300 ring-sky-400/30' },
-  update: { label: 'Modifiée', className: 'bg-amber-glow/15 text-amber-glow ring-amber-glow/35' },
-  blocked: { label: 'Non publiable', className: 'bg-red-500/15 text-red-300 ring-red-400/30' },
-  unknown: { label: 'GitHub non vérifié', className: 'bg-tint/[0.06] text-ink-300 ring-tint/10' },
+  published: {
+    get label() {
+      return t('studio.pack.online');
+    },
+    className: 'bg-grass-400/15 text-grass-300 ring-grass-400/30',
+  },
+  create: {
+    get label() {
+      return t('studio.pack.publish');
+    },
+    className: 'bg-sky-400/15 text-sky-300 ring-sky-400/30',
+  },
+  update: {
+    get label() {
+      return t('studio.pack.modified');
+    },
+    className: 'bg-amber-glow/15 text-amber-glow ring-amber-glow/35',
+  },
+  blocked: {
+    get label() {
+      return t('studio.pack.notPublishable');
+    },
+    className: 'bg-red-500/15 text-red-300 ring-red-400/30',
+  },
+  unknown: {
+    get label() {
+      return t('studio.pack.githubNotChecked');
+    },
+    className: 'bg-tint/[0.06] text-ink-300 ring-tint/10',
+  },
 };
 
 export function Pill({
@@ -105,14 +131,14 @@ function ExcludedWarning({
   const openDialog = useStudio((s) => s.openDialog);
   return (
     <Message tone="warning">
-      Contient {describeExcluded(excluded)} :{' '}
-      {pending ? 'ils partiront avec ce zip' : 'ils seront publiés avec cette version'}.{' '}
+      {t('studio.pack.contains', { describeExcluded: describeExcluded(excluded) })}{' '}
+      {pending ? t('studio.pack.theyWillGoZip') : t('studio.pack.theyWillPublishedVersion')}.{' '}
       <button
         type="button"
         onClick={() => openDialog({ kind: 'strip', folder, fileName, label })}
         className="inline-flex items-center gap-1 font-semibold text-amber-glow underline-offset-2 hover:underline"
       >
-        <Eraser size={12} /> Retirer du zip
+        <Eraser size={12} /> {t('studio.pack.removeZip')}
       </button>
     </Message>
   );
@@ -129,10 +155,11 @@ function SettingsSummary({ pack }: { pack: PackView }) {
     items.push({
       tab: 'mods',
       icon: PowerOff,
-      label: `${disabledMods.length} mod${disabledMods.length > 1 ? 's' : ''} désactivé${disabledMods.length > 1 ? 's' : ''} chez les joueurs`,
+      label: t('studio.pack.modsDisabledForPlayers', { count: disabledMods.length }),
     });
   }
-  if (keepPlayerConfigs) items.push({ tab: 'configs', icon: ShieldCheck, label: 'Configurations des joueurs gardées' });
+  if (keepPlayerConfigs)
+    items.push({ tab: 'configs', icon: ShieldCheck, label: t('studio.pack.playersConfigurationsKept') });
   if (!items.length) return null;
   return (
     <div className="mt-2.5 flex flex-wrap gap-2">
@@ -196,10 +223,18 @@ export const DANGER_HOVER = 'hover:bg-red-500/15! hover:text-red-300!';
 
 /** Où en est sur GitHub la version que contient le CurseForge du publieur. */
 const ONLINE: Record<RemoteStatus, string> = {
-  published: ', en ligne sur GitHub.',
-  update: ', en ligne sur GitHub (avec des changements à publier).',
-  create: ' : elle n’est pas encore publiée.',
-  blocked: ' : elle n’est pas publiable pour l’instant.',
+  get published() {
+    return t('studio.pack.onlineGithub');
+  },
+  get update() {
+    return t('studio.pack.onlineGithubChangesPublish');
+  },
+  get create() {
+    return t('studio.pack.notPublishedYet');
+  },
+  get blocked() {
+    return t('studio.pack.cannotPublishedNow');
+  },
   unknown: '.',
 };
 
@@ -239,8 +274,9 @@ function CurseForgeNote({
             >
               {dot}
               <span>
-                Ton CurseForge contient la <strong className="font-semibold text-ink-100">v{p.version}</strong> (profil
-                « {p.profileName} »){ONLINE[version?.remote ?? 'unknown']}
+                {t('studio.pack.curseforgeContains')}{' '}
+                <strong className="font-semibold text-ink-100">v{p.version}</strong>{' '}
+                {t('studio.pack.profile', { profileName: p.profileName, value: ONLINE[version?.remote ?? 'unknown'] })}
               </span>
             </p>
           );
@@ -254,8 +290,11 @@ function CurseForgeNote({
     <p className="mt-2.5 flex gap-2 text-sm text-ink-400">
       {dot}
       <span>
-        Le profil CurseForge « {namesake.name} » n’a les mods d’aucune version de ce dossier : s’il a changé depuis la v
-        {pack.versions[0].number}, crée la v{pack.nextVersion} pour le publier.
+        {t('studio.pack.curseforgeProfileHasMods', {
+          name: namesake.name,
+          number: pack.versions[0].number,
+          nextVersion: pack.nextVersion,
+        })}
       </span>
     </p>
   );
@@ -288,11 +327,11 @@ function VersionRow({
                 kind: 'contents',
                 folder: pack.folder,
                 fileName: version.fileName,
-                label: `la v${version.number}`,
+                label: t('studio.pack.v', { number: version.number }),
               })
             }
           >
-            Contenu
+            {t('studio.pack.contents')}
           </Button>
           <Button
             size="sm"
@@ -301,12 +340,12 @@ function VersionRow({
             onClick={() => openDialog({ kind: 'notes', folder: pack.folder, version: version.number })}
             className={version.notes ? 'text-grass-300' : ''}
           >
-            {version.notes ? 'Notes' : 'Ajouter des notes'}
+            {version.notes ? t('studio.pack.notes') : t('studio.pack.addNotes')}
           </Button>
           <IconButton
             icon={Trash2}
             size={16}
-            label={`Supprimer la v${version.number}`}
+            label={t('studio.pack.deleteV', { number: version.number })}
             className={DANGER_HOVER}
             onClick={() =>
               openDialog({ kind: 'delete', target: { type: 'version', folder: pack.folder, version: version.number } })
@@ -330,7 +369,7 @@ function VersionRow({
             className="bg-curseforge/15 text-curseforge ring-curseforge/30"
             title={present.map(describePresence).join('\n')}
           >
-            Version sur CurseForge
+            {t('studio.pack.versionCurseforge')}
           </Pill>
         )}
         <TestsPill tests={version.tests} showUntested={version.number === pack.versions[0]?.number} />
@@ -351,7 +390,7 @@ function VersionRow({
         <ExcludedWarning
           folder={pack.folder}
           fileName={version.fileName}
-          label={`la v${version.number}`}
+          label={t('studio.pack.v', { number: version.number })}
           excluded={version.excluded}
           pending={false}
         />
@@ -368,10 +407,10 @@ function PendingRow({ folder, zip, number }: { folder: string; zip: PendingZip; 
       aside={
         <>
           {zip.error ? (
-            <Pill className={STATUS.blocked.className}>Refusé</Pill>
+            <Pill className={STATUS.blocked.className}>{t('studio.pack.rejected')}</Pill>
           ) : (
             <Pill className="bg-tint/[0.06] text-ink-200 ring-tint/10" icon={Hourglass}>
-              À ranger
+              {t('studio.pack.organise')}
             </Pill>
           )}
           <Button
@@ -380,7 +419,7 @@ function PendingRow({ folder, zip, number }: { folder: string; zip: PendingZip; 
             icon={Eye}
             onClick={() => openDialog({ kind: 'contents', folder, fileName: zip.fileName, label: zip.fileName })}
           >
-            Contenu
+            {t('studio.pack.contents')}
           </Button>
         </>
       }
@@ -388,7 +427,7 @@ function PendingRow({ folder, zip, number }: { folder: string; zip: PendingZip; 
       <p className="font-medium break-all text-ink-200 select-text">{zip.fileName}</p>
       <p className="mt-0.5 text-xs text-ink-400">
         {formatBytes(zip.size)} · {formatDate(zip.modifiedAt)}
-        {number && !zip.error && ` · deviendra la v${number}`}
+        {number && !zip.error && t('studio.pack.willBecomeV', { number })}
       </p>
       {zip.error && <Message tone="error">{zip.error}</Message>}
       {zip.warnings.map((warning) => (
@@ -411,7 +450,7 @@ export function RemoteOnlyRow({ pack, version }: { pack: PackView; version: Remo
       aside={
         <>
           <Pill className={STATUS.blocked.className} icon={CloudOff}>
-            Sera retirée
+            {t('studio.pack.willRemoved')}
           </Pill>
           <Button size="sm" variant="ghost" icon={ExternalLink} onClick={() => openLink(version.url)}>
             GitHub
@@ -419,7 +458,7 @@ export function RemoteOnlyRow({ pack, version }: { pack: PackView; version: Remo
           <IconButton
             icon={Trash2}
             size={16}
-            label="Retirer de GitHub maintenant"
+            label={t('studio.pack.removeGithubNow')}
             className={DANGER_HOVER}
             onClick={() =>
               openDialog({
@@ -438,14 +477,14 @@ export function RemoteOnlyRow({ pack, version }: { pack: PackView; version: Remo
       }
     >
       <p className="font-medium text-ink-300">
-        {version.draft ? 'Brouillon abandonné sur GitHub' : 'Toujours sur GitHub'}
+        {version.draft ? t('studio.pack.abandonedDraftGithub') : t('studio.pack.stillGithub')}
       </p>
       <p className="mt-0.5 text-xs text-ink-400">
         {version.draft
-          ? 'Reste d’une publication interrompue : il sera supprimé.'
+          ? t('studio.pack.leftoverInterruptedPublicationWill')
           : pack.type === 'mod'
-            ? 'Ses fichiers ne sont plus dans le dossier : la release sera supprimée à la prochaine publication.'
-            : 'Son zip n’est plus dans le dossier : la release sera supprimée à la prochaine publication.'}
+            ? t('studio.pack.filesNoLongerFolder')
+            : t('studio.pack.zipNoLongerFolder')}
       </p>
     </Row>
   );
@@ -481,31 +520,29 @@ function useFileDrop(folder: string) {
         try {
           const result = await window.studio.importFiles(folder, paths);
           if (!result.ok) {
-            pushToast({ kind: 'error', title: 'Copie impossible', message: result.error });
+            pushToast({ kind: 'error', title: t('studio.pack.couldNotCopy'), message: result.error });
             return;
           }
           const parts = [
-            result.zips && `${result.zips} zip${result.zips > 1 ? 's' : ''} ajouté${result.zips > 1 ? 's' : ''}`,
-            result.cover && 'image de couverture remplacée',
+            result.zips && t('studio.pack.zipsAdded', { count: result.zips }),
+            result.cover && t('studio.pack.coverImageReplaced'),
           ].filter(Boolean);
           if (parts.length) {
             pushToast({
               kind: 'success',
               title: parts.join(', ').replace(/^./, (c) => c.toUpperCase()),
-              message: result.zips
-                ? 'Clique sur « Ranger les zips » pour leur donner un numéro de version.'
-                : undefined,
+              message: result.zips ? t('studio.pack.clickOrganiseZipsGive') : undefined,
             });
           }
           if (result.ignored.length) {
             pushToast({
               kind: 'info',
-              title: 'Fichiers ignorés',
-              message: `Seuls les zips et les images sont acceptés : ${result.ignored.join(', ')}`,
+              title: t('studio.pack.filesIgnored'),
+              message: t('studio.pack.onlyZipsImagesAccepted', { join: result.ignored.join(', ') }),
             });
           }
         } catch (err) {
-          pushToast({ kind: 'error', title: 'Copie impossible', message: errorMessage(err) });
+          pushToast({ kind: 'error', title: t('studio.pack.couldNotCopy'), message: errorMessage(err) });
         } finally {
           void refresh();
         }
@@ -545,25 +582,25 @@ export function PackCard({ pack, index }: { pack: PackView; index: number }) {
           type="button"
           onClick={() => openDialog({ kind: 'pack-info', folder: pack.folder })}
           className="group relative aspect-[16/9] w-60 shrink-0 overflow-hidden rounded-2xl ring-1 ring-tint/10"
-          title="Modifier l’image"
+          title={t('studio.pack.changeImage')}
         >
           <Cover id={pack.id} name={pack.name} url={pack.coverUrl} className="absolute inset-0" />
           <span className="absolute inset-0 flex items-center justify-center bg-ink-950/60 text-sm font-semibold text-ink-100 opacity-0 transition group-hover:opacity-100">
-            <Pencil size={16} className="mr-2" /> Image
+            <Pencil size={16} className="mr-2" /> {t('studio.pack.image')}
           </span>
         </button>
 
         <div className="flex min-w-0 flex-1 flex-col">
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
             <h2 className="font-display text-2xl font-bold tracking-tight text-ink-100">{pack.name}</h2>
-            <span className="font-mono text-xs text-ink-500 select-text" title="Identifiant publié sur GitHub">
+            <span className="font-mono text-xs text-ink-500 select-text" title={t('studio.pack.idPublishedGithub')}>
               {pack.id}
             </span>
           </div>
           {pack.description ? (
             <p className="mt-1.5 line-clamp-2 text-sm text-ink-300">{pack.description}</p>
           ) : (
-            <p className="mt-1.5 text-sm text-ink-500 italic">Pas encore de description.</p>
+            <p className="mt-1.5 text-sm text-ink-500 italic">{t('studio.pack.noDescriptionYet')}</p>
           )}
           <CurseForgeNote pack={pack} present={present} profiles={profiles} />
           <CurseForgeLine pack={pack} curseforge={curseforge} />
@@ -571,25 +608,25 @@ export function PackCard({ pack, index }: { pack: PackView; index: number }) {
           <SettingsSummary pack={pack} />
           <div className="mt-auto flex flex-wrap gap-2 pt-4">
             <Button size="sm" icon={Pencil} onClick={() => openDialog({ kind: 'pack-info', folder: pack.folder })}>
-              Infos et image
+              {t('studio.pack.infoImage')}
             </Button>
             <Button
               size="sm"
               icon={SlidersHorizontal}
               onClick={() => openDialog({ kind: 'pack-settings', folder: pack.folder })}
             >
-              Réglages
+              {t('studio.pack.settings')}
             </Button>
             <Button size="sm" icon={PackagePlus} onClick={() => openDialog({ kind: 'import', folder: pack.folder })}>
-              Créer la v{pack.nextVersion} depuis CurseForge
+              {t('studio.pack.createVCurseforge', { nextVersion: pack.nextVersion })}
             </Button>
             <Button size="sm" variant="ghost" icon={FolderOpen} onClick={() => openPath(pack.dir)}>
-              Ouvrir le dossier
+              {t('common.openFolder')}
             </Button>
             <IconButton
               icon={Trash2}
               size={16}
-              label="Supprimer le modpack"
+              label={t('studio.pack.deleteModpack')}
               className={`ml-auto ${DANGER_HOVER}`}
               onClick={() => openDialog({ kind: 'delete', target: { type: 'pack', folder: pack.folder } })}
             />
@@ -599,9 +636,7 @@ export function PackCard({ pack, index }: { pack: PackView; index: number }) {
 
       {pack.errors.length > 0 && (
         <div className="mx-6 mb-4 rounded-xl bg-red-500/10 px-4 py-3 ring-1 ring-inset ring-red-400/25">
-          <p className="text-sm font-semibold text-red-300">
-            Ce modpack ne sera pas publié tant que ceci n’est pas corrigé :
-          </p>
+          <p className="text-sm font-semibold text-red-300">{t('studio.pack.modpackWillNotPublished')}</p>
           {pack.errors.map((error) => (
             <p key={error} className="mt-1 text-sm text-ink-200 select-text">
               {error}
@@ -630,15 +665,15 @@ export function PackCard({ pack, index }: { pack: PackView; index: number }) {
           <div className="flex items-center gap-4 px-4 py-5 text-sm text-ink-400">
             <FileArchive size={22} className="shrink-0 text-ink-500" />
             <span>
-              Aucun zip pour l’instant. Dépose les zips de ce modpack dans{' '}
+              {t('studio.pack.noZipYetDrop')}{' '}
               <button
                 type="button"
                 className="font-semibold text-grass-300 hover:text-grass-400"
                 onClick={() => openPath(pack.dir)}
               >
-                son dossier
+                {t('studio.pack.folder')}
               </button>
-              , glisse-les ici, ou crée une version depuis CurseForge.
+              {t('studio.pack.dragThemHereCreate')}
             </span>
           </div>
         )}
@@ -647,7 +682,7 @@ export function PackCard({ pack, index }: { pack: PackView; index: number }) {
       {over && (
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-ink-950/75 backdrop-blur-sm">
           <div className="flex items-center gap-3 rounded-2xl bg-grass-400/15 px-6 py-4 font-semibold text-grass-300 ring-1 ring-grass-400/40">
-            <Upload size={20} /> Déposer dans {pack.name}
+            <Upload size={20} /> {t('studio.pack.dropInto', { name: pack.name })}
           </div>
         </div>
       )}

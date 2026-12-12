@@ -8,7 +8,8 @@ import fr from '../locales/fr.json';
 
 export type Language = 'en' | 'fr';
 type Dictionary = Record<string, string>;
-export type Vars = Record<string, string | number>;
+/** Valeurs des {variables} ; null ou undefined s'affichent vides. */
+export type Vars = Record<string, string | number | null | undefined>;
 
 const dictionaries: Record<Language, Dictionary> = { en, fr };
 
@@ -75,7 +76,7 @@ export function t(key: string, vars?: Vars, lang: Language = current): string {
   }
   const text = dict[id] ?? dictionaries.en[id] ?? id;
   if (!vars) return text;
-  return text.replace(/\{(\w+)\}/g, (match, name: string) => (name in vars ? String(vars[name]) : match));
+  return text.replace(/\{(\w+)\}/g, (match, name: string) => (name in vars ? String(vars[name] ?? '') : match));
 }
 
 /** Liste « a, b et c » / « a, b and c » dans la langue du processus. */

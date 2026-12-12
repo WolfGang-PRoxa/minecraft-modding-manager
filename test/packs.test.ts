@@ -178,7 +178,7 @@ describe('packs de ressources et shaders dans le Studio', () => {
 
     await assert.rejects(
       () => service.linkModrinth('Textures_HD', 'lumiere'),
-      /n’est pas un pack de ressources sur Modrinth/,
+      /n’est pas un resource pack sur Modrinth/,
     );
     await service.linkModrinth('Textures_HD', 'https://modrinth.com/resourcepack/textures-hd');
     await service.publishModToModrinth('Textures_HD', '3', 'release', noProgress);

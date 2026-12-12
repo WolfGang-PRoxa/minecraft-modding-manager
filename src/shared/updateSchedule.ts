@@ -8,6 +8,7 @@ import {
   type UpdateFrequency,
   type UpdateSchedule,
 } from './studio';
+import { formatList, language, locale, t } from './i18n';
 
 const DAY_MS = 24 * 3600 * 1000;
 const TIME = /^([01]\d|2[0-3]):([0-5]\d)$/;
@@ -30,8 +31,6 @@ const FIRST_LOOKBACK_MS = DAY_MS;
 const HORIZON_MS = 400 * DAY_MS;
 
 export const MAX_EVERY: Record<ScheduleRepeat, number> = { days: 365, weeks: 52, months: 12 };
-
-export const WEEKDAYS = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'] as const;
 
 export const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -209,52 +208,65 @@ export function needsTask(updates: Pick<PackUpdates, 'frequency' | 'schedule'>, 
   return taskTimes([updates], now).length > 0;
 }
 
-const listFr = (items: string[]) =>
-  items.length <= 1 ? (items[0] ?? '') : `${items.slice(0, -1).join(', ')} et ${items[items.length - 1]}`;
-
-/** « 4 h », « 22 h 30 ». */
-export const timeFr = (time: string) => {
+/** Heure d'un passage : « 4 h », « 22 h 30 » en français, « 04:00 », « 22:30 » en anglais. */
+export const formatRunTime = (time: string) => {
+  if (language() !== 'fr') return time;
   const [h, m] = time.split(':');
   return m === '00' ? `${Number(h)} h` : `${Number(h)} h ${m}`;
 };
 
-/** « le 1er », « le 15 », « le dernier jour ». */
-export const monthDayFr = (day: number) => (day >= 31 ? 'le dernier jour' : day === 1 ? 'le 1er' : `le ${day}`);
+/** Jour du mois sans article : « 1er », « 15 », « dernier jour » ; « 1st », « 15th », « last day ». */
+export function monthDayName(day: number): string {
+  if (day >= 31) return t('schedule.lastDay');
+  if (language() === 'fr') return day === 1 ? '1er' : String(day);
+  const suffix = new Intl.PluralRules('en-GB', { type: 'ordinal' }).select(day);
+  return `${day}${{ one: 'st', two: 'nd', few: 'rd' }[suffix as 'one'] ?? 'th'}`;
+}
+
+/** Noms des jours, du lundi au dimanche, dans la langue de l'interface. */
+export const weekdayNames = (): string[] =>
+  Array.from({ length: 7 }, (_, i) =>
+    new Intl.DateTimeFormat(locale(), { weekday: 'long' }).format(new Date(2024, 0, 1 + i)),
+  );
 
 /** La règle du calendrier en quelques mots : « chaque lundi et jeudi à 4 h ». */
 export function describeRule(schedule: UpdateSchedule): string {
-  const at = `à ${timeFr(schedule.time)}`;
+  const time = formatRunTime(schedule.time);
   const n = schedule.every;
   switch (schedule.repeat) {
     case 'days':
-      return n === 1 ? `chaque jour ${at}` : `tous les ${n} jours ${at}`;
+      return n === 1 ? t('schedule.rule.everyDay', { time }) : t('schedule.rule.everyNDays', { n, time });
     case 'weeks': {
-      const days = [...schedule.weekdays].sort().map((d) => WEEKDAYS[d - 1]);
-      if (days.length === 7) return n === 1 ? `chaque jour ${at}` : `chaque jour, une semaine sur ${n}, ${at}`;
-      if (n === 1) return `chaque ${listFr(days)} ${at}`;
-      if (n === 2) return `un ${listFr(days)} sur deux ${at}`;
-      return `toutes les ${n} semaines, le ${listFr(days)}, ${at}`;
+      const names = weekdayNames();
+      const days = formatList(
+        [...schedule.weekdays].sort().map((d) => names[d - 1]),
+        'conjunction',
+      );
+      if (schedule.weekdays.length === 7)
+        return n === 1 ? t('schedule.rule.everyDay', { time }) : t('schedule.rule.everyDayNWeeks', { n, time });
+      if (n === 1) return t('schedule.rule.everyWeekday', { days, time });
+      if (n === 2) return t('schedule.rule.everyOtherWeekday', { days, time });
+      return t('schedule.rule.everyNWeeks', { n, days, time });
     }
     case 'months': {
-      const day = monthDayFr(schedule.monthDay);
-      return n === 1 ? `${day} de chaque mois ${at}` : `${day} du mois, tous les ${n} mois, ${at}`;
+      const day = monthDayName(schedule.monthDay);
+      return n === 1 ? t('schedule.rule.everyMonth', { day, time }) : t('schedule.rule.everyNMonths', { n, day, time });
     }
   }
 }
 
 /** Le rythme d'un modpack en quelques mots, pour sa carte et les commandes. */
 export function describeUpdates(updates: Pick<PackUpdates, 'frequency' | 'schedule'>, now = new Date()): string {
-  if (updates.frequency === 'never') return 'jamais';
+  if (updates.frequency === 'never') return t('schedule.never');
   const added = updates.schedule.added.filter((entry) => localDate(...(entry.split('T') as [string, string])) >= now);
-  const extra = added.length
-    ? ` (+ ${added.length} passage${added.length > 1 ? 's' : ''} ajouté${added.length > 1 ? 's' : ''})`
-    : '';
-  if (updates.frequency === 'manual') return `à la demande${extra}`;
+  const extra = added.length ? ` ${t('schedule.addedRuns', { count: added.length })}` : '';
+  if (updates.frequency === 'manual') return `${t('schedule.onDemand')}${extra}`;
+  const day = (key: string) => localDate(key).toLocaleDateString(locale());
   const period = [
     updates.schedule.start && updates.schedule.start > dateKey(now)
-      ? `à partir du ${localDate(updates.schedule.start).toLocaleDateString('fr-FR')}`
+      ? t('schedule.from', { date: day(updates.schedule.start) })
       : '',
-    updates.schedule.end ? `jusqu’au ${localDate(updates.schedule.end).toLocaleDateString('fr-FR')}` : '',
+    updates.schedule.end ? t('schedule.until', { date: day(updates.schedule.end) }) : '',
   ]
     .filter(Boolean)
     .join(' ');

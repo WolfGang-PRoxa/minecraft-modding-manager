@@ -33,6 +33,7 @@ import { DANGER_HOVER, Message, Pill, RemoteOnlyRow, Row, STATUS, VersionBadge }
 import { openPath, useStudio } from './store';
 import { publishEach, runPublication, useRunningPublication } from './publications';
 import { PublicationBusyNote } from './PublicationsTray';
+import { t } from '../lib/i18n';
 
 /** Chargeurs à afficher : Quilt charge les mods Fabric, il n'est cité que pour un mod qui le vise seul. */
 function loadersLabel(loaders: ContentLoader[]): string {
@@ -42,14 +43,44 @@ function loadersLabel(loaders: ContentLoader[]): string {
     .join(', ');
 }
 
-const SIDES = { client: 'client seulement', server: 'serveur seulement', both: 'client et serveur' };
+const SIDES = {
+  get client() {
+    return t('studio.modCard.clientOnly');
+  },
+  get server() {
+    return t('studio.modCard.serverOnly');
+  },
+  get both() {
+    return t('studio.modCard.clientServer');
+  },
+};
 
 /** Icône et mention de chaque type de contenu (sauf le modpack, qui a sa propre carte). */
 export const KIND_UI: Partial<Record<ContentKind, { icon: LucideIcon; badge: string }>> = {
-  mod: { icon: Blocks, badge: 'Mod' },
-  resourcepack: { icon: Image, badge: 'Pack de ressources' },
-  shader: { icon: Sun, badge: 'Shader' },
-  plugin: { icon: Server, badge: 'Plugin' },
+  mod: {
+    icon: Blocks,
+    get badge() {
+      return t('content.badge.mod');
+    },
+  },
+  resourcepack: {
+    icon: Image,
+    get badge() {
+      return t('content.badge.resourcepack');
+    },
+  },
+  shader: {
+    icon: Sun,
+    get badge() {
+      return t('content.badge.shader');
+    },
+  },
+  plugin: {
+    icon: Server,
+    get badge() {
+      return t('content.badge.plugin');
+    },
+  },
 };
 
 /** Mod ou plugin : jars, version déclarée, dossier lié dont on importe les versions. */
@@ -64,8 +95,8 @@ function fileMeta(pack: PackView, file: ContentVersionView['files'][number]): st
   return [
     formatBytes(file.size),
     file.minecraftVersions.length
-      ? `Minecraft ${file.minecraftVersions.join(', ')}`
-      : 'version de Minecraft non précisée',
+      ? t('studio.modCard.minecraft', { join: file.minecraftVersions.join(', ') })
+      : t('studio.modCard.minecraftVersionNotSpecified'),
     loadersLabel(file.loaders),
     pack.type === 'mod' && SIDES[file.side],
   ]
@@ -105,8 +136,8 @@ function ModCurseForgeStatus({
     pill = (
       <Pill className={pending.length ? CURSEFORGE_REVIEW : CURSEFORGE_LIVE}>
         {pending.length
-          ? `CurseForge : ${pending[0].label}${share(pending.length, versions.length)}`
-          : `Publiée sur CurseForge${share(sent.length, versions.length)}`}
+          ? t('studio.modCard.curseforge', { label: pending[0].label, share: share(pending.length, versions.length) })
+          : t('studio.modCard.publishedCurseforge', { share: share(sent.length, versions.length) })}
       </Pill>
     );
   }
@@ -136,8 +167,8 @@ function ModCurseForgeStatus({
         }
       >
         {sent.length
-          ? `Publier ${missing.length > 1 ? `les ${missing.length} autres` : 'l’autre'} sur CurseForge`
-          : 'Publier sur CurseForge'}
+          ? t('studio.modCard.publishOthersCurseForge', { count: missing.length })
+          : t('studio.modCard.publishCurseforge')}
       </Button>
     </>
   );
@@ -207,17 +238,17 @@ function ModVersionRow({
             className={withNotes === versions.length ? 'text-grass-300' : withNotes ? 'text-amber-glow' : ''}
             title={
               group && withNotes > 0 && withNotes < versions.length
-                ? `Notes pour ${withNotes} versions sur ${versions.length}`
+                ? t('studio.modCard.notesVersions', { withNotes, count: versions.length })
                 : undefined
             }
           >
-            {withNotes ? 'Notes' : 'Ajouter des notes'}
+            {withNotes ? t('studio.modCard.notes') : t('studio.modCard.addNotes')}
           </Button>
           {!group && (
             <IconButton
               icon={Trash2}
               size={16}
-              label={`Supprimer la ${versionLabel(pack, single.version)}`}
+              label={t('studio.modCard.delete2', { versionLabel: versionLabel(pack, single.version) })}
               className={DANGER_HOVER}
               onClick={() =>
                 openDialog({
@@ -231,10 +262,15 @@ function ModVersionRow({
       }
     >
       <p className="font-medium text-ink-100 select-text">
-        {numbered(pack) ? single.files[0]?.fileName : `Version ${group ? release : single.version}`}
+        {numbered(pack)
+          ? single.files[0]?.fileName
+          : t('studio.modCard.version2', { value: group ? release : single.version })}
         {group && (
           <span className="ml-2 text-xs font-normal text-ink-400">
-            {versions.length} versions · {versions.reduce((n, v) => n + v.files.length, 0)} jars
+            {t('studio.modCard.versionsJars', {
+              count: versions.length,
+              reduce: versions.reduce((n, v) => n + v.files.length, 0),
+            })}
           </span>
         )}
       </p>
@@ -252,7 +288,7 @@ function ModVersionRow({
             <IconButton
               icon={Trash2}
               size={13}
-              label={`Supprimer la ${versionLabel(pack, version.version)}`}
+              label={t('studio.modCard.delete2', { versionLabel: versionLabel(pack, version.version) })}
               className={`size-5! shrink-0 opacity-0 transition group-hover/version:opacity-100 focus-visible:opacity-100 ${DANGER_HOVER}`}
               onClick={() =>
                 openDialog({
@@ -296,12 +332,12 @@ function SourceLine({ pack, available }: { pack: PackView; available: AvailableM
       <FolderSync size={14} className="shrink-0 text-ink-400" />
       {pack.source ? (
         <>
-          <span>{mod ? 'Versions prises dans' : 'Pack en cours de création dans'}</span>
+          <span>{mod ? t('studio.modCard.versionsTaken') : t('studio.modCard.packBeingMade')}</span>
           <button
             type="button"
             className="max-w-full truncate font-mono text-xs text-ink-200 hover:underline"
             onClick={() => openPath(pack.source!)}
-            title="Ouvrir dans l’Explorateur"
+            title={t('studio.modCard.openExplorer')}
           >
             {pack.source}
           </button>
@@ -312,8 +348,8 @@ function SourceLine({ pack, available }: { pack: PackView; available: AvailableM
               onClick={() => openDialog({ kind: 'mod-import', folder: pack.folder })}
             >
               {available.length > 1
-                ? `${available.length} versions à importer`
-                : `Version ${available[0].version} à importer`}
+                ? t('studio.modCard.versionsImport', { count: available.length })
+                : t('studio.modCard.versionImport', { version: available[0].version })}
             </button>
           )}
           <button
@@ -321,25 +357,27 @@ function SourceLine({ pack, available }: { pack: PackView; available: AvailableM
             className="text-xs font-semibold text-ink-400 hover:text-ink-100"
             onClick={() => void run(window.studio.linkModSource(pack.folder, 'pick'))}
           >
-            Changer
+            {t('studio.modCard.change')}
           </button>
           <IconButton
             icon={Link2Off}
             size={14}
-            label="Retirer le lien"
+            label={t('studio.modCard.removeLink')}
             className="size-7!"
-            onClick={() => void run(window.studio.linkModSource(pack.folder, null), 'Lien retiré')}
+            onClick={() => void run(window.studio.linkModSource(pack.folder, null), t('studio.modCard.linkRemoved'))}
           />
         </>
       ) : (
         <>
-          <span>Aucun dossier lié : dépose ses {mod ? 'jars' : 'zips'} dans son dossier, ou</span>
+          <span>
+            {t('studio.modCard.noLinkedFolderDrop')} {mod ? 'jars' : 'zips'} {t('studio.modCard.intoFolder')}
+          </span>
           <button
             type="button"
             className="text-xs font-semibold text-grass-300 hover:text-grass-400"
-            onClick={() => void run(window.studio.linkModSource(pack.folder, 'pick'), 'Dossier lié')}
+            onClick={() => void run(window.studio.linkModSource(pack.folder, 'pick'), t('studio.modCard.folderLinked'))}
           >
-            {mod ? 'lie-le au dossier de son projet' : 'lie-le au dossier du pack'}
+            {mod ? t('studio.modCard.linkProjectFolder') : t('studio.modCard.linkPackFolder')}
           </button>
         </>
       )}
@@ -373,26 +411,24 @@ function MinecraftLine({ pack }: { pack: PackView }) {
       <Gamepad2 size={14} className="shrink-0 text-ink-400" />
       {shown.length ? (
         <span>
-          Minecraft {shown.join(', ')}
+          {t('studio.modCard.minecraft', { join: shown.join(', ') })}
           <span className="text-ink-500">
             {pack.minecraftVersions.length
-              ? ' (données à la main)'
+              ? t('studio.modCard.enteredHand')
               : pack.type === 'plugin'
-                ? ' (d’après api-version : la plus ancienne visée)'
-                : ' (d’après pack.mcmeta)'}
+                ? t('studio.modCard.apiVersionOldestTargeted')
+                : t('studio.modCard.packMcmeta')}
           </span>
         </span>
       ) : (
-        <span className="text-amber-glow">
-          Versions de Minecraft à préciser : les sites de publication les exigent.
-        </span>
+        <span className="text-amber-glow">{t('studio.modCard.minecraftVersionsSpecifyPublishing')}</span>
       )}
       <button
         type="button"
         className="text-xs font-semibold text-grass-300 hover:text-grass-400"
         onClick={() => openDialog({ kind: 'minecraft-versions', folder: pack.folder })}
       >
-        Changer
+        {t('studio.modCard.change')}
       </button>
     </p>
   );
@@ -419,11 +455,11 @@ export function ModCard({ pack, index }: { pack: PackView; index: number }) {
           type="button"
           onClick={() => openDialog({ kind: 'pack-info', folder: pack.folder })}
           className="group relative aspect-square w-32 shrink-0 overflow-hidden rounded-2xl ring-1 ring-tint/10"
-          title="Modifier l’image"
+          title={t('studio.modCard.changeImage')}
         >
           <Cover id={pack.id} name={pack.name} url={pack.coverUrl} className="absolute inset-0" />
           <span className="absolute inset-0 flex items-center justify-center bg-ink-950/60 text-sm font-semibold text-ink-100 opacity-0 transition group-hover:opacity-100">
-            <Pencil size={16} className="mr-2" /> Image
+            <Pencil size={16} className="mr-2" /> {t('studio.modCard.image')}
           </span>
         </button>
 
@@ -433,14 +469,14 @@ export function ModCard({ pack, index }: { pack: PackView; index: number }) {
             <span className="inline-flex items-center gap-1 rounded-md bg-tint/[0.06] px-1.5 py-0.5 text-[11px] font-bold tracking-wide text-ink-300 uppercase">
               <kind.icon size={11} /> {kind.badge}
             </span>
-            <span className="font-mono text-xs text-ink-500 select-text" title="Identifiant publié sur GitHub">
+            <span className="font-mono text-xs text-ink-500 select-text" title={t('studio.modCard.idPublishedGithub')}>
               {pack.id}
             </span>
           </div>
           {pack.description ? (
             <p className="mt-1.5 line-clamp-2 text-sm text-ink-300">{pack.description}</p>
           ) : (
-            <p className="mt-1.5 text-sm text-ink-500 italic">Pas encore de description.</p>
+            <p className="mt-1.5 text-sm text-ink-500 italic">{t('studio.modCard.noDescriptionYet')}</p>
           )}
           <SourceLine pack={pack} available={available} />
           {pack.type !== 'mod' && <MinecraftLine pack={pack} />}
@@ -449,7 +485,7 @@ export function ModCard({ pack, index }: { pack: PackView; index: number }) {
           {pack.type === 'plugin' && <HangarLine pack={pack} hangar={hangar} />}
           <div className="mt-auto flex flex-wrap gap-2 pt-4">
             <Button size="sm" icon={Pencil} onClick={() => openDialog({ kind: 'pack-info', folder: pack.folder })}>
-              Infos et image
+              {t('studio.modCard.infoImage')}
             </Button>
             {pack.source && jarBased(pack) && (
               <Button
@@ -458,7 +494,7 @@ export function ModCard({ pack, index }: { pack: PackView; index: number }) {
                 disabled={!available?.length}
                 onClick={() => openDialog({ kind: 'mod-import', folder: pack.folder })}
               >
-                Importer des versions
+                {t('studio.modCard.importVersions')}
               </Button>
             )}
             {pack.source && !jarBased(pack) && (
@@ -468,20 +504,20 @@ export function ModCard({ pack, index }: { pack: PackView; index: number }) {
                 onClick={() =>
                   void run(
                     window.studio.zipContentVersion(pack.folder),
-                    `v${pack.nextVersion} créée depuis le dossier du pack`,
+                    t('studio.modCard.vCreatedPackFolder', { nextVersion: pack.nextVersion }),
                   )
                 }
               >
-                Créer la v{pack.nextVersion} depuis le dossier
+                {t('studio.modCard.createVFolder', { nextVersion: pack.nextVersion })}
               </Button>
             )}
             <Button size="sm" variant="ghost" icon={FolderOpen} onClick={() => openPath(pack.dir)}>
-              Ouvrir le dossier
+              {t('common.openFolder')}
             </Button>
             <IconButton
               icon={Trash2}
               size={16}
-              label={`Supprimer le ${label}`}
+              label={t('studio.modCard.delete', { label })}
               className={`ml-auto ${DANGER_HOVER}`}
               onClick={() => openDialog({ kind: 'delete', target: { type: 'pack', folder: pack.folder } })}
             />
@@ -491,9 +527,7 @@ export function ModCard({ pack, index }: { pack: PackView; index: number }) {
 
       {pack.errors.length > 0 && (
         <div className="mx-6 mb-4 rounded-xl bg-red-500/10 px-4 py-3 ring-1 ring-inset ring-red-400/25">
-          <p className="text-sm font-semibold text-red-300">
-            Ce {label} ne sera pas publié tant que ceci n’est pas corrigé :
-          </p>
+          <p className="text-sm font-semibold text-red-300">{t('studio.modCard.wonTPublishedUntil', { label })}</p>
           {pack.errors.map((error) => (
             <p key={error} className="mt-1 text-sm text-ink-200 select-text">
               {error}
@@ -509,10 +543,10 @@ export function ModCard({ pack, index }: { pack: PackView; index: number }) {
             badge={<VersionBadge tone="muted">{zip.error ? '—' : `v${pack.nextVersion + i}`}</VersionBadge>}
             aside={
               zip.error ? (
-                <Pill className={STATUS.blocked.className}>Refusé</Pill>
+                <Pill className={STATUS.blocked.className}>{t('studio.modCard.rejected')}</Pill>
               ) : (
                 <Pill className="bg-tint/[0.06] text-ink-200 ring-tint/10" icon={Hourglass}>
-                  À ranger
+                  {t('studio.modCard.organize')}
                 </Pill>
               )
             }
@@ -549,9 +583,7 @@ export function ModCard({ pack, index }: { pack: PackView; index: number }) {
           <div className="flex items-center gap-4 px-4 py-5 text-sm text-ink-400">
             <FileArchive size={22} className="shrink-0 text-ink-500" />
             <span>
-              {jarBased(pack)
-                ? 'Aucune version pour l’instant : importe-en une depuis le dossier lié, ou dépose ses jars dans son dossier.'
-                : 'Aucune version pour l’instant : crée-la depuis le dossier lié, ou dépose ses zips dans son dossier.'}
+              {jarBased(pack) ? t('studio.modCard.noVersionYetImport') : t('studio.modCard.noVersionYetCreate')}
             </span>
           </div>
         )}
@@ -595,14 +627,15 @@ export function ModImportDialog({ folder }: { folder: string }) {
     setBusy(true);
     try {
       const result = await window.studio.importModVersions(folder, [...chosen]);
-      if (!result.ok) return pushToast({ kind: 'error', title: 'Import impossible', message: result.error });
+      if (!result.ok)
+        return pushToast({ kind: 'error', title: t('studio.modCard.importFailed'), message: result.error });
       pushToast({
         kind: 'success',
         title:
           result.imported.length > 1
-            ? `${result.imported.length} versions importées`
-            : `Version ${result.imported[0]} importée`,
-        message: 'Elles partiront sur GitHub à la prochaine publication.',
+            ? t('studio.modCard.versionsImported', { count: result.imported.length })
+            : t('studio.modCard.versionImported', { value: result.imported[0] }),
+        message: t('studio.modCard.theyWillGoGithub'),
       });
       close();
     } finally {
@@ -613,15 +646,15 @@ export function ModImportDialog({ folder }: { folder: string }) {
 
   return (
     <Modal
-      title="Importer des versions"
-      subtitle={`Depuis ${pack.source ?? 'le dossier lié'}. Les jars sont copiés dans le dossier du mod : le dossier de son projet n’est pas touché.`}
+      title={t('studio.modCard.importVersions')}
+      subtitle={t('studio.modCard.jarsCopiedIntoMod', { value: pack.source ?? t('studio.modCard.linkedFolder') })}
       onClose={close}
       closable={!busy}
       footer={
         <>
           <div className="flex-1" />
           <Button variant="ghost" disabled={busy} onClick={close}>
-            Annuler
+            {t('common.cancel')}
           </Button>
           <Button
             variant="primary"
@@ -629,7 +662,9 @@ export function ModImportDialog({ folder }: { folder: string }) {
             disabled={busy || !chosen.size}
             onClick={() => void importVersions()}
           >
-            Importer {chosen.size > 1 ? `${chosen.size} versions` : 'la version'}
+            {chosen.size > 1
+              ? t('studio.modCard.importCount', { count: chosen.size })
+              : t('studio.modCard.importTheVersion')}
           </Button>
         </>
       }
@@ -638,10 +673,10 @@ export function ModImportDialog({ folder }: { folder: string }) {
         <p className="text-sm text-red-300 select-text">{error}</p>
       ) : !available ? (
         <p className="flex items-center gap-2 text-sm text-ink-300">
-          <Spinner /> Lecture du dossier lié…
+          <Spinner /> {t('studio.modCard.readingLinkedFolder')}
         </p>
       ) : !available.length ? (
-        <p className="text-sm text-ink-400">Toutes les versions du dossier lié sont déjà dans le Studio.</p>
+        <p className="text-sm text-ink-400">{t('studio.modCard.allVersionsLinkedFolder')}</p>
       ) : (
         <ul className="divide-y divide-tint/[0.05]">
           {available.map((v) => (
@@ -654,11 +689,16 @@ export function ModImportDialog({ folder }: { folder: string }) {
                   onChange={() => toggle(v.version)}
                 />
                 <span className="min-w-0">
-                  <span className="block font-medium text-ink-100">Version {v.version}</span>
+                  <span className="block font-medium text-ink-100">
+                    {t('common.versionNumber', { version: v.version })}
+                  </span>
                   {v.files.map((f) => (
                     <span key={f.fileName} className="block text-xs text-ink-400">
-                      <span className="font-mono">{f.fileName}</span> · Minecraft{' '}
-                      {f.minecraftVersions.join(', ') || '?'} · {loadersLabel(f.loaders)}
+                      <span className="font-mono">{f.fileName}</span>{' '}
+                      {t('studio.modCard.minecraft2', {
+                        value: f.minecraftVersions.join(', ') || '?',
+                        loadersLabel: loadersLabel(f.loaders),
+                      })}
                     </span>
                   ))}
                 </span>
@@ -694,7 +734,7 @@ export function PublishModCurseForgeDialog({
   if (!pack || views.length !== wanted.length) return null;
   const group = views.length > 1;
   const label = group
-    ? `${versionLabel(pack, releaseVersion(version))} (${views.length} versions)`
+    ? t('studio.modCard.versions2', { versionLabel: versionLabel(pack, releaseVersion(version)), count: views.length })
     : versionLabel(pack, version);
   const dependencies = [...new Set(views.flatMap((v) => v.files.flatMap((f) => f.dependencies)))];
   const notes = [...new Set(views.map((v) => v.notes))];
@@ -709,10 +749,13 @@ export function PublishModCurseForgeDialog({
       onSuccess: (result) =>
         pushToast({
           kind: 'success',
-          title: `${pack!.name} : ${label} envoyée${group ? 's' : ''} sur CurseForge`,
+          title: t(group ? 'studio.modCard.sentCurseForgeMany' : 'studio.modCard.sentCurseForgeOne', {
+            name: pack!.name,
+            label,
+          }),
           message: result.unknownDependencies.length
-            ? `${group ? 'Elles seront visibles' : 'Elle sera visible'} une fois acceptée${group ? 's' : ''} par la modération. Dépendances introuvables sur CurseForge, à ajouter depuis le site : ${result.unknownDependencies.join(', ')}.`
-            : `${group ? 'Elles seront visibles' : 'Elle sera visible'} une fois acceptée${group ? 's' : ''} par la modération.`,
+            ? `${t(group ? 'studio.modCard.visibleAfterModerationMany' : 'studio.modCard.visibleAfterModerationOne')} ${t('studio.modCard.unknownDependencies', { list: result.unknownDependencies.join(', ') })}`
+            : t(group ? 'studio.modCard.visibleAfterModerationMany' : 'studio.modCard.visibleAfterModerationOne'),
           sticky: result.unknownDependencies.length > 0,
         }),
     });
@@ -720,17 +763,17 @@ export function PublishModCurseForgeDialog({
 
   return (
     <Modal
-      title={`Publier la ${label} sur CurseForge`}
-      subtitle={`Chaque fichier est envoyé sur le projet du mod${group ? ', une version après l’autre,' : ''} et passe en modération avant d’être visible. Un fichier envoyé ne se retire que depuis le site.`}
+      title={t('studio.modCard.publishCurseforge2', { label })}
+      subtitle={t('studio.modCard.eachFileSentMod', { value: group ? t('studio.modCard.oneVersionAfterAnother') : '' })}
       onClose={close}
       footer={
         <>
           <PublicationBusyNote busy={busy} />
           <Button variant="ghost" onClick={close}>
-            Annuler
+            {t('common.cancel')}
           </Button>
           <Button variant="primary" icon={Upload} disabled={!!busy} onClick={publish}>
-            Publier sur CurseForge
+            {t('studio.modCard.publishCurseforge')}
           </Button>
         </>
       }
@@ -744,7 +787,7 @@ export function PublishModCurseForgeDialog({
                 className={`rounded-xl bg-ink-950/50 ring-1 ring-inset ring-tint/[0.06] ${group ? 'px-3 py-2' : 'px-4 py-3'}`}
               >
                 <p className="text-ink-300">
-                  Nom affiché :{' '}
+                  {t('studio.modCard.displayName')}{' '}
                   <span className="font-mono text-ink-100 select-text">
                     {numbered(pack) ? `${pack.name} v${view.version}` : file.fileName.replace(/\.jar$/i, '')}
                   </span>
@@ -755,15 +798,17 @@ export function PublishModCurseForgeDialog({
           )}
         </div>
         <p className="text-ink-300">
-          Dépendances obligatoires :{' '}
+          {t('studio.modCard.requiredDependencies')}{' '}
           <span className="text-ink-100">{dependencies.length ? dependencies.join(', ') : 'aucune'}</span>
           {dependencies.length > 0 && (
-            <span className="text-ink-400"> (liées à leur projet CurseForge quand il porte le même nom)</span>
+            <span className="text-ink-400"> {t('studio.modCard.linkedTheirCurseforgeProject')}</span>
           )}
         </p>
         <PublishNotes notes={notes} version={group ? releaseVersion(version) : version} />
         <div className="flex items-center gap-3">
-          <span className="text-xs font-semibold tracking-widest text-ink-400 uppercase">Type</span>
+          <span className="text-xs font-semibold tracking-widest text-ink-400 uppercase">
+            {t('studio.modCard.type')}
+          </span>
           {(['release', 'beta', 'alpha'] as const).map((type) => (
             <label key={type} className="flex cursor-pointer items-center gap-1.5 text-ink-200">
               <input
@@ -772,11 +817,19 @@ export function PublishModCurseForgeDialog({
                 checked={releaseType === type}
                 onChange={() => setReleaseType(type)}
               />
-              {type === 'release' ? 'Version stable' : type === 'beta' ? 'Bêta' : 'Alpha'}
+              {type === 'release'
+                ? t('studio.modCard.release')
+                : type === 'beta'
+                  ? t('studio.modCard.beta')
+                  : t('studio.modCard.alpha')}
             </label>
           ))}
         </div>
-        {!group && <p className="text-xs text-ink-500">Modifiée le {formatDate(views[0].modifiedAt)}.</p>}
+        {!group && (
+          <p className="text-xs text-ink-500">
+            {t('studio.modCard.modified', { modifiedAt: formatDate(views[0].modifiedAt) })}
+          </p>
+        )}
       </div>
     </Modal>
   );
@@ -787,21 +840,17 @@ export function PublishNotes({ notes, version }: { notes: string[]; version: str
   const shown = notes.find(Boolean) ?? '';
   return (
     <div>
-      <p className="mb-1.5 text-xs font-semibold tracking-widest text-ink-400 uppercase">Notes de version</p>
+      <p className="mb-1.5 text-xs font-semibold tracking-widest text-ink-400 uppercase">
+        {t('studio.modCard.releaseNotes')}
+      </p>
       {shown ? (
         <pre className="max-h-40 overflow-auto rounded-xl bg-ink-950/60 p-3 font-sans text-[13px] whitespace-pre-wrap text-ink-200 select-text">
           {shown}
         </pre>
       ) : (
-        <p className="text-amber-glow">
-          Pas encore de notes : « Version {version} » sera affiché. Ajoute-les d’abord pour tes joueurs.
-        </p>
+        <p className="text-amber-glow">{t('studio.modCard.noNotesYetVersion', { version })}</p>
       )}
-      {notes.length > 1 && (
-        <p className="mt-1.5 text-xs text-amber-glow">
-          Ces versions n’ont pas toutes les mêmes notes : chacune part avec les siennes.
-        </p>
-      )}
+      {notes.length > 1 && <p className="mt-1.5 text-xs text-amber-glow">{t('studio.modCard.theseVersionsDonT')}</p>}
     </div>
   );
 }
@@ -821,10 +870,13 @@ export function MinecraftVersionsDialog({ folder }: { folder: string }) {
     setBusy(true);
     try {
       const result = await window.studio.setMinecraftVersions(folder, versions);
-      if (!result.ok) return pushToast({ kind: 'error', title: 'Enregistrement impossible', message: result.error });
+      if (!result.ok)
+        return pushToast({ kind: 'error', title: t('studio.modCard.couldNotSave'), message: result.error });
       pushToast({
         kind: 'success',
-        title: result.versions.length ? `Minecraft ${result.versions.join(', ')}` : 'Versions lues dans le zip',
+        title: result.versions.length
+          ? t('studio.modCard.minecraft', { join: result.versions.join(', ') })
+          : t('studio.modCard.versionsReadZip'),
       });
       close();
     } finally {
@@ -835,35 +887,39 @@ export function MinecraftVersionsDialog({ folder }: { folder: string }) {
 
   return (
     <Modal
-      title="Versions de Minecraft"
-      subtitle={`${pack.name} · envoyées à CurseForge et Modrinth, et décrites dans ses releases GitHub.`}
+      title={t('studio.modCard.minecraftVersions')}
+      subtitle={t('studio.modCard.sentCurseforgeModrinthDescribed', { name: pack.name })}
       onClose={close}
       closable={!busy}
       footer={
         <>
           {pack.minecraftVersions.length > 0 && pack.type === 'resourcepack' && (
             <Button variant="ghost" disabled={busy} onClick={() => void save([])}>
-              Reprendre celles du zip
+              {t('studio.modCard.useOnesZip')}
             </Button>
           )}
           <div className="flex-1" />
           <Button variant="ghost" disabled={busy} onClick={close}>
-            Annuler
+            {t('common.cancel')}
           </Button>
           <Button variant="primary" disabled={busy} onClick={() => void save(text.split(/[\s,;]+/).filter(Boolean))}>
-            Enregistrer
+            {t('common.save')}
           </Button>
         </>
       }
     >
       <Field
-        label="Versions"
+        label={t('studio.modCard.versions')}
         hint={
           pack.type === 'shader'
-            ? 'Un shader ne dit pas pour quelles versions il est fait : donne-les, séparées par des virgules (« 1.21.1, 26.3 »).'
+            ? t('studio.modCard.shaderDoesnTSay')
             : pack.type === 'plugin'
-              ? `Son api-version (${fromZip.join(', ') || 'absente'}) ne donne que la plus ancienne visée : donne toutes celles où il fonctionne (« 1.21.4, 1.21.8 »).`
-              : `Lues dans pack.mcmeta : ${fromZip.join(', ') || 'aucune reconnue'}. À donner seulement pour les remplacer.`
+              ? t('studio.modCard.apiVersionOnlyGives', {
+                  value: fromZip.join(', ') || t('studio.modCard.missingValue'),
+                })
+              : t('studio.modCard.readPackMcmetaOnly', {
+                  value: fromZip.join(', ') || t('studio.modCard.noneRecognised'),
+                })
         }
       >
         <TextInput value={text} onChange={(e) => setText(e.target.value)} placeholder="26.3" autoFocus />
@@ -887,11 +943,12 @@ export function NewContentDialog() {
     setBusy(true);
     try {
       const result = await run();
-      if (!result.ok) return pushToast({ kind: 'error', title: 'Création impossible', message: result.error });
+      if (!result.ok)
+        return pushToast({ kind: 'error', title: t('studio.modCard.couldNotCreate'), message: result.error });
       if (!result.folder) return;
       await refresh();
       select({ kind: 'pack', folder: result.folder });
-      pushToast({ kind: 'success', title: `${what} créé` });
+      pushToast({ kind: 'success', title: t('studio.modCard.created', { what }) });
       close();
     } finally {
       setBusy(false);
@@ -901,49 +958,54 @@ export function NewContentDialog() {
   const choices: Array<{ kind: ContentKind; text: string; actions: Array<{ label: string; run: () => void }> }> = [
     {
       kind: 'mod',
-      text: 'Depuis le dossier où son projet dépose ses jars (releases, build/libs…), qui reste lié : ses nouvelles versions s’y importent en un clic.',
+      text: t('studio.modCard.folderWhereProjectDrops'),
       actions: [
         {
-          label: 'Choisir le dossier des jars…',
-          run: () => void create(() => window.studio.createModFromSource(), 'Mod'),
+          label: t('studio.modCard.chooseJarsFolder'),
+          run: () => void create(() => window.studio.createModFromSource(), t('content.badge.mod')),
         },
       ],
     },
     {
       kind: 'resourcepack',
-      text: 'Depuis le dossier du pack en cours de création (avec pack.mcmeta), qui reste lié et se zippe à chaque version, ou depuis un zip.',
+      text: t('studio.modCard.folderPackBeingMade'),
       actions: [
         {
-          label: 'Choisir le dossier…',
-          run: () => void create(() => window.studio.createPackContent('resourcepack', 'folder'), 'Pack de ressources'),
+          label: t('studio.modCard.chooseFolder'),
+          run: () =>
+            void create(
+              () => window.studio.createPackContent('resourcepack', 'folder'),
+              t('content.badge.resourcepack'),
+            ),
         },
         {
-          label: 'Choisir un zip…',
-          run: () => void create(() => window.studio.createPackContent('resourcepack', 'zip'), 'Pack de ressources'),
+          label: t('studio.modCard.chooseZip'),
+          run: () =>
+            void create(() => window.studio.createPackContent('resourcepack', 'zip'), t('content.badge.resourcepack')),
         },
       ],
     },
     {
       kind: 'shader',
-      text: 'Depuis le dossier du shader en cours de création (avec son dossier shaders/), ou depuis un zip. Ses versions de Minecraft sont à donner ensuite.',
+      text: t('studio.modCard.folderShaderBeingMade'),
       actions: [
         {
-          label: 'Choisir le dossier…',
-          run: () => void create(() => window.studio.createPackContent('shader', 'folder'), 'Shader'),
+          label: t('studio.modCard.chooseFolder'),
+          run: () => void create(() => window.studio.createPackContent('shader', 'folder'), t('content.badge.shader')),
         },
         {
-          label: 'Choisir un zip…',
-          run: () => void create(() => window.studio.createPackContent('shader', 'zip'), 'Shader'),
+          label: t('studio.modCard.chooseZip'),
+          run: () => void create(() => window.studio.createPackContent('shader', 'zip'), t('content.badge.shader')),
         },
       ],
     },
     {
       kind: 'plugin',
-      text: 'Un plugin de serveur (Paper, Spigot…), depuis le dossier où son projet dépose ses jars (target, build/libs…), qui reste lié. Il se publie sur Modrinth et Hangar.',
+      text: t('studio.modCard.serverPluginPaperSpigot'),
       actions: [
         {
-          label: 'Choisir le dossier des jars…',
-          run: () => void create(() => window.studio.createModFromSource('plugin'), 'Plugin'),
+          label: t('studio.modCard.chooseJarsFolder'),
+          run: () => void create(() => window.studio.createModFromSource('plugin'), t('content.badge.plugin')),
         },
       ],
     },
@@ -951,8 +1013,8 @@ export function NewContentDialog() {
 
   return (
     <Modal
-      title="Nouveau contenu"
-      subtitle="Il aura son dossier dans le dossier des contenus, comme un modpack."
+      title={t('studio.modCard.newContent')}
+      subtitle={t('studio.modCard.willHaveFolderContents')}
       onClose={close}
       closable={!busy}
       width="max-w-3xl"

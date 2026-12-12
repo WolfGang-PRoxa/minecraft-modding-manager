@@ -18,17 +18,16 @@ import { Tag } from './ContentsDialog';
 import { baseName, buildTree, byName, fileIcon, findFolder } from './fileTree';
 import { Modal, ProgressBar, Spinner, TextInput } from './Modal';
 import { errorMessage, useStudio } from './store';
+import { language, t } from '../lib/i18n';
 
 export type SettingsTab = 'files' | 'mods' | 'configs';
 
 const panel = 'rounded-2xl bg-ink-950/40 ring-1 ring-inset ring-tint/[0.06]';
 
-const plural = (n: number, singular: string, pluralForm = `${singular}s`) => `${n} ${n > 1 ? pluralForm : singular}`;
-
 /** « 12 fichiers exclus dans les réglages (shaderpacks, options.txt) ». */
 export function describeExcluded(excluded: ExcludedInZip): string {
   const shown = excluded.paths.slice(0, 3).join(', ') + (excluded.paths.length > 3 ? '…' : '');
-  return `${plural(excluded.files, 'fichier')} exclu${excluded.files > 1 ? 's' : ''} dans les réglages (${shown})`;
+  return t('studio.packSettings.filesExcluded', { count: excluded.files, shown });
 }
 
 /** Zip dont on montre les fichiers et les mods : le dernier déposé, sinon la dernière version. */
@@ -36,7 +35,7 @@ function sourceZip(pack: PackView): { fileName: string; label: string } | null {
   const pending = [...pack.pending].reverse().find((zip) => !zip.error);
   if (pending) return { fileName: pending.fileName, label: pending.fileName };
   const version = pack.versions.find((v) => !v.error);
-  return version ? { fileName: version.fileName, label: `la v${version.number}` } : null;
+  return version ? { fileName: version.fileName, label: t('studio.packSettings.v', { number: version.number }) } : null;
 }
 
 const modFile = (mod: ZipMod) => mod.fileName.replace(/\.disabled$/i, '');
@@ -127,15 +126,15 @@ function FilesTab({
   function add() {
     const path = normalizeExclusion(draft);
     if (!path) {
-      setDraftError('Chemin invalide : par exemple shaderpacks, options.txt ou config/*-client.toml.');
+      setDraftError(t('studio.packSettings.invalidPathExampleShaderpacks'));
       return;
     }
     if (isInstanceFile(path)) {
-      setDraftError(`${path} est le fichier du profil CurseForge : il est toujours publié.`);
+      setDraftError(t('studio.packSettings.curseforgeProfileFileAlways2', { path }));
       return;
     }
     if (ownPattern(path)) {
-      setDraftError('Ce chemin est déjà exclu.');
+      setDraftError(t('studio.packSettings.pathAlreadyExcluded'));
       return;
     }
     setExclude([...exclude, path]);
@@ -146,11 +145,11 @@ function FilesTab({
   /** État de la case d'une ligne, et pourquoi elle ne peut pas changer. */
   function rowState(path: string, folder: boolean): { state: CheckState; locked: string | null } {
     if (!folder && isInstanceFile(path))
-      return { state: 'on', locked: 'Le fichier du profil CurseForge est toujours publié.' };
+      return { state: 'on', locked: t('studio.packSettings.curseforgeProfileFileAlways') };
     const by = isExcluded(path);
     if (by) {
       const own = ownPattern(path);
-      return { state: 'off', locked: own ? null : `Exclu avec « ${by} » : retire cette exclusion pour choisir ici.` };
+      return { state: 'off', locked: own ? null : t('studio.packSettings.excludedRemoveExclusionChoose', { by }) };
     }
     return { state: folder && excludedInside.get(path) ? 'mixed' : 'on', locked: null };
   }
@@ -174,7 +173,12 @@ function FilesTab({
         <Checkbox
           state={state}
           disabled={locked !== null}
-          title={locked ?? (state === 'off' ? `Publier ${label}` : `Ne pas publier ${label}`)}
+          title={
+            locked ??
+            (state === 'off'
+              ? t('studio.packSettings.publish', { label })
+              : t('studio.packSettings.donTPublish', { label }))
+          }
           onClick={() => toggle(path)}
         />
         <button
@@ -197,7 +201,7 @@ function FilesTab({
       <div className={`flex min-w-0 flex-1 flex-col overflow-hidden ${panel}`}>
         <div className="flex min-h-11 flex-wrap items-center gap-1 border-b border-tint/[0.06] px-3 py-2 text-xs">
           {source && node ? (
-            [`Contenu de ${source.label}`, ...crumbs].map((part, i) => (
+            [t('studio.packSettings.contents', { label: source.label }), ...crumbs].map((part, i) => (
               <span key={i} className="flex items-center gap-1">
                 {i > 0 && <ChevronRight size={12} className="text-ink-500" />}
                 <button
@@ -210,18 +214,15 @@ function FilesTab({
               </span>
             ))
           ) : (
-            <span className="px-1 text-ink-400">Contenu du modpack</span>
+            <span className="px-1 text-ink-400">{t('studio.packSettings.modpackContents')}</span>
           )}
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto py-1">
           {!source ? (
-            <p className="px-5 py-6 text-sm text-ink-400">
-              Ce modpack n’a pas encore de zip : ajoute à droite les chemins à exclure, ou crée d’abord une version pour
-              les choisir ici.
-            </p>
+            <p className="px-5 py-6 text-sm text-ink-400">{t('studio.packSettings.modpackHasNoZip2')}</p>
           ) : !node ? (
             <div className="flex h-full items-center justify-center gap-3 text-sm text-ink-300">
-              <Spinner className="text-grass-300" /> Lecture du zip…
+              <Spinner className="text-grass-300" /> {t('studio.packSettings.readingZip')}
             </div>
           ) : (
             <>
@@ -229,7 +230,7 @@ function FilesTab({
                 row(
                   child.path,
                   child.name,
-                  `${plural(child.count, 'fichier')} · ${formatBytes(child.size)}`,
+                  `${t('common.files', { count: child.count })} · ${formatBytes(child.size)}`,
                   Folder,
                   true,
                 ),
@@ -244,9 +245,11 @@ function FilesTab({
 
       <div className="flex w-80 shrink-0 flex-col gap-4 overflow-y-auto">
         <div className={`${panel} p-4`}>
-          <p className="text-xs font-semibold tracking-widest text-ink-400 uppercase">Exclus · {exclude.length}</p>
+          <p className="text-xs font-semibold tracking-widest text-ink-400 uppercase">
+            {t('studio.packSettings.excluded', { count: exclude.length })}
+          </p>
           {exclude.length === 0 ? (
-            <p className="mt-2 text-sm text-ink-400">Rien pour l’instant : décoche ce que tu ne veux pas publier.</p>
+            <p className="mt-2 text-sm text-ink-400">{t('studio.packSettings.nothingYetUntickWhat')}</p>
           ) : (
             <ul className="mt-2 space-y-1">
               {exclude.map((pattern) => {
@@ -259,14 +262,16 @@ function FilesTab({
                       </span>
                       {count !== null && (
                         <span className="block text-[11px] text-ink-400">
-                          {count ? `${plural(count, 'fichier')} dans ${source?.label}` : `absent de ${source?.label}`}
+                          {count
+                            ? t('studio.packSettings.filesIn', { count, label: source?.label })
+                            : t('studio.packSettings.missing', { label: source?.label })}
                         </span>
                       )}
                     </span>
                     <IconButton
                       icon={X}
                       size={15}
-                      label={`Publier de nouveau ${pattern}`}
+                      label={t('studio.packSettings.publishAgain', { pattern })}
                       onClick={() => setExclude(exclude.filter((p) => p !== pattern))}
                     />
                   </li>
@@ -288,12 +293,12 @@ function FilesTab({
                   setDraft(e.target.value);
                   setDraftError(null);
                 }}
-                placeholder="Chemin à exclure"
+                placeholder={t('studio.packSettings.pathExclude')}
                 className="px-3! py-2! font-mono text-xs"
               />
               <IconButton
                 icon={Plus}
-                label="Exclure ce chemin"
+                label={t('studio.packSettings.excludePath')}
                 type="submit"
                 disabled={!draft.trim()}
                 className="shrink-0 bg-tint/[0.07]"
@@ -303,18 +308,15 @@ function FilesTab({
               <p className="mt-1.5 text-xs text-red-300">{draftError}</p>
             ) : (
               <p className="mt-1.5 text-[11px] leading-relaxed text-ink-400">
-                Depuis la racine de l’instance. « * » remplace n’importe quels caractères d’un nom, « **/ » n’importe
-                quels dossiers : <span className="font-mono">**/*.log</span>.
+                {t('studio.packSettings.instanceRootMatchesAny')} <span className="font-mono">**/*.log</span>.
               </p>
             )}
           </form>
         </div>
         <div className="px-1 text-xs leading-relaxed text-ink-400">
-          <p>
-            Laissés de côté de toute façon quand tu crées une version depuis CurseForge (données propres à ta partie) :
-          </p>
+          <p>{t('studio.packSettings.leftOutAnywayWhen')}</p>
           <p className="mt-1.5 font-mono text-[11px] text-ink-500">{DEFAULT_EXCLUSIONS.join(' · ')}</p>
-          <p className="mt-1.5">Tes mondes (saves) sont publiés seulement si tu coches « Inclure les mondes ».</p>
+          <p className="mt-1.5">{t('studio.packSettings.worldsSavesPublishedOnly')}</p>
         </div>
       </div>
     </div>
@@ -365,28 +367,23 @@ function ModsTab({
   return (
     <div className="flex h-full flex-col">
       <div className="flex flex-wrap items-center gap-3">
-        <p className="min-w-0 flex-1 text-sm text-ink-300">
-          Un mod désactivé est installé chez les joueurs mais ne se lance pas : chacun peut l’activer dans CurseForge,
-          et son choix est gardé d’une mise à jour à l’autre.
-        </p>
+        <p className="min-w-0 flex-1 text-sm text-ink-300">{t('studio.packSettings.disabledModInstalledPlayers')}</p>
         <label className="flex h-10 w-72 items-center gap-2 rounded-xl bg-ink-950/60 px-3 ring-1 ring-inset ring-tint/10 focus-within:ring-grass-400/60">
           <Search size={15} className="shrink-0 text-ink-500" />
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Chercher un mod"
+            placeholder={t('studio.packSettings.searchMod')}
             className="min-w-0 flex-1 bg-transparent text-sm text-ink-100 outline-none placeholder:text-ink-500"
           />
         </label>
       </div>
       <div className={`mt-4 min-h-0 flex-1 overflow-y-auto ${panel}`}>
         {!source ? (
-          <p className="px-5 py-6 text-sm text-ink-400">
-            Ce modpack n’a pas encore de zip : crée d’abord une version pour choisir ses mods.
-          </p>
+          <p className="px-5 py-6 text-sm text-ink-400">{t('studio.packSettings.modpackHasNoZip')}</p>
         ) : !contents ? (
           <div className="flex h-full items-center justify-center gap-3 text-sm text-ink-300">
-            <Spinner className="text-grass-300" /> Lecture du zip…
+            <Spinner className="text-grass-300" /> {t('studio.packSettings.readingZip')}
           </div>
         ) : (
           <>
@@ -407,11 +404,11 @@ function ModsTab({
                     </p>
                   </div>
                   {mod.disabled ? (
-                    <Tag title="Ce mod est désactivé dans le profil d’où vient le zip : active-le dans CurseForge pour le proposer actif.">
-                      Désactivé dans ton profil
+                    <Tag title={t('studio.packSettings.modDisabledProfileZip')}>
+                      {t('studio.packSettings.disabledProfile')}
                     </Tag>
                   ) : (
-                    off && <Tag tone="sky">Désactivé chez les joueurs</Tag>
+                    off && <Tag tone="sky">{t('studio.packSettings.disabledPlayers')}</Tag>
                   )}
                   <Toggle
                     size="sm"
@@ -419,8 +416,8 @@ function ModsTab({
                     disabled={mod.disabled}
                     label={
                       off
-                        ? `Activer ${mod.name ?? mod.fileName} chez les joueurs`
-                        : `Désactiver ${mod.name ?? mod.fileName} chez les joueurs`
+                        ? t('studio.packSettings.enablePlayers', { value: mod.name ?? mod.fileName })
+                        : t('studio.packSettings.disablePlayers', { value: mod.name ?? mod.fileName })
                     }
                     onChange={(active) => setActive(mod, active)}
                   />
@@ -429,7 +426,7 @@ function ModsTab({
             })}
             {shown.length === 0 && (
               <p className="px-4 py-6 text-sm text-ink-400">
-                {q ? 'Aucun mod ne correspond.' : 'Aucun mod dans le dossier mods.'}
+                {q ? t('studio.packSettings.noModMatches') : t('studio.packSettings.noModModsFolder')}
               </p>
             )}
           </>
@@ -437,7 +434,7 @@ function ModsTab({
       </div>
       {missing.length > 0 && (
         <div className="mt-3 rounded-xl bg-tint/[0.03] px-4 py-3 text-xs text-ink-300 ring-1 ring-inset ring-tint/[0.06]">
-          <p>Absents de {source?.label} : toujours désactivés dans les versions qui les contiennent.</p>
+          <p>{t('studio.packSettings.missingAlwaysDisabledVersions', { label: source?.label })}</p>
           <div className="mt-2 flex flex-wrap gap-2">
             {missing.map((entry) => (
               <span
@@ -448,7 +445,7 @@ function ModsTab({
                 <IconButton
                   icon={X}
                   size={13}
-                  label={`Ne plus désactiver ${entry.name ?? entry.file}`}
+                  label={t('studio.packSettings.stopDisabling', { value: entry.name ?? entry.file })}
                   className="size-6!"
                   onClick={() =>
                     onChange({ ...settings, disabledMods: settings.disabledMods.filter((e) => e !== entry) })
@@ -483,35 +480,32 @@ function ConfigsTab({ settings, onChange }: { settings: PackSettings; onChange(s
     <div className="space-y-5">
       <div className={`flex items-center gap-5 p-5 ${panel}`}>
         <div className="min-w-0 flex-1">
-          <p className="font-semibold text-ink-100">Garder les configurations modifiées par les joueurs</p>
+          <p className="font-semibold text-ink-100">{t('studio.packSettings.keepConfigurationsChangedPlayers')}</p>
           <p className="mt-1 text-sm text-ink-300">
-            À chaque mise à jour, un fichier du dossier <span className="font-mono text-ink-200">config</span> qu’un
-            joueur a modifié reste tel qu’il l’a laissé.
+            {t('studio.packSettings.eachUpdateFile')} <span className="font-mono text-ink-200">config</span>{' '}
+            {t('studio.packSettings.folderPlayerChangedStays')}
           </p>
         </div>
         <Toggle
           checked={keep}
-          label="Garder les configurations modifiées par les joueurs"
+          label={t('studio.packSettings.keepConfigurationsChangedPlayers')}
           onChange={(value) => onChange({ ...settings, keepPlayerConfigs: value })}
         />
       </div>
       <div className="grid grid-cols-2 gap-4">
-        <Card title="Option désactivée" active={!keep}>
-          <p>Le dossier config est remplacé en entier par celui de la nouvelle version.</p>
-          <p>Tes réglages arrivent chez tous les joueurs, mais un réglage qu’un joueur avait changé est perdu.</p>
+        <Card title={t('studio.packSettings.optionOff')} active={!keep}>
+          <p>{t('studio.packSettings.configFolderFullyReplaced')}</p>
+          <p>{t('studio.packSettings.settingsReachEveryPlayer')}</p>
         </Card>
-        <Card title="Option activée" active={keep}>
-          <p>
-            Un fichier que le joueur a modifié est gardé ; ceux qu’il n’a pas touchés suivent la nouvelle version, et
-            les nouveaux sont ajoutés.
-          </p>
-          <p>Un réglage que tu changes dans un fichier modifié par un joueur ne lui arrive donc pas.</p>
+        <Card title={t('studio.packSettings.option')} active={keep}>
+          <p>{t('studio.packSettings.filePlayerChangedKept')}</p>
+          <p>{t('studio.packSettings.soSettingChangeFile')}</p>
         </Card>
       </div>
       <p className="text-xs leading-relaxed text-ink-400">
-        Avec ou sans cette option, les options du jeu (<span className="font-mono">options.txt</span>…), les mondes, les
-        cartes et les mods que le joueur a activés ou désactivés sont toujours gardés. L’option demande une version
-        récente de Modpack Downloader chez le joueur.
+        {t('studio.packSettings.withoutOptionGameOptions')}
+        <span className="font-mono">options.txt</span>
+        {t('studio.packSettings.worldsMapsModsPlayer')}
       </p>
     </div>
   );
@@ -520,9 +514,15 @@ function ConfigsTab({ settings, onChange }: { settings: PackSettings; onChange(s
 // ---------------------------------------------------------------------------------------------
 
 const FOOTER: Record<SettingsTab, string> = {
-  files: 'Les exclusions valent pour les prochaines versions : une version déjà publiée ne change pas.',
-  mods: 'Envoyé à GitHub à la prochaine publication, pour toutes les versions du modpack.',
-  configs: 'Envoyé à GitHub à la prochaine publication, pour toutes les versions du modpack.',
+  get files() {
+    return t('studio.packSettings.exclusionsApplyFutureVersions');
+  },
+  get mods() {
+    return t('studio.packSettings.sentGithubNextPublication');
+  },
+  get configs() {
+    return t('studio.packSettings.sentGithubNextPublication');
+  },
 };
 
 /** Ce que reçoivent les joueurs : fichiers jamais publiés, mods désactivés par défaut, configurations gardées. */
@@ -556,41 +556,49 @@ export function PackSettingsDialog({ folder, tab: initialTab = 'files' }: { fold
 
   async function save() {
     setSaving(true);
-    if (await run(window.studio.updatePackSettings(folder, settings), 'Réglages enregistrés')) close();
+    if (await run(window.studio.updatePackSettings(folder, settings), t('studio.packSettings.settingsSaved'))) close();
     setSaving(false);
   }
 
   const tabs: Array<{ id: SettingsTab; label: string; count: string | null }> = [
-    { id: 'files', label: 'Fichiers exclus', count: settings.exclude.length ? String(settings.exclude.length) : null },
+    {
+      id: 'files',
+      label: t('studio.packSettings.excludedFiles'),
+      count: settings.exclude.length ? String(settings.exclude.length) : null,
+    },
     {
       id: 'mods',
-      label: 'Mods désactivés',
+      label: t('studio.packSettings.disabledMods'),
       count: settings.disabledMods.length ? String(settings.disabledMods.length) : null,
     },
-    { id: 'configs', label: 'Configurations des joueurs', count: settings.keepPlayerConfigs ? 'gardées' : null },
+    {
+      id: 'configs',
+      label: t('studio.packSettings.playerConfigurations'),
+      count: settings.keepPlayerConfigs ? t('studio.packSettings.kept') : null,
+    },
   ];
 
   return (
     <Modal
-      title="Réglages des versions"
-      subtitle={`${pack.name} · ce que reçoivent les joueurs`}
+      title={t('studio.packSettings.versionSettings')}
+      subtitle={t('studio.packSettings.whatPlayersReceive', { name: pack.name })}
       onClose={close}
       width="max-w-5xl"
       footer={
         <>
           <p className="flex-1 text-xs text-ink-400">{FOOTER[tab]}</p>
           <Button variant="ghost" onClick={close}>
-            Annuler
+            {t('common.cancel')}
           </Button>
           <Button variant="primary" disabled={!dirty || saving} onClick={() => void save()}>
-            Enregistrer
+            {t('common.save')}
           </Button>
         </>
       }
     >
       <nav
         className="flex w-fit rounded-xl bg-tint/[0.04] p-1 ring-1 ring-inset ring-tint/[0.06]"
-        aria-label="Réglages"
+        aria-label={t('common.settings2')}
       >
         {tabs.map((t) => (
           <button
@@ -609,7 +617,7 @@ export function PackSettingsDialog({ folder, tab: initialTab = 'files' }: { fold
       </nav>
       {error && tab !== 'configs' && (
         <p className="mt-4 rounded-xl bg-red-500/10 px-4 py-3 text-sm text-red-300 ring-1 ring-inset ring-red-400/25 select-text">
-          {source?.label} illisible : {error}
+          {t('studio.packSettings.unreadable', { label: source?.label, error })}
         </p>
       )}
       <div className="mt-5 h-[min(56vh,38rem)]">
@@ -645,14 +653,14 @@ export function StripDialog({ folder, fileName, label }: { folder: string; fileN
       if (result.ok) {
         pushToast({
           kind: 'success',
-          title: `${plural(result.removed ?? 0, 'fichier')} retiré${(result.removed ?? 0) > 1 ? 's' : ''} de ${fileName}`,
+          title: t('studio.packSettings.filesRemoved', { count: result.removed ?? 0, fileName }),
         });
         close();
       } else {
-        pushToast({ kind: 'error', title: 'Zip non modifié', message: result.error });
+        pushToast({ kind: 'error', title: t('studio.packSettings.zipNotChanged'), message: result.error });
       }
     } catch (err) {
-      pushToast({ kind: 'error', title: 'Zip non modifié', message: errorMessage(err) });
+      pushToast({ kind: 'error', title: t('studio.packSettings.zipNotChanged'), message: errorMessage(err) });
     } finally {
       setRunning(false);
       void refresh();
@@ -661,7 +669,7 @@ export function StripDialog({ folder, fileName, label }: { folder: string; fileN
 
   return (
     <Modal
-      title="Retirer les fichiers exclus"
+      title={t('studio.packSettings.removeExcludedFiles')}
       subtitle={
         <span className="select-text">
           {pack.name} · {fileName}
@@ -675,7 +683,7 @@ export function StripDialog({ folder, fileName, label }: { folder: string; fileN
           <>
             <div className="flex-1">
               <div className="mb-1.5 flex justify-between text-xs text-ink-300 tabular-nums">
-                <span>Réécriture du zip…</span>
+                <span>{t('studio.packSettings.rewritingZip')}</span>
                 {progress && progress.total > 0 && (
                   <span>
                     {formatBytes(progress.done)} / {formatBytes(progress.total)}
@@ -685,18 +693,18 @@ export function StripDialog({ folder, fileName, label }: { folder: string; fileN
               <ProgressBar ratio={progress && progress.total ? progress.done / progress.total : 0} />
             </div>
             <Button variant="ghost" onClick={() => void window.studio.cancelZip()}>
-              Annuler
+              {t('common.cancel')}
             </Button>
           </>
         ) : (
           <>
             <div className="flex-1" />
             <Button variant="ghost" onClick={close}>
-              {excluded ? 'Annuler' : 'Fermer'}
+              {excluded ? t('common.cancel') : t('common.close')}
             </Button>
             {excluded && (
               <Button variant="primary" icon={Eraser} onClick={() => void start()}>
-                Retirer {plural(excluded.files, 'fichier')}
+                {t('studio.packSettings.removeFiles', { count: excluded.files })}
               </Button>
             )}
           </>
@@ -706,8 +714,9 @@ export function StripDialog({ folder, fileName, label }: { folder: string; fileN
       {excluded ? (
         <>
           <p className="text-sm text-ink-300">
-            {label.charAt(0).toUpperCase() + label.slice(1)} contient des fichiers exclus dans les réglages du modpack.
-            Le zip est réécrit sans eux, le reste ne change pas :
+            {t('studio.packSettings.containsFilesExcludedModpack', {
+              value: language() === 'fr' ? label.charAt(0).toUpperCase() + label.slice(1) : label,
+            })}
           </p>
           <ul className={`mt-3 max-h-60 space-y-1 overflow-y-auto px-4 py-3 ${panel}`}>
             {excluded.paths.map((path) => (
@@ -718,7 +727,7 @@ export function StripDialog({ folder, fileName, label }: { folder: string; fileN
           </ul>
         </>
       ) : (
-        <p className="text-sm text-ink-300">Ce zip ne contient plus de fichier exclu.</p>
+        <p className="text-sm text-ink-300">{t('studio.packSettings.zipNoLongerContains')}</p>
       )}
     </Modal>
   );

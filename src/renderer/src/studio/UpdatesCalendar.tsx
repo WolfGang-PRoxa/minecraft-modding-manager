@@ -23,15 +23,15 @@ import {
   isDateKey,
   isTimeKey,
   MAX_EVERY,
-  monthDayFr,
+  monthDayName,
   moveRun,
   needsTask,
   nextRun,
   plannedRuns,
   removeRun,
   restoreRun,
-  timeFr,
-  WEEKDAYS,
+  formatRunTime,
+  weekdayNames,
   type PlannedRun,
 } from '../../../shared/updateSchedule';
 import { Button } from '../components/Button';
@@ -40,6 +40,7 @@ import { Toggle } from '../components/Toggle';
 import { configureUpdates, openMaintenanceSettings, useMaintenance } from './maintenanceStore';
 import { Modal, Spinner } from './Modal';
 import { useStudio } from './store';
+import { locale, t } from '../lib/i18n';
 
 type ScheduleValue = Pick<PackUpdates, 'frequency' | 'schedule'>;
 
@@ -47,9 +48,9 @@ type ScheduleValue = Pick<PackUpdates, 'frequency' | 'schedule'>;
 const PACK_COLORS = ['#38bdf8', '#a78bfa', '#f472b6', '#fbbf24', '#34d399', '#fb923c', '#22d3ee', '#a3e635'];
 const packColor = (index: number) => PACK_COLORS[index % PACK_COLORS.length];
 
-const MONTHS = new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric' });
-const DAY_LABEL = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
-const SHORT_DAY = new Intl.DateTimeFormat('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });
+const monthFormat = () => new Intl.DateTimeFormat(locale(), { month: 'long', year: 'numeric' });
+const dayLabelFormat = () => new Intl.DateTimeFormat(locale(), { weekday: 'long', day: 'numeric', month: 'long' });
+const shortDayFormat = () => new Intl.DateTimeFormat(locale(), { weekday: 'short', day: 'numeric', month: 'short' });
 const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 const inputClass =
@@ -85,18 +86,18 @@ function MonthNav({ month, onChange }: { month: Date; onChange(month: Date): voi
     <div className="flex items-center gap-1">
       <button
         type="button"
-        aria-label="Mois précédent"
+        aria-label={t('studio.calendar.previousMonth')}
         className="rounded-lg p-1.5 text-ink-300 hover:bg-tint/[0.06] hover:text-ink-100"
         onClick={() => onChange(addMonths(month, -1))}
       >
         <ChevronLeft size={16} />
       </button>
       <span className="min-w-36 text-center text-sm font-semibold text-ink-100">
-        {capitalize(MONTHS.format(month))}
+        {capitalize(monthFormat().format(month))}
       </span>
       <button
         type="button"
-        aria-label="Mois suivant"
+        aria-label={t('studio.calendar.nextMonth')}
         className="rounded-lg p-1.5 text-ink-300 hover:bg-tint/[0.06] hover:text-ink-100"
         onClick={() => onChange(addMonths(month, 1))}
       >
@@ -107,7 +108,7 @@ function MonthNav({ month, onChange }: { month: Date; onChange(month: Date): voi
         className="ml-1 rounded-lg px-2 py-1 text-xs font-semibold text-grass-300 hover:bg-tint/[0.06]"
         onClick={() => onChange(startOfMonth(new Date()))}
       >
-        Aujourd’hui
+        {t('studio.calendar.today')}
       </button>
     </div>
   );
@@ -135,7 +136,7 @@ function MonthGrid({
   return (
     <div>
       <div className="grid grid-cols-7 gap-1 pb-1">
-        {WEEKDAYS.map((d) => (
+        {weekdayNames().map((d) => (
           <div key={d} className="text-center text-[11px] font-semibold tracking-wider text-ink-400 uppercase">
             {compact ? d.slice(0, 1) : d.slice(0, 3)}
           </div>
@@ -197,25 +198,42 @@ function MonthGrid({
 }
 
 const FREQUENCY_CHOICES: Array<{ value: UpdateFrequency; label: string; hint: string }> = [
-  { value: 'scheduled', label: 'Selon un calendrier', hint: 'Aux jours et à l’heure choisis.' },
+  {
+    value: 'scheduled',
+    get label() {
+      return t('studio.calendar.schedule2');
+    },
+    get hint() {
+      return t('studio.calendar.chosenDaysTime');
+    },
+  },
   {
     value: 'manual',
-    label: 'À la demande',
-    hint: 'Quand tu le lances, et aux passages ajoutés un par un au calendrier.',
+    get label() {
+      return t('studio.calendar.demand');
+    },
+    get hint() {
+      return t('studio.calendar.whenStartRunsAdded');
+    },
   },
-  { value: 'never', label: 'Jamais', hint: 'Pas même quand tous les modpacks sont mis à jour d’un coup.' },
+  {
+    value: 'never',
+    get label() {
+      return t('studio.calendar.never');
+    },
+    get hint() {
+      return t('studio.calendar.notEvenWhenAll');
+    },
+  },
 ];
 
 const REPEAT_OPTIONS = (n: number) => [
-  { value: 'days' as const, label: n > 1 ? 'jours' : 'jour' },
-  { value: 'weeks' as const, label: n > 1 ? 'semaines' : 'semaine' },
-  { value: 'months' as const, label: 'mois' },
+  { value: 'days' as const, label: t('studio.calendar.unit.days', { count: n }) },
+  { value: 'weeks' as const, label: t('studio.calendar.unit.weeks', { count: n }) },
+  { value: 'months' as const, label: t('studio.calendar.unit.months', { count: n }) },
 ];
 
-const MONTH_DAYS = [
-  ...Array.from({ length: 30 }, (_, i) => ({ value: i + 1, label: monthDayFr(i + 1).replace(/^le /, '') })),
-  { value: 31, label: 'dernier jour' },
-];
+const monthDays31 = () => Array.from({ length: 31 }, (_, i) => ({ value: i + 1, label: monthDayName(i + 1) }));
 
 /** Règle du calendrier : répétition, jours, heure, période. */
 function RuleFields({ schedule, onChange }: { schedule: UpdateSchedule; onChange(schedule: UpdateSchedule): void }) {
@@ -228,13 +246,13 @@ function RuleFields({ schedule, onChange }: { schedule: UpdateSchedule; onChange
   return (
     <div className="space-y-3 rounded-xl bg-ink-950/40 p-3.5 ring-1 ring-inset ring-tint/[0.06]">
       <div className="flex flex-wrap items-center gap-2 text-sm text-ink-200">
-        Tous les
+        {t('studio.calendar.every')}
         <input
           type="number"
           min={1}
           max={MAX_EVERY[schedule.repeat]}
           value={schedule.every}
-          aria-label="Intervalle"
+          aria-label={t('studio.calendar.interval')}
           onChange={(e) => {
             const n = Math.round(Number(e.target.value));
             if (Number.isFinite(n)) set({ every: Math.min(MAX_EVERY[schedule.repeat], Math.max(1, n)) });
@@ -243,35 +261,35 @@ function RuleFields({ schedule, onChange }: { schedule: UpdateSchedule; onChange
         />
         <Select
           size="sm"
-          label="Répétition"
+          label={t('studio.calendar.repeat')}
           value={schedule.repeat}
           options={REPEAT_OPTIONS(schedule.every)}
           onChange={(repeat) => set({ repeat, every: Math.min(schedule.every, MAX_EVERY[repeat]) })}
         />
         {schedule.repeat === 'months' && (
           <>
-            , le
+            {t('studio.calendar.text2')}
             <Select
               size="sm"
-              label="Jour du mois"
+              label={t('studio.calendar.dayMonth')}
               value={schedule.monthDay}
-              options={MONTH_DAYS}
+              options={monthDays31()}
               onChange={(monthDay) => set({ monthDay })}
             />
           </>
         )}
-        à
+        {t('studio.calendar.at')}
         <input
           type="time"
           value={schedule.time}
-          aria-label="Heure du passage"
+          aria-label={t('studio.calendar.runTime')}
           onChange={(e) => isTimeKey(e.target.value) && set({ time: e.target.value })}
           className={inputClass}
         />
       </div>
       {schedule.repeat === 'weeks' && (
         <div className="flex flex-wrap gap-1.5">
-          {WEEKDAYS.map((name, i) => {
+          {weekdayNames().map((name, i) => {
             const day = i + 1;
             const on = schedule.weekdays.includes(day);
             return (
@@ -294,19 +312,19 @@ function RuleFields({ schedule, onChange }: { schedule: UpdateSchedule; onChange
         </div>
       )}
       <div className="flex flex-wrap items-center gap-2 text-sm text-ink-200">
-        À partir du
+        {t('studio.calendar.text')}
         <input
           type="date"
           value={schedule.start ?? ''}
-          aria-label="Premier jour"
+          aria-label={t('studio.calendar.firstDay')}
           onChange={(e) => set({ start: isDateKey(e.target.value) ? e.target.value : null })}
           className={inputClass}
         />
-        jusqu’au
+        {t('studio.calendar.until')}
         <input
           type="date"
           value={schedule.end ?? ''}
-          aria-label="Dernier jour"
+          aria-label={t('studio.calendar.lastDay')}
           min={schedule.start ?? undefined}
           onChange={(e) => set({ end: isDateKey(e.target.value) ? e.target.value : null })}
           className={inputClass}
@@ -317,15 +335,15 @@ function RuleFields({ schedule, onChange }: { schedule: UpdateSchedule; onChange
             className="text-xs font-semibold text-ink-400 hover:text-ink-200"
             onClick={() => set({ start: null, end: null })}
           >
-            Sans limite
+            {t('studio.calendar.noLimit')}
           </button>
         )}
       </div>
       <p className="text-xs text-ink-400">
         {capitalize(describeRule(schedule))}
-        {schedule.end && schedule.start && schedule.end < schedule.start ? ' : la période est vide.' : '.'}
+        {schedule.end && schedule.start && schedule.end < schedule.start ? t('studio.calendar.periodEmpty') : '.'}
         {schedule.repeat !== 'months' && schedule.every > 1 && !schedule.start
-          ? ' Les intervalles se comptent depuis le premier jour : choisis-le pour caler les passages.'
+          ? t('studio.calendar.intervalsCountedFirstDay')
           : ''}
       </p>
     </div>
@@ -335,10 +353,10 @@ function RuleFields({ schedule, onChange }: { schedule: UpdateSchedule; onChange
 /** Un passage dans le petit calendrier d'un modpack. */
 function RunDot({ run, color, onClick }: { run: PlannedRun; color: string; onClick(): void }) {
   const title = run.skipped
-    ? `Passage retiré le ${run.date} : clique pour le rétablir`
+    ? t('studio.calendar.runRemovedClickRestore', { date: run.date })
     : run.source === 'added'
-      ? `Passage ajouté à ${timeFr(run.time)} : clique pour le retirer`
-      : `Passage à ${timeFr(run.time)} : clique pour le retirer ce jour-là`;
+      ? t('studio.calendar.runAddedClickRemove', { time: formatRunTime(run.time) })
+      : t('studio.calendar.runClickRemoveDay', { time: formatRunTime(run.time) });
   return (
     <button
       type="button"
@@ -422,8 +440,8 @@ export function PackScheduleEditor({
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-xs text-ink-400">
                   {frequency === 'scheduled'
-                    ? 'Clique un passage pour le retirer ce jour-là (ou le rétablir), un jour vide pour y ajouter un passage.'
-                    : 'Clique un jour pour y ajouter un passage, un passage pour le retirer.'}
+                    ? t('studio.calendar.clickRunRemoveDay')
+                    : t('studio.calendar.clickDayAddRun')}
                 </p>
                 <MonthNav month={month} onChange={setMonth} />
               </div>
@@ -443,20 +461,20 @@ export function PackScheduleEditor({
             </>
           )}
           <div className="flex flex-wrap items-center gap-2 text-sm text-ink-200">
-            Ajouter un passage le
+            {t('studio.calendar.addRun')}
             <input
               type="date"
               value={addDate}
               min={dateKey(now)}
-              aria-label="Jour du passage ajouté"
+              aria-label={t('studio.calendar.dayAddedRun')}
               onChange={(e) => setAddDate(e.target.value)}
               className={inputClass}
             />
-            à
+            {t('studio.calendar.at')}
             <input
               type="time"
               value={addTime}
-              aria-label="Heure du passage ajouté"
+              aria-label={t('studio.calendar.timeAddedRun')}
               onChange={(e) => isTimeKey(e.target.value) && setAddTime(e.target.value)}
               className={inputClass}
             />
@@ -470,7 +488,7 @@ export function PackScheduleEditor({
                 setAddDate('');
               }}
             >
-              Ajouter
+              {t('studio.calendar.add')}
             </Button>
           </div>
           {(futureAdded.length > 0 || (frequency === 'scheduled' && futureSkipped.length > 0)) && (
@@ -482,10 +500,14 @@ export function PackScheduleEditor({
                     key={a}
                     className="inline-flex items-center gap-1.5 rounded-full bg-tint/[0.07] py-1 pr-1.5 pl-3 text-xs text-ink-100"
                   >
-                    <Plus size={11} /> {SHORT_DAY.format(new Date(`${date}T00:00`))} à {timeFr(time)}
+                    <Plus size={11} />{' '}
+                    {t('studio.calendar.dayAtTime', {
+                      day: shortDayFormat().format(new Date(`${date}T00:00`)),
+                      time: formatRunTime(time),
+                    })}
                     <button
                       type="button"
-                      aria-label="Retirer ce passage"
+                      aria-label={t('studio.calendar.removeRun')}
                       className="rounded-full p-0.5 text-ink-400 hover:bg-tint/10 hover:text-ink-100"
                       onClick={() => setSchedule(removeRun(schedule, { source: 'added', date, time }))}
                     >
@@ -500,11 +522,12 @@ export function PackScheduleEditor({
                     key={d}
                     className="inline-flex items-center gap-1.5 rounded-full bg-tint/[0.04] py-1 pr-1.5 pl-3 text-xs text-ink-400"
                   >
-                    <span className="line-through">{SHORT_DAY.format(new Date(`${d}T00:00`))}</span> retiré
+                    <span className="line-through">{shortDayFormat().format(new Date(`${d}T00:00`))}</span>{' '}
+                    {t('studio.calendar.removed2')}
                     <button
                       type="button"
-                      aria-label="Rétablir ce passage"
-                      title="Rétablir"
+                      aria-label={t('studio.calendar.restoreRun')}
+                      title={t('studio.calendar.restore')}
                       className="rounded-full p-0.5 text-ink-400 hover:bg-tint/10 hover:text-ink-100"
                       onClick={() => setSchedule(restoreRun(schedule, d))}
                     >
@@ -516,8 +539,17 @@ export function PackScheduleEditor({
           )}
           <p className="text-xs text-ink-400">
             {upcoming.length
-              ? `Prochains passages : ${upcoming.map((r) => `${SHORT_DAY.format(r.at)} à ${timeFr(r.time)}`).join(' · ')}.`
-              : 'Aucun passage prévu dans l’année.'}
+              ? t('studio.calendar.nextRuns', {
+                  join: upcoming
+                    .map((r) =>
+                      t('studio.calendar.dayAtTime', {
+                        day: shortDayFormat().format(r.at),
+                        time: formatRunTime(r.time),
+                      }),
+                    )
+                    .join(' · '),
+                })
+              : t('studio.calendar.noRunPlannedYear')}
           </p>
         </div>
       )}
@@ -552,7 +584,7 @@ function RunChip({ run, active, onSelect }: { run: CalendarRun; active: boolean;
         e.stopPropagation();
         onSelect();
       }}
-      title={`${run.pack.name} · ${timeFr(run.time)}${run.source === 'added' ? ' · ajouté' : ''}${run.skipped ? ' · retiré' : ''}${movable ? ' · glisse-le sur un autre jour pour le déplacer' : ''}`}
+      title={`${run.pack.name} · ${formatRunTime(run.time)}${run.source === 'added' ? t('studio.calendar.added') : ''}${run.skipped ? t('studio.calendar.removed') : ''}${movable ? t('studio.calendar.dragAnotherDayMove') : ''}`}
       className={`flex min-w-0 items-center gap-1 rounded-md py-0.5 pr-1 pl-1.5 text-left text-[11px] leading-4 ring-1 ring-inset ${
         active ? 'ring-ink-100' : 'ring-transparent'
       } ${run.skipped ? 'text-ink-500 line-through' : past ? 'text-ink-400' : 'text-ink-100'} ${movable ? 'cursor-grab' : ''}`}
@@ -633,7 +665,10 @@ export function UpdatesCalendarDialog({ folder }: { folder?: string }) {
     void apply(
       run.pack,
       moveRun(run.pack.updates.schedule, run, target),
-      `${run.pack.name} : passage déplacé au ${DAY_LABEL.format(new Date(`${date}T00:00`))}`,
+      t('studio.calendar.runMoved2', {
+        name: run.pack.name,
+        format: dayLabelFormat().format(new Date(`${date}T00:00`)),
+      }),
     );
   }
 
@@ -641,26 +676,26 @@ export function UpdatesCalendarDialog({ folder }: { folder?: string }) {
 
   return (
     <Modal
-      title="Calendrier des mises à jour"
-      subtitle="Tous les passages automatiques prévus, modpack par modpack. Glisse un passage sur un autre jour pour le déplacer, clique un jour pour en ajouter ou en retirer."
+      title={t('studio.calendar.updateCalendar')}
+      subtitle={t('studio.calendar.everyAutomaticRunPlanned')}
       onClose={close}
       width="max-w-7xl"
     >
       {!status ? (
         <p className="flex items-center gap-2 text-sm text-ink-400">
-          <Spinner size={14} /> Lecture des calendriers…
+          <Spinner size={14} /> {t('studio.calendar.readingCalendars')}
         </p>
       ) : !packs.length ? (
-        <p className="text-sm text-ink-400">Aucun modpack dans le dossier des contenus.</p>
+        <p className="text-sm text-ink-400">{t('studio.calendar.noModpackContentsFolder')}</p>
       ) : (
         <div className="flex flex-col gap-5 lg:flex-row">
           <div className="min-w-0 flex-1">
             {taskMissing && (
               <div className="mb-3 flex flex-wrap items-center gap-3 rounded-xl bg-amber-glow/10 px-3.5 py-2.5 text-xs text-amber-glow ring-1 ring-inset ring-amber-glow/25">
                 <AlarmClock size={14} />
-                <span className="flex-1">Pas de tâche planifiée : aucun de ces passages ne se lancera seul.</span>
+                <span className="flex-1">{t('studio.calendar.noScheduledTaskNone')}</span>
                 <button type="button" className="font-semibold hover:text-ink-100" onClick={openMaintenanceSettings}>
-                  Activer la tâche
+                  {t('studio.calendar.turnTask')}
                 </button>
               </div>
             )}
@@ -669,11 +704,11 @@ export function UpdatesCalendarDialog({ folder }: { folder?: string }) {
               <label className="flex items-center gap-2 text-xs text-ink-300">
                 <Toggle
                   size="sm"
-                  label="Montrer les passages retirés"
+                  label={t('studio.calendar.showRemovedRuns')}
                   checked={showSkipped}
                   onChange={setShowSkipped}
                 />
-                Passages retirés
+                {t('studio.calendar.removedRuns')}
               </label>
             </div>
             <MonthGrid
@@ -733,7 +768,9 @@ export function UpdatesCalendarDialog({ folder }: { folder?: string }) {
               )
             )}
             <div>
-              <p className="mb-2 text-xs font-semibold tracking-widest text-ink-400 uppercase">Modpacks</p>
+              <p className="mb-2 text-xs font-semibold tracking-widest text-ink-400 uppercase">
+                {t('studio.calendar.modpacks')}
+              </p>
               <ul className="space-y-1">
                 {packs.map((p) => {
                   const next = nextRun(p.updates, p.checkedAt);
@@ -756,7 +793,7 @@ export function UpdatesCalendarDialog({ folder }: { folder?: string }) {
                           <span className="block truncate text-sm text-ink-100">{p.name}</span>
                           <span className="block text-xs text-ink-400">
                             {capitalize(describeUpdates(p.updates))}
-                            {next ? ` · prochain ${SHORT_DAY.format(next)}` : ''}
+                            {next ? t('studio.calendar.next', { next: shortDayFormat().format(next) }) : ''}
                           </span>
                         </span>
                         <Settings2 size={14} className="mt-1 shrink-0 text-ink-400" />
@@ -766,14 +803,16 @@ export function UpdatesCalendarDialog({ folder }: { folder?: string }) {
                 })}
               </ul>
               <p className="mt-2 text-[11px] text-ink-400">
-                Les autres réglages (bêtas, publication, mods figés) sont dans{' '}
+                {t('studio.calendar.otherSettingsBetasPublishing')}{' '}
                 <button
                   type="button"
                   className="font-semibold text-grass-300 hover:text-grass-400"
                   onClick={() => editingPack && openDialog({ kind: 'updates', folder: editingPack.folder })}
                   disabled={!editingPack}
                 >
-                  {editingPack ? `les réglages de ${editingPack.name}` : 'les réglages de chaque modpack'}
+                  {editingPack
+                    ? t('studio.calendar.settings', { name: editingPack.name })
+                    : t('studio.calendar.settingsEachModpack')}
                 </button>
                 .
               </p>
@@ -807,13 +846,13 @@ function DayPanel({
   const [packFolder, setPackFolder] = useState(candidates[0]?.folder ?? '');
   const [time, setTime] = useState(() => candidates[0]?.updates.schedule.time ?? '04:00');
   const past = new Date(`${date}T23:59`).getTime() < Date.now();
-  const label = capitalize(DAY_LABEL.format(new Date(`${date}T00:00`)));
+  const label = capitalize(dayLabelFormat().format(new Date(`${date}T00:00`)));
   const addPack = candidates.find((p) => p.folder === packFolder) ?? null;
 
   return (
     <div>
       <p className="mb-2 text-xs font-semibold tracking-widest text-ink-400 uppercase">{label}</p>
-      {runs.length === 0 && <p className="text-sm text-ink-400">Aucun passage prévu ce jour-là.</p>}
+      {runs.length === 0 && <p className="text-sm text-ink-400">{t('studio.calendar.noRunPlannedDay')}</p>}
       <ul className="space-y-2">
         {runs.map((r) => (
           <RunRow key={runKey(r)} run={r} active={selectedRun === runKey(r)} busy={busy} onApply={onApply} />
@@ -821,10 +860,10 @@ function DayPanel({
       </ul>
       {!past && candidates.length > 0 && (
         <div className="mt-4 space-y-2 rounded-xl bg-ink-950/40 p-3 ring-1 ring-inset ring-tint/[0.06]">
-          <p className="text-xs font-semibold text-ink-200">Ajouter un passage ce jour-là</p>
+          <p className="text-xs font-semibold text-ink-200">{t('studio.calendar.addRunDay')}</p>
           <Select
             size="sm"
-            label="Modpack"
+            label={t('studio.calendar.modpack')}
             value={packFolder}
             options={candidates.map((p) => ({ value: p.folder, label: p.name }))}
             onChange={(f) => {
@@ -838,7 +877,7 @@ function DayPanel({
             <input
               type="time"
               value={time}
-              aria-label="Heure du passage"
+              aria-label={t('studio.calendar.runTime')}
               onChange={(e) => isTimeKey(e.target.value) && setTime(e.target.value)}
               className={inputClass}
             />
@@ -851,27 +890,25 @@ function DayPanel({
                 void onApply(
                   addPack,
                   addRun(addPack.updates.schedule, `${date}T${time}`),
-                  `${addPack.name} : passage ajouté`,
+                  t('studio.calendar.runAdded', { name: addPack.name }),
                 )
               }
             >
-              Ajouter
+              {t('studio.calendar.add')}
             </Button>
           </div>
           {addPack && (
             <p className="flex items-center gap-1.5 text-[11px] text-ink-400">
               <span className="size-2 rounded-full" style={{ background: colors.get(addPack.folder) }} />
               {addPack.updates.frequency === 'manual'
-                ? 'Modpack à la demande : ce passage s’ajoute sans changer son rythme.'
-                : `En plus de sa règle (${describeRule(addPack.updates.schedule)}).`}
+                ? t('studio.calendar.demandModpackRunAdded')
+                : t('studio.calendar.topRule', { describeRule: describeRule(addPack.updates.schedule) })}
             </p>
           )}
         </div>
       )}
       {candidates.length < packs.length && (
-        <p className="mt-2 text-[11px] text-ink-400">
-          Les modpacks réglés sur « Jamais » ne reçoivent aucun passage : change leur rythme dans la liste ci-dessous.
-        </p>
+        <p className="mt-2 text-[11px] text-ink-400">{t('studio.calendar.modpacksSetNeverGet')}</p>
       )}
     </div>
   );
@@ -908,9 +945,13 @@ function RunRow({
             {run.pack.name}
           </p>
           <p className="text-xs text-ink-400">
-            {timeFr(run.time)} ·{' '}
-            {run.skipped ? 'retiré ce jour-là' : run.source === 'added' ? 'passage ajouté' : 'selon son calendrier'}
-            {past && !run.skipped ? ' · passé' : ''}
+            {formatRunTime(run.time)} ·{' '}
+            {run.skipped
+              ? t('studio.calendar.removedDay')
+              : run.source === 'added'
+                ? t('studio.calendar.addedRun')
+                : t('studio.calendar.schedule')}
+            {past && !run.skipped ? t('studio.calendar.past') : ''}
           </p>
         </div>
       </div>
@@ -923,24 +964,34 @@ function RunRow({
               icon={RotateCcw}
               disabled={busy}
               onClick={() =>
-                void onApply(run.pack, restoreRun(schedule, run.date), `${run.pack.name} : passage rétabli`)
+                void onApply(
+                  run.pack,
+                  restoreRun(schedule, run.date),
+                  t('studio.calendar.runRestored', { name: run.pack.name }),
+                )
               }
             >
-              Rétablir
+              {t('studio.calendar.restore')}
             </Button>
           ) : (
             <>
               <Button size="sm" variant="ghost" icon={CalendarDays} onClick={() => setMoving((m) => !m)}>
-                Déplacer
+                {t('studio.calendar.move')}
               </Button>
               <Button
                 size="sm"
                 variant="ghost"
                 icon={Trash2}
                 disabled={busy}
-                onClick={() => void onApply(run.pack, removeRun(schedule, run), `${run.pack.name} : passage retiré`)}
+                onClick={() =>
+                  void onApply(
+                    run.pack,
+                    removeRun(schedule, run),
+                    t('studio.calendar.runRemoved', { name: run.pack.name }),
+                  )
+                }
               >
-                Retirer
+                {t('studio.calendar.remove')}
               </Button>
             </>
           )}
@@ -952,14 +1003,14 @@ function RunRow({
             type="date"
             value={date}
             min={dateKey(new Date())}
-            aria-label="Nouveau jour"
+            aria-label={t('studio.calendar.newDay')}
             onChange={(e) => setDate(e.target.value)}
             className={inputClass}
           />
           <input
             type="time"
             value={time}
-            aria-label="Nouvelle heure"
+            aria-label={t('studio.calendar.newTime')}
             onChange={(e) => setTime(e.target.value)}
             className={inputClass}
           />
@@ -968,12 +1019,14 @@ function RunRow({
             variant="primary"
             disabled={busy || !valid || target === `${run.date}T${run.time}`}
             onClick={() =>
-              void onApply(run.pack, moveRun(schedule, run, target), `${run.pack.name} : passage déplacé`).then(() =>
-                setMoving(false),
-              )
+              void onApply(
+                run.pack,
+                moveRun(schedule, run, target),
+                t('studio.calendar.runMoved', { name: run.pack.name }),
+              ).then(() => setMoving(false))
             }
           >
-            Déplacer
+            {t('studio.calendar.move')}
           </Button>
         </div>
       )}
@@ -998,7 +1051,7 @@ function PackEditor({ pack, color, onDone }: { pack: PackMaintenance; color: str
         <p className="min-w-0 flex-1 truncate text-sm font-semibold text-ink-100">{pack.name}</p>
         <button
           type="button"
-          aria-label="Fermer"
+          aria-label={t('common.close')}
           className="rounded-lg p-1 text-ink-400 hover:bg-tint/[0.06] hover:text-ink-100"
           onClick={onDone}
         >
@@ -1013,15 +1066,15 @@ function PackEditor({ pack, color, onDone }: { pack: PackMaintenance; color: str
           disabled={busy || !changed}
           onClick={() => {
             setBusy(true);
-            void configureUpdates(pack.folder, value, `${pack.name} : calendrier enregistré`)
+            void configureUpdates(pack.folder, value, t('studio.calendar.calendarSaved', { name: pack.name }))
               .then((ok) => ok && onDone())
               .finally(() => setBusy(false));
           }}
         >
-          Enregistrer
+          {t('common.save')}
         </Button>
         <Button size="sm" variant="ghost" onClick={onDone}>
-          Annuler
+          {t('common.cancel')}
         </Button>
       </div>
     </div>

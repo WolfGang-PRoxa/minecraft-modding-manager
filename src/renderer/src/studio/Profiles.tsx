@@ -29,13 +29,20 @@ import { formatLoader, formatRelative } from '../lib/format';
 import { PackCard } from './PackCard';
 import { ProfileUpdates } from './ProfileUpdates';
 import { openLink, openPath, useStudio, type Selection } from './store';
+import { t } from '../lib/i18n';
 
 const STATE_DOT: Record<ProfileState, { className: string; label: (p: ProfileView) => string } | null> = {
   unlinked: null,
-  'no-version': { className: 'bg-ink-400', label: () => 'Modpack sans version' },
-  'up-to-date': { className: 'bg-grass-400', label: (p) => `À jour (v${p.matchingVersion})` },
-  older: { className: 'bg-amber-glow', label: (p) => `Mods d’une version plus ancienne (v${p.matchingVersion})` },
-  changed: { className: 'bg-sky-400', label: () => 'Changé depuis la dernière version' },
+  'no-version': { className: 'bg-ink-400', label: () => t('studio.profiles.modpackWithoutVersion') },
+  'up-to-date': {
+    className: 'bg-grass-400',
+    label: (p) => t('studio.profiles.upDateV', { matchingVersion: p.matchingVersion }),
+  },
+  older: {
+    className: 'bg-amber-glow',
+    label: (p) => t('studio.profiles.modsOlderVersionV', { matchingVersion: p.matchingVersion }),
+  },
+  changed: { className: 'bg-sky-400', label: () => t('studio.profiles.changedSinceLatestVersion') },
 };
 
 const CLOSED_KEY = 'studio.closedFolders';
@@ -93,19 +100,19 @@ function ProfileItem({ profile, selected, onClick }: { profile: ProfileView; sel
         </span>
       </span>
       {profile.installedPack && (
-        <Download size={13} className="shrink-0 text-ink-500" aria-label="Installé par l’application" />
+        <Download size={13} className="shrink-0 text-ink-500" aria-label={t('studio.profiles.installedApplication')} />
       )}
       {(profile.trialOf || profile.trialPath) && (
         <FlaskConical
           size={13}
           className="shrink-0 text-violet-300"
-          aria-label={profile.trialOf ? 'Copie d’essai' : 'Essai en cours'}
+          aria-label={profile.trialOf ? t('studio.profiles.trialCopy') : t('studio.profiles.trialProgress')}
         />
       )}
       {profile.curseforgeProjectId && !profile.installedPack && (
         <span
           className="shrink-0 text-[10px] font-bold text-curseforge"
-          title="Installation d’un modpack de CurseForge"
+          title={t('studio.profiles.installationCurseforgeModpack')}
         >
           CF
         </span>
@@ -173,10 +180,30 @@ function GroupedItems({
 /** Arborescence : tous les modpacks, les dossiers de CurseForge et leurs profils, les modpacks sans profil. */
 /** Sections de la colonne de gauche pour les contenus qui ne sont pas des modpacks. */
 const CONTENT_SECTIONS = [
-  { kind: 'mod', title: 'Mods' },
-  { kind: 'resourcepack', title: 'Packs de ressources' },
-  { kind: 'shader', title: 'Shaders' },
-  { kind: 'plugin', title: 'Plugins' },
+  {
+    kind: 'mod',
+    get title() {
+      return t('studio.profiles.mods');
+    },
+  },
+  {
+    kind: 'resourcepack',
+    get title() {
+      return t('studio.profiles.resourcePacks');
+    },
+  },
+  {
+    kind: 'shader',
+    get title() {
+      return t('studio.profiles.shaders');
+    },
+  },
+  {
+    kind: 'plugin',
+    get title() {
+      return t('studio.profiles.plugins');
+    },
+  },
 ] as const;
 
 export function ProfilesSidebar() {
@@ -211,14 +238,14 @@ export function ProfilesSidebar() {
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Chercher un profil…"
+            placeholder={t('studio.profiles.searchProfile')}
             className="w-full rounded-lg bg-ink-950/60 py-2 pr-3 pl-9 text-sm text-ink-100 ring-1 ring-tint/[0.06] outline-none placeholder:text-ink-500 focus:ring-grass-400/50"
           />
         </div>
         <button
           type="button"
           onClick={() => void refresh()}
-          title="Relire les profils CurseForge"
+          title={t('studio.profiles.rereadCurseforgeProfiles')}
           className="rounded-lg p-2 text-ink-400 transition hover:bg-tint/[0.06] hover:text-ink-100"
         >
           <RefreshCw size={15} />
@@ -227,15 +254,15 @@ export function ProfilesSidebar() {
       <nav className="min-h-0 flex-1 space-y-3 overflow-y-auto px-3 pb-6">
         <SidebarItem selected={selection.kind === 'all'} onClick={() => select({ kind: 'all' })}>
           <LayoutGrid size={16} className="shrink-0" />
-          <span className="flex-1 font-medium">Tous mes contenus</span>
+          <span className="flex-1 font-medium">{t('studio.profiles.allMyContent')}</span>
           <span className="text-xs text-ink-500">{overview?.packs.length ?? 0}</span>
         </SidebarItem>
 
         {library?.error && <p className="px-2.5 text-xs leading-relaxed text-amber-glow">{library.error}</p>}
-        {!library && <p className="px-2.5 text-xs text-ink-500">Lecture des profils CurseForge…</p>}
+        {!library && <p className="px-2.5 text-xs text-ink-500">{t('studio.profiles.readingCurseforgeProfiles')}</p>}
 
         {library?.folders.map((folder) => {
-          const key = folder.id ?? '(aucun)';
+          const key = folder.id ?? t('studio.profiles.none');
           const shown = folder.profiles.filter(matches);
           if (wanted && !shown.length) return null;
           const open = Boolean(wanted) || !closed.has(key);
@@ -311,7 +338,7 @@ export function ProfilesSidebar() {
         {library && library.packsWithoutProfile.length > 0 && !wanted && (
           <div>
             <p className="px-1.5 py-1 text-xs font-semibold tracking-wide text-ink-400 uppercase">
-              Modpacks sans profil
+              {t('studio.profiles.modpacksWithoutProfile')}
             </p>
             <GroupedItems
               section="modpack"
@@ -374,16 +401,16 @@ function LinkPicker({
   return (
     <div className="flex items-center gap-2">
       <Select
-        label="À lier"
+        label={t('studio.profiles.link2')}
         value={value}
         onChange={setValue}
         options={options}
-        placeholder="Choisir…"
+        placeholder={t('studio.profiles.choose')}
         size="sm"
         className="w-56"
       />
       <Button size="sm" icon={Link2} disabled={!value} onClick={() => onLink(value)}>
-        Lier
+        {t('studio.profiles.link')}
       </Button>
     </div>
   );
@@ -409,8 +436,10 @@ function ProfileStatus({ profile, pack }: { profile: ProfileView; pack: PackView
   if (profile.installedPack) {
     return (
       <Banner icon={Download} tone="bg-tint/[0.04] text-ink-300 ring-tint/[0.08]">
-        Installé par l’application depuis GitHub ({profile.installedPack.id}, v{profile.installedPack.version}) : c’est
-        une copie de joueur, pas la source d’un modpack.
+        {t('studio.profiles.installedApplicationGithubV', {
+          id: profile.installedPack.id,
+          version: profile.installedPack.version,
+        })}
       </Banner>
     );
   }
@@ -427,26 +456,26 @@ function ProfileStatus({ profile, pack }: { profile: ProfileView; pack: PackView
               icon={FolderPlus}
               onClick={() => openDialog({ kind: 'from-profile', profilePath: profile.path, profileName: profile.name })}
             >
-              Créer un modpack depuis ce profil
+              {t('studio.profiles.createModpackProfile')}
             </Button>
             <LinkPicker
               options={packs.map((p) => ({ value: p.folder, label: p.name }))}
-              onLink={(folder) => void run(window.studio.linkProfile(folder, profile.path), 'Profil lié au modpack')}
+              onLink={(folder) =>
+                void run(window.studio.linkProfile(folder, profile.path), t('studio.profiles.profileLinkedModpack'))
+              }
             />
           </>
         }
       >
         {profile.curseforgeProjectId ? (
           <>
-            <strong className="font-semibold">Installation d’un modpack publié sur CurseForge.</strong>{' '}
-            <span className="text-ink-300">Si c’est l’un des tiens, lie-le au modpack qui lui correspond.</span>
+            <strong className="font-semibold">{t('studio.profiles.installationModpackPublishedCurseforge')}</strong>{' '}
+            <span className="text-ink-300">{t('studio.profiles.ifOneYoursLink')}</span>
           </>
         ) : (
           <>
-            <strong className="font-semibold">Aucun modpack ne vient de ce profil.</strong>{' '}
-            <span className="text-ink-300">
-              Crée-en un (sa v1 est zippée tout de suite), ou lie-le à un modpack existant.
-            </span>
+            <strong className="font-semibold">{t('studio.profiles.noModpackComesProfile')}</strong>{' '}
+            <span className="text-ink-300">{t('studio.profiles.createOneV1Zipped')}</span>
           </>
         )}
       </Banner>
@@ -461,17 +490,17 @@ function ProfileStatus({ profile, pack }: { profile: ProfileView; pack: PackView
           <Banner
             icon={PackagePlus}
             tone="bg-tint/[0.04] text-ink-200 ring-tint/[0.08]"
-            actions={createVersion('Créer la v1 depuis ce profil')}
+            actions={createVersion(t('studio.profiles.createV1Profile'))}
           >
-            <strong className="font-semibold">{pack.name} n’a encore aucune version.</strong>
+            <strong className="font-semibold">{t('studio.profiles.hasNoVersionYet', { name: pack.name })}</strong>
           </Banner>
         );
       case 'up-to-date':
         return (
           <Banner icon={CircleCheck} tone="bg-grass-400/10 text-grass-400 ring-grass-400/25">
-            <strong className="font-semibold">À jour.</strong>{' '}
+            <strong className="font-semibold">{t('studio.profiles.upDate')}</strong>{' '}
             <span className="text-ink-300">
-              Le profil a exactement les mods de la v{profile.matchingVersion}, la dernière version.
+              {t('studio.profiles.profileHasExactlyMods', { matchingVersion: profile.matchingVersion })}
             </span>
           </Banner>
         );
@@ -480,10 +509,14 @@ function ProfileStatus({ profile, pack }: { profile: ProfileView; pack: PackView
           <Banner
             icon={History}
             tone="bg-amber-glow/10 text-amber-glow ring-amber-glow/25"
-            actions={createVersion(`Créer la v${pack.nextVersion} depuis ce profil`, 'secondary')}
+            actions={createVersion(t('studio.profiles.createVProfile', { nextVersion: pack.nextVersion }), 'secondary')}
           >
-            <strong className="font-semibold">Le profil a les mods de la v{profile.matchingVersion}</strong>{' '}
-            <span className="text-ink-300">, plus ancienne que la dernière version (v{latest?.number}).</span>
+            <strong className="font-semibold">
+              {t('studio.profiles.profileHasModsV', { matchingVersion: profile.matchingVersion })}
+            </strong>{' '}
+            <span className="text-ink-300">
+              {t('studio.profiles.olderThanLatestVersion', { number: latest?.number })}
+            </span>
           </Banner>
         );
       default:
@@ -491,12 +524,12 @@ function ProfileStatus({ profile, pack }: { profile: ProfileView; pack: PackView
           <Banner
             icon={RefreshCw}
             tone="bg-sky-400/10 text-sky-300 ring-sky-400/25"
-            actions={createVersion(`Créer la v${pack.nextVersion} depuis ce profil`)}
+            actions={createVersion(t('studio.profiles.createVProfile', { nextVersion: pack.nextVersion }))}
           >
-            <strong className="font-semibold">Le profil a changé depuis la v{latest?.number}.</strong>{' '}
-            <span className="text-ink-300">
-              Ses mods ne sont plus ceux de la dernière version : de quoi créer la suivante.
-            </span>
+            <strong className="font-semibold">
+              {t('studio.profiles.profileHasChangedSince', { number: latest?.number })}
+            </strong>{' '}
+            <span className="text-ink-300">{t('studio.profiles.modsNoLongerThose')}</span>
           </Banner>
         );
     }
@@ -512,16 +545,16 @@ function ProfileStatus({ profile, pack }: { profile: ProfileView; pack: PackView
             <Button
               size="sm"
               icon={Link2}
-              onClick={() => void run(window.studio.linkProfile(pack.folder, profile.path), 'Lien enregistré')}
+              onClick={() =>
+                void run(window.studio.linkProfile(pack.folder, profile.path), t('studio.profiles.linkSaved'))
+              }
             >
-              Confirmer
+              {t('studio.profiles.confirm')}
             </Button>
           }
         >
-          <strong className="font-semibold">Ce profil semble être la source de {pack.name}</strong>{' '}
-          <span className="text-ink-300">
-            (mêmes mods qu’une de ses versions, ou même nom). Confirme le lien pour le garder.
-          </span>
+          <strong className="font-semibold">{t('studio.profiles.profileSeemsSource', { name: pack.name })}</strong>{' '}
+          <span className="text-ink-300">{t('studio.profiles.sameModsOneVersions')}</span>
         </Banner>
       )}
       {banner}
@@ -541,7 +574,7 @@ export function ProfileDetail({ profile }: { profile: ProfileView }) {
     profile.minecraftVersion && `Minecraft ${profile.minecraftVersion}`,
     formatLoader(profile.modLoader),
     profile.modCount !== null && `${profile.modCount} mod${profile.modCount > 1 ? 's' : ''}`,
-    profile.lastPlayed && `joué ${formatRelative(profile.lastPlayed)}`,
+    profile.lastPlayed && t('studio.profiles.played', { lastPlayed: formatRelative(profile.lastPlayed) }),
   ]
     .filter(Boolean)
     .join(' · ');
@@ -565,7 +598,7 @@ export function ProfileDetail({ profile }: { profile: ProfileView }) {
                 icon={ExternalLink}
                 onClick={() => openLink(`https://www.curseforge.com/projects/${profile.curseforgeProjectId}`)}
               >
-                Sur CurseForge
+                {t('studio.profiles.curseforge')}
               </Button>
             )}
             {pack && profile.link === 'saved' && (
@@ -573,13 +606,13 @@ export function ProfileDetail({ profile }: { profile: ProfileView }) {
                 size="sm"
                 variant="ghost"
                 icon={Unlink}
-                onClick={() => void run(window.studio.linkProfile(pack.folder, null), 'Lien retiré')}
+                onClick={() => void run(window.studio.linkProfile(pack.folder, null), t('studio.profiles.linkRemoved'))}
               >
-                Délier
+                {t('studio.profiles.unlink')}
               </Button>
             )}
             <Button size="sm" variant="ghost" icon={FolderOpen} onClick={() => openPath(profile.path)}>
-              Ouvrir le dossier
+              {t('common.openFolder')}
             </Button>
           </div>
         </div>
@@ -611,16 +644,18 @@ export function UnlinkedPackDetail({ pack }: { pack: PackView }) {
         actions={
           <LinkPicker
             options={options}
-            onLink={(path) => void run(window.studio.linkProfile(pack.folder, path), 'Profil lié au modpack')}
+            onLink={(path) =>
+              void run(window.studio.linkProfile(pack.folder, path), t('studio.profiles.profileLinkedModpack'))
+            }
           />
         }
       >
         <strong className="font-semibold">
           {pack.profile
-            ? `Le profil « ${pack.profile.name} » n’est plus dans CurseForge.`
-            : 'Aucun profil CurseForge n’est lié à ce modpack.'}
+            ? t('studio.profiles.profileNoLongerCurseforge', { name: pack.profile.name })
+            : t('studio.profiles.noCurseforgeProfileLinked')}
         </strong>{' '}
-        <span className="text-ink-300">Lie-le au profil d’où viennent ses versions pour suivre ses changements.</span>
+        <span className="text-ink-300">{t('studio.profiles.linkProfileVersionsCome')}</span>
       </Banner>
       <PackCard pack={pack} index={0} />
     </div>

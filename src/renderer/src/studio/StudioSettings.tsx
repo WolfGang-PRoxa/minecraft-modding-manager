@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import type { MaintenanceTask } from '../../../shared/studio';
-import { needsTask, timeFr } from '../../../shared/updateSchedule';
+import { formatRunTime, needsTask } from '../../../shared/updateSchedule';
 import type {
   ClaudeCodeStatus,
   CurseForgeAuthStatus,
@@ -467,7 +467,7 @@ export function MaintenanceSetting() {
   const task: MaintenanceTask | null = status?.task ?? null;
   const shownWake = wake ?? (task?.installed ? task.wake : true);
   const scheduled = (status?.packs ?? []).filter((p) => needsTask(p.updates)).length;
-  const times = task?.times.map(timeFr).join(', ') ?? '';
+  const times = task?.times.map(formatRunTime).join(', ') ?? '';
 
   async function schedule(next: { wake: boolean } | null) {
     setBusy(true);

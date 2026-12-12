@@ -17,6 +17,7 @@ import {
   restoreRun,
   taskTimes,
 } from '../src/shared/updateSchedule';
+import { setLanguage } from '../src/shared/i18n';
 
 const at = (date: string, time = '00:00') => {
   const [y, m, d] = date.split('-').map(Number);
@@ -137,7 +138,24 @@ describe('calendrier des mises à jour', () => {
     );
   });
 
-  it('se dit en quelques mots', () => {
+  it('se dit en quelques mots, en anglais', () => {
+    assert.equal(describeRule({ ...DEFAULT_SCHEDULE, weekdays: [1, 4] }), 'every Monday and Thursday at 04:00');
+    assert.equal(describeRule({ ...DEFAULT_SCHEDULE, every: 2, time: '22:30' }), 'every other Monday at 22:30');
+    assert.equal(describeRule({ ...DEFAULT_SCHEDULE, repeat: 'days', every: 3 }), 'every 3 days at 04:00');
+    assert.equal(
+      describeRule({ ...DEFAULT_SCHEDULE, repeat: 'months', monthDay: 22 }),
+      'on the 22nd of every month at 04:00',
+    );
+    assert.equal(describeUpdates(updates({}, 'never')), 'never');
+    assert.equal(
+      describeUpdates(updates({ added: ['2026-10-20T10:00'] }, 'manual'), at('2026-10-19')),
+      'on demand (+ 1 added run)',
+    );
+  });
+
+  it('se dit en quelques mots, en français', (t) => {
+    setLanguage('fr');
+    t.after(() => setLanguage('en'));
     assert.equal(describeRule({ ...DEFAULT_SCHEDULE, weekdays: [1, 4] }), 'chaque lundi et jeudi à 4 h');
     assert.equal(describeRule({ ...DEFAULT_SCHEDULE, every: 2, time: '22:30' }), 'un lundi sur deux à 22 h 30');
     assert.equal(describeRule({ ...DEFAULT_SCHEDULE, repeat: 'days', every: 3 }), 'tous les 3 jours à 4 h');

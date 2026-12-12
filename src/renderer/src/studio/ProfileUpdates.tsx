@@ -17,8 +17,19 @@ import { useStore } from '../store';
 import { Modal, ProgressBar, Spinner } from './Modal';
 import { ProfileTests } from './ProfileTests';
 import { useStudio } from './store';
+import { t } from '../lib/i18n';
 
-const KIND_LABELS = { mod: 'Mod', resourcepack: 'Pack de textures', shader: 'Shader' } as const;
+const KIND_LABELS = {
+  get mod() {
+    return t('studio.updates.mod');
+  },
+  get resourcepack() {
+    return t('studio.updates.texturePack');
+  },
+  get shader() {
+    return t('studio.updates.shader');
+  },
+} as const;
 
 function TrialPanel({ profile, trialName }: { profile: ProfileView; trialName: string }) {
   const pushToast = useStudio((s) => s.pushToast);
@@ -37,19 +48,19 @@ function TrialPanel({ profile, trialName }: { profile: ProfileView; trialName: s
         if (result.ok) {
           pushToast({
             kind: 'success',
-            title: 'Essai reporté dans ton profil',
-            message: `${result.promoted.length} projet(s) mis à jour. Crée maintenant la nouvelle version du modpack.`,
+            title: t('studio.updates.trialCarriedOverInto'),
+            message: t('studio.updates.projectSUpdatedNow', { count: result.promoted.length }),
           });
-        } else pushToast({ kind: 'error', title: 'Report impossible', message: result.error });
+        } else pushToast({ kind: 'error', title: t('studio.updates.couldNotCarryOver'), message: result.error });
       } else {
         const result = await window.studio.discardTrial(sourcePath);
         if (result.ok)
           pushToast({
             kind: 'info',
-            title: 'Essai abandonné',
-            message: 'Il est dans la corbeille. Ton profil n’a pas changé.',
+            title: t('studio.updates.trialDiscarded'),
+            message: t('studio.updates.recycleBinProfileHas'),
           });
-        else pushToast({ kind: 'error', title: 'Abandon impossible', message: result.error });
+        else pushToast({ kind: 'error', title: t('studio.updates.discardFailed'), message: result.error });
       }
     } finally {
       setBusy(false);
@@ -64,36 +75,33 @@ function TrialPanel({ profile, trialName }: { profile: ProfileView; trialName: s
         <FlaskConical size={20} className="shrink-0 text-violet-300" />
         <div className="min-w-0 flex-1 text-sm text-ink-100">
           <strong className="font-semibold">
-            {source ? `Un essai est en cours : « ${trialName} ».` : 'Ce profil est une copie d’essai.'}
+            {source ? t('studio.updates.trialProgress', { trialName }) : t('studio.updates.profileTrialCopy')}
           </strong>{' '}
-          <span className="text-ink-300">
-            Relance CurseForge pour le voir, puis joue dessus pour tester les mises à jour. Garde-le s’il te convient :
-            ses changements passent dans ton profil.
-          </span>
+          <span className="text-ink-300">{t('studio.updates.restartCurseforgeSeeThen')}</span>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button size="sm" variant="ghost" icon={RotateCcw} disabled={busy} onClick={() => void restartCurseForge()}>
-            Relancer CurseForge
+            {t('studio.updates.restartCurseforge')}
           </Button>
           <Button size="sm" variant="ghost" icon={Trash2} disabled={busy} onClick={() => setConfirm('discard')}>
-            Abandonner
+            {t('studio.updates.discard')}
           </Button>
           <Button size="sm" variant="primary" icon={Upload} disabled={busy} onClick={() => setConfirm('promote')}>
-            Garder l’essai
+            {t('studio.updates.keepTrial')}
           </Button>
         </div>
       </div>
       <ProfileTests
         profilePath={profile.trialOf ? profile.path : (profile.trialPath ?? profile.path)}
-        label={`l’essai « ${trialName} »`}
+        label={t('studio.updates.trial2', { trialName })}
       />
       {confirm && (
         <Modal
-          title={confirm === 'promote' ? 'Garder l’essai ?' : 'Abandonner l’essai ?'}
+          title={confirm === 'promote' ? t('studio.updates.keepTrial2') : t('studio.updates.discardTrial')}
           subtitle={
             confirm === 'promote'
-              ? 'Les mods, packs de textures et shaders mis à jour dans l’essai passent dans ton profil ; tes mondes, tes réglages et tes mods désactivés restent les tiens. CurseForge est fermé le temps de l’écriture, puis rouvert. Ferme Minecraft avant.'
-              : 'L’essai part à la corbeille. Ton profil n’a pas changé.'
+              ? t('studio.updates.modsTexturePacksShaders2')
+              : t('studio.updates.trialGoesRecycleBin')
           }
           onClose={() => setConfirm(null)}
           closable={!busy}
@@ -101,7 +109,7 @@ function TrialPanel({ profile, trialName }: { profile: ProfileView; trialName: s
             <>
               <div className="flex-1" />
               <Button variant="ghost" disabled={busy} onClick={() => setConfirm(null)}>
-                Annuler
+                {t('common.cancel')}
               </Button>
               <Button
                 variant={confirm === 'promote' ? 'primary' : 'danger'}
@@ -109,12 +117,16 @@ function TrialPanel({ profile, trialName }: { profile: ProfileView; trialName: s
                 disabled={busy}
                 onClick={() => void run(confirm)}
               >
-                {busy ? 'Patiente…' : confirm === 'promote' ? 'Garder l’essai' : 'Abandonner'}
+                {busy
+                  ? t('studio.updates.pleaseWait')
+                  : confirm === 'promote'
+                    ? t('studio.updates.keepTrial')
+                    : t('studio.updates.discard')}
               </Button>
             </>
           }
         >
-          <p className="text-sm text-ink-300">« {trialName} »</p>
+          <p className="text-sm text-ink-300">{t('common.quoted', { name: trialName })}</p>
         </Modal>
       )}
     </div>
@@ -159,8 +171,12 @@ function UpdateFinder({ profile }: { profile: ProfileView }) {
       if (response.ok) {
         setResult(response.result);
         setPlan(null);
-        pushToast({ kind: 'success', title: 'Essai créé', message: 'Relance CurseForge pour le voir et y jouer.' });
-      } else pushToast({ kind: 'error', title: 'Essai non créé', message: response.error });
+        pushToast({
+          kind: 'success',
+          title: t('studio.updates.trialCreated'),
+          message: t('studio.updates.restartCurseforgeSeePlay'),
+        });
+      } else pushToast({ kind: 'error', title: t('studio.updates.trialNotCreated'), message: response.error });
     } finally {
       setApplying(false);
       void refresh();
@@ -179,10 +195,9 @@ function UpdateFinder({ profile }: { profile: ProfileView }) {
       <div className="flex flex-wrap items-center gap-4">
         <PackageSearch size={20} className="shrink-0 text-ink-300" />
         <div className="min-w-0 flex-1 text-sm">
-          <strong className="font-semibold text-ink-100">Mises à jour des mods</strong>{' '}
+          <strong className="font-semibold text-ink-100">{t('studio.updates.modUpdates')}</strong>{' '}
           <span className="text-ink-300">
-            Mods, packs de textures et shaders, pour Minecraft {profile.minecraftVersion}. Elles sont essayées sur une
-            copie du profil, jamais directement.
+            {t('studio.updates.modsTexturePacksShaders', { minecraftVersion: profile.minecraftVersion })}
           </span>
         </div>
         <label className="flex cursor-pointer items-center gap-2 text-xs text-ink-300">
@@ -197,10 +212,14 @@ function UpdateFinder({ profile }: { profile: ProfileView }) {
               if (plan) void check(next);
             }}
           />
-          Bêtas comprises
+          {t('studio.updates.betasIncluded')}
         </label>
         <Button size="sm" icon={PackageSearch} disabled={checking || applying} onClick={() => void check()}>
-          {checking ? 'Recherche…' : plan ? 'Chercher à nouveau' : 'Chercher les mises à jour'}
+          {checking
+            ? t('studio.updates.searching')
+            : plan
+              ? t('studio.updates.searchAgain')
+              : t('studio.updates.lookUpdates')}
         </Button>
       </div>
 
@@ -209,20 +228,20 @@ function UpdateFinder({ profile }: { profile: ProfileView }) {
           <TriangleAlert size={15} /> {error}
           {/clé de l’API/.test(error) && (
             <button type="button" className="font-semibold text-grass-300 hover:text-grass-400" onClick={openSettings}>
-              Paramètres
+              {t('common.settings')}
             </button>
           )}
         </p>
       )}
       {checking && !plan && (
         <p className="mt-3 flex items-center gap-2 text-sm text-ink-400">
-          <Spinner /> Interrogation de CurseForge…
+          <Spinner /> {t('studio.updates.askingCurseforge')}
         </p>
       )}
 
       {plan && plan.updates.length === 0 && (
         <p className="mt-3 flex items-center gap-2 text-sm text-grass-400">
-          <CircleCheck size={15} /> Tout est à jour ({plan.checked} projets vérifiés).
+          <CircleCheck size={15} /> {t('studio.updates.everythingUpDateProjects', { checked: plan.checked })}
         </p>
       )}
 
@@ -247,16 +266,20 @@ function UpdateFinder({ profile }: { profile: ProfileView }) {
                   {!u.downloadable && (
                     <span
                       className="ml-2 text-xs text-amber-glow"
-                      title="Son auteur n’autorise le téléchargement que depuis CurseForge"
+                      title={t('studio.updates.authorOnlyAllowsDownloading')}
                     >
-                      à faire dans CurseForge
+                      {t('studio.updates.doCurseforge2')}
                     </span>
                   )}
                   <span className="block truncate font-mono text-[11px] text-ink-400">
                     {u.from
                       ? `${u.from.fileName} → ${u.to.fileName}`
-                      : `ajouté : ${u.to.fileName} (demandé par ${u.requiredBy.join(', ')})`}
-                    {u.to.releaseType > 1 ? (u.to.releaseType === 2 ? ' · bêta' : ' · alpha') : ''}
+                      : t('studio.updates.addedRequired', { fileName: u.to.fileName, join: u.requiredBy.join(', ') })}
+                    {u.to.releaseType > 1
+                      ? u.to.releaseType === 2
+                        ? t('studio.updates.beta')
+                        : t('studio.updates.alpha')
+                      : ''}
                   </span>
                 </span>
                 {u.url && (
@@ -268,7 +291,7 @@ function UpdateFinder({ profile }: { profile: ProfileView }) {
                       void window.api.openExternal(u.url!);
                     }}
                   >
-                    Page
+                    {t('studio.updates.page')}
                   </button>
                 )}
               </label>
@@ -285,7 +308,7 @@ function UpdateFinder({ profile }: { profile: ProfileView }) {
           )}
           {plan.untracked.length > 0 && (
             <p className="mt-2 text-xs text-ink-400">
-              Posés à la main, jamais mis à jour : {plan.untracked.join(', ')}.
+              {t('studio.updates.placedHandNeverUpdated', { join: plan.untracked.join(', ') })}
             </p>
           )}
           <div className="mt-4 flex items-center gap-3">
@@ -293,7 +316,9 @@ function UpdateFinder({ profile }: { profile: ProfileView }) {
               <div className="flex-1">
                 <div className="mb-1.5 flex justify-between text-xs text-ink-300">
                   <span className="truncate">
-                    {progress?.name ? `Téléchargement : ${progress.name}` : 'Préparation de l’essai…'}
+                    {progress?.name
+                      ? t('studio.updates.downloading', { name: progress.name })
+                      : t('studio.updates.preparingTrial')}
                   </span>
                   {progress && (
                     <span className="tabular-nums">
@@ -305,8 +330,11 @@ function UpdateFinder({ profile }: { profile: ProfileView }) {
               </div>
             ) : (
               <span className="flex-1 text-xs text-ink-400">
-                {selected.size} sur {plan.updates.filter((u) => u.downloadable).length} sélectionnée(s). L’essai «{' '}
-                {profile.name} (essai) » est créé à côté de ton profil.
+                {t('studio.updates.selectedTrialTrialCreated', {
+                  size: selected.size,
+                  count: plan.updates.filter((u) => u.downloadable).length,
+                  name: profile.name,
+                })}
               </span>
             )}
             <Button
@@ -315,7 +343,7 @@ function UpdateFinder({ profile }: { profile: ProfileView }) {
               disabled={applying || selected.size === 0}
               onClick={() => void apply()}
             >
-              Créer l’essai
+              {t('studio.updates.createTrial')}
             </Button>
           </div>
         </div>
@@ -323,12 +351,11 @@ function UpdateFinder({ profile }: { profile: ProfileView }) {
 
       {result && (
         <div className="mt-3 space-y-1 text-sm">
-          <p className="text-grass-400">
-            {result.applied.length} mise(s) à jour dans l’essai. Relance CurseForge pour le voir et y jouer.
-          </p>
+          <p className="text-grass-400">{t('studio.updates.updateSTrialRestart', { count: result.applied.length })}</p>
           {result.skipped.map((s) => (
             <p key={s.update.projectId} className="flex gap-2 text-xs text-amber-glow">
-              <Undo2 size={13} className="mt-0.5 shrink-0" /> {s.update.name} : {s.reason}. Fais-la dans CurseForge.
+              <Undo2 size={13} className="mt-0.5 shrink-0" />{' '}
+              {t('studio.updates.doCurseforge', { name: s.update.name, reason: s.reason })}
             </p>
           ))}
         </div>
@@ -344,12 +371,14 @@ export function ProfileUpdates({ profile }: { profile: ProfileView }) {
   const trialPath = profile.trialOf ? profile.path : profile.trialPath;
   if (trialPath) {
     const trial = library?.folders.flatMap((f) => f.profiles).find((p) => p.path === trialPath);
-    return <TrialPanel profile={profile} trialName={trial?.name ?? `${profile.name} (essai)`} />;
+    return (
+      <TrialPanel profile={profile} trialName={trial?.name ?? t('studio.updates.trial', { name: profile.name })} />
+    );
   }
   return (
     <>
       <UpdateFinder profile={profile} />
-      <ProfileTests profilePath={profile.path} label="ce profil" />
+      <ProfileTests profilePath={profile.path} label={t('studio.updates.profile')} />
     </>
   );
 }
