@@ -3,13 +3,32 @@
 [Français](CHANGELOG.fr.md)
 
 All notable changes to Modding Manager (Modpack Manager up to 1.9, Modpack Downloader up to 1.0.5), from the most
-recent to the oldest. The application shows the French version of this history in **Aide → Nouveautés**; its
-interface is in French, so its labels are quoted as they appear.
+recent to the oldest. The application shows this history in **Help → What’s new** when it is in English. Up to 2.7,
+the interface was only in French: entries for those versions quote its French labels as they appeared.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). To keep this file up to date, see
-[Suivi des changements](docs/development.md#change-tracking) (French).
+[Change tracking](docs/development.md#change-tracking).
 
 ## [Unreleased]
+
+<!-- 10ad44e a73b083 e1dbee1 1a8cf98 c53bd11 4e65340 f6cf895 -->
+
+### Added
+
+- The application is now in English by default, and in French: the whole window, the Studio, notifications, menus
+  and error messages. On first launch, a new installation asks for the language (French is proposed when Windows is
+  in French); an installation that already exists stays in French without asking. The language can be changed at any
+  time in **Settings → Language**, without restarting.
+- Built-in help in English and in French, in the application's language; changing language keeps the same page open.
+  **What’s new** and the notes of an available update are also shown in the application's language.
+- The installer and the uninstaller are in English or in French, according to the language of Windows.
+- `mpm` and the Claude Code connection in English and in French: messages follow the application's language, and
+  Claude answers in it. `mpm organize` and `mpm publish` replace `mpm ranger` and `mpm publier`, which still work.
+
+### Changed
+
+- Problem reports: the headings of the created issue are in English, whatever the application's language.
+- Release notes on GitHub start with English, followed by French.
 
 ### Fixed
 

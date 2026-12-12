@@ -111,7 +111,7 @@ that changes what users see (`feat`, `fix`, `perf`) adds its entry to both files
 
 Both texts are used in the application:
 
-1. the application shows the history of its language in **Help → What's new**, with the **Your version** label;
+1. the application shows the history of its language in **Help → What’s new**, with the **Your version** label;
 2. when a version is published, the CI builds the GitHub release text from `CHANGELOG.md`, followed by the same
    changes in French taken from `CHANGELOG.fr.md`;
 3. the installed application reads this text again, in its language, to present the changes of an update before
@@ -296,7 +296,7 @@ English or French (`src/shared/i18n.ts`, `src/locales/`).
     Refused during a modpack installation or a studio operation (`busyWith`); conversely, while it runs
     (`appUpdateTask`), `install:start` and the studio lock (`blockedBy`) refuse to start.
     `noteRunningVersion` (`lastRunVersion` setting) tells at launch whether the app has just been updated, and from
-    which version (`LaunchInfo.previousVersion`: the What's new page marks as “New” what was received since).
+    which version (`LaunchInfo.previousVersion`: the What’s new page marks as “New” what was received since).
     `AppUpdateInfo.releases` carries the text of each `app-v*` release newer than the app, up to the one offered.
     Update at startup (`autoUpdate` setting, on by default): `autoUpdateOnLaunch` → `LaunchInfo.autoUpdate` (never
     right after an update; packaged, or in dev with `MM_GITHUB_API`), the store runs `installAppUpdate` after the first

@@ -10,6 +10,27 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Pour te
 
 ## [Non publié]
 
+<!-- 10ad44e a73b083 e1dbee1 1a8cf98 c53bd11 4e65340 f6cf895 -->
+
+### Ajouts
+
+- L’application est désormais en anglais par défaut, et en français : toute la fenêtre, le Studio, les notifications,
+  les menus et les messages d’erreur. Au premier lancement, une nouvelle installation demande la langue (le français
+  est proposé quand Windows est en français) ; une installation existante reste en français sans rien demander. La
+  langue se change à tout moment dans **Paramètres → Langue**, sans redémarrer.
+- Aide intégrée en anglais et en français, dans la langue de l’application ; changer de langue garde la même page
+  ouverte. Les **Nouveautés** et les notes d’une mise à jour disponible s’affichent aussi dans la langue de
+  l’application.
+- L’installeur et le désinstalleur sont en anglais ou en français, selon la langue de Windows.
+- `mpm` et la connexion à Claude Code en anglais et en français : les messages suivent la langue de l’application, et
+  Claude y répond dans cette langue. `mpm organize` et `mpm publish` remplacent `mpm ranger` et `mpm publier`, qui
+  fonctionnent toujours.
+
+### Améliorations
+
+- Signalement d’un problème : les titres de l’issue créée sont en anglais, quelle que soit la langue de l’application.
+- Les notes des releases sur GitHub commencent par l’anglais, suivi du français.
+
 ### Corrections
 
 - Test avec des joueurs : une erreur réseau d’un mod juste avant la connexion ne fait plus relancer puis abandonner
