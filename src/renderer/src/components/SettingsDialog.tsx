@@ -119,6 +119,7 @@ export function SettingsDialog() {
         </div>
         <Select
           size="sm"
+          className="w-36 shrink-0"
           label={t('settings.language.label')}
           value={settings.language ?? language()}
           options={LANGUAGES.map(({ id, name }) => ({ value: id, label: name }))}
