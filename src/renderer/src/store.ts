@@ -19,7 +19,7 @@ import type {
   WindowState,
 } from '../../shared/types';
 import type { ToastItem as Toast } from './components/Toasts';
-import { changelog, CHANGELOG_PAGE } from './docs/content';
+import { CHANGELOG_PAGE, docsContent } from './docs/content';
 import { showDocs, useDocs } from './docs/store';
 import { APP_NAME } from '../../shared/config';
 import { applyLanguage, t } from './lib/i18n';
@@ -176,7 +176,7 @@ export const useStore = create<State>((set, get) => ({
     if (launch.justUpdated) {
       // Les nouveautés reçues depuis la version précédente sont mises en avant dans l'aide.
       useDocs.getState().setUpdatedFrom(launch.previousVersion);
-      const notes = findRelease(changelog, appVersion);
+      const notes = findRelease(docsContent().changelog, appVersion);
       get().pushToast({
         kind: 'success',
         title: t('app.applicationUpdated'),

@@ -26,21 +26,21 @@ d’Electron est donc téléchargé au premier lancement. S’il manque, `node -
 
 ## Commandes
 
-| Commande                                       | Effet                                                                                                                                                                                                                                                                                        |
-| ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm run dev`                                  | L’application en développement, avec rechargement à chaud de l’interface.                                                                                                                                                                                                                    |
-| `npm run studio`                               | La même chose, ouverte sur le Studio (`--studio`).                                                                                                                                                                                                                                           |
-| `npm run format`                               | Formate tout le dépôt avec Prettier.                                                                                                                                                                                                                                                         |
-| `npm run lint`                                 | Analyse du code par ESLint.                                                                                                                                                                                                                                                                  |
-| `npm run check`                                | Tout ce que vérifie la CI hors tests : formatage (`prettier --check`), ESLint, types et documentation.                                                                                                                                                                                       |
-| `npm run typecheck`                            | Vérification des types : processus principal, scripts, interface et relais.                                                                                                                                                                                                                  |
-| `npm run docs:check`                           | Vérification de la documentation et de l’historique des versions (voir plus bas).                                                                                                                                                                                                            |
-| `npm test`                                     | Les tests (`test/*.test.ts`, avec `node:test` et tsx) : moteur, commandes, serveur MCP, sur des dossiers temporaires et un faux GitHub.                                                                                                                                                      |
-| `npm run build`                                | Types, documentation, tests, puis compilation dans `out/`.                                                                                                                                                                                                                                   |
-| `npm run build:win`                            | L’installeur Windows, dans `dist/` : compilation, images des fenêtres de l’installeur, puis electron-builder.                                                                                                                                                                                |
-| `npm run changelog`                            | État de l’historique des versions (voir [Suivi des changements](#suivi-des-changements)).                                                                                                                                                                                                    |
-| `npm run mpm -- <commande>`                    | Les commandes du moteur (voir [Claude Code et commandes](commandes.md)) ; sans argument, leur liste ; options communes `--json`, `--yes`, `--dir`, `--repo` ; `npm run mpm -- mcp` démarre le serveur MCP. `npm run modpacks:organize` et `npm run modpacks:publish` en sont des raccourcis. |
-| `npx tsx scripts/generate-installer-images.ts` | Régénère les images des fenêtres de l’installeur (`build/installer/`), à partir du logo `build/icon.png`. `npm run build:win` le fait.                                                                                                                                                       |
+| Commande                                       | Effet                                                                                                                                                                                                                                                                                       |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run dev`                                  | L’application en développement, avec rechargement à chaud de l’interface.                                                                                                                                                                                                                   |
+| `npm run studio`                               | La même chose, ouverte sur le Studio (`--studio`).                                                                                                                                                                                                                                          |
+| `npm run format`                               | Formate tout le dépôt avec Prettier.                                                                                                                                                                                                                                                        |
+| `npm run lint`                                 | Analyse du code par ESLint.                                                                                                                                                                                                                                                                 |
+| `npm run check`                                | Tout ce que vérifie la CI hors tests : formatage (`prettier --check`), ESLint, types et documentation.                                                                                                                                                                                      |
+| `npm run typecheck`                            | Vérification des types : processus principal, scripts, interface et relais.                                                                                                                                                                                                                 |
+| `npm run docs:check`                           | Vérification de la documentation et de l’historique des versions (voir plus bas).                                                                                                                                                                                                           |
+| `npm test`                                     | Les tests (`test/*.test.ts`, avec `node:test` et tsx) : moteur, commandes, serveur MCP, sur des dossiers temporaires et un faux GitHub.                                                                                                                                                     |
+| `npm run build`                                | Types, documentation, tests, puis compilation dans `out/`.                                                                                                                                                                                                                                  |
+| `npm run build:win`                            | L’installeur Windows, dans `dist/` : compilation, images des fenêtres de l’installeur, puis electron-builder.                                                                                                                                                                               |
+| `npm run changelog`                            | État de l’historique des versions (voir [Suivi des changements](#suivi-des-changements)).                                                                                                                                                                                                   |
+| `npm run mpm -- <commande>`                    | Les commandes du moteur (voir [Claude Code et commandes](commands.md)) ; sans argument, leur liste ; options communes `--json`, `--yes`, `--dir`, `--repo` ; `npm run mpm -- mcp` démarre le serveur MCP. `npm run modpacks:organize` et `npm run modpacks:publish` en sont des raccourcis. |
+| `npx tsx scripts/generate-installer-images.ts` | Régénère les images des fenêtres de l’installeur (`build/installer/`), à partir du logo `build/icon.png`. `npm run build:win` le fait.                                                                                                                                                      |
 
 ## Organisation du code
 
@@ -56,11 +56,12 @@ Une application [Electron](https://www.electronjs.org/) : un processus principal
 | `src/mcp`           | Le serveur MCP pour Claude Code, et les instructions qu’il donne à Claude.                                                                                                                                                                                                                                                            |
 | `src/preload`       | Le pont entre la fenêtre et le processus principal : `window.api` et `window.studio`.                                                                                                                                                                                                                                                 |
 | `src/renderer`      | L’interface : `src/` (Bibliothèque, composants, état), `src/studio/` (vue Studio), `src/docs/` (aide intégrée).                                                                                                                                                                                                                       |
-| `src/shared`        | Code commun : types, configuration (`APP_REPO`…), format des releases, lecture de la documentation et de l’historique des versions.                                                                                                                                                                                                   |
+| `src/shared`        | Code commun : types, configuration (`APP_REPO`…), format des releases, lecture de la documentation et de l’historique des versions, traduction (`i18n.ts`).                                                                                                                                                                           |
+| `src/locales`       | Les textes de l’interface : `en.json` (anglais, langue par défaut) et `fr.json` (français), avec les mêmes clés.                                                                                                                                                                                                                      |
 | `test`              | Les tests, et leurs outils (`support/` : faux GitHub, fausses instances CurseForge).                                                                                                                                                                                                                                                  |
 | `scripts`           | Outils du dépôt : `changelog.ts`, `docs.ts`, `blockmap.ts` (blockmap de l’installeur, recalculé par la CI après la signature), et le générateur des images de l’installeur (`generate-installer-images.ts`, qui lit les PNG avec `png.ts`).                                                                                           |
-| `docs`              | Cette documentation.                                                                                                                                                                                                                                                                                                                  |
-| `relay`             | Le service de suivi des signalements, hébergé sur Netlify (voir [relay/README.md](../relay/README.md)).                                                                                                                                                                                                                               |
+| `docs`              | La documentation en anglais ; `docs/fr/` en contient la version française (cette page).                                                                                                                                                                                                                                               |
+| `relay`             | Le service de suivi des signalements, hébergé sur Netlify (voir [relay/README.md](../../relay/README.md)).                                                                                                                                                                                                                            |
 | `build`             | Logo (`icon.png`, 1024 × 1024 avec transparence : la seule source du logo, pour l’interface, l’exécutable, les raccourcis et l’installeur), et script NSIS de l’installeur (`installer.nsh`), qui dessine ses fenêtres aux couleurs de l’application. Les images de ces fenêtres (`build/installer/`) sont générées, pas versionnées. |
 | `.github/workflows` | La CI (`ci.yml` : `npm run check` et `npm test` à chaque push et pull request, sous Linux, Node de `.node-version`) et la publication de l’application sur un tag `app-v*`.                                                                                                                                                           |
 
@@ -69,54 +70,60 @@ GitHub » (`GITHUB_OAUTH_CLIENT_ID`) sont définis dans `src/shared/config.ts`.
 
 ## Documentation
 
-La documentation est faite de pages Markdown, dans `docs/`. Elle se lit telle quelle sur GitHub, et l’application
-l’intègre à la compilation : bouton **Aide** de la barre de titre, ou `F1`.
+La documentation est faite de pages Markdown, en anglais dans `docs/` et en français dans `docs/fr/`, sous les mêmes
+noms de fichiers. Elle se lit telle quelle sur GitHub, et l’application intègre les deux langues à la compilation :
+bouton **Aide** de la barre de titre, ou `F1`. L’aide suit la langue de l’application, et changer de langue garde la
+même page ouverte.
 
-- **Le sommaire** (`docs/README.md`) définit la navigation, sur GitHub comme dans l’application : une rubrique
-  (`## …`) par groupe, puis une ligne `- [Titre](page.md) : description` par page, dans l’ordre d’affichage. Une page
-  absente du sommaire n’est pas affichée.
+- **Le sommaire** (`docs/fr/README.md`, et `docs/README.md`) définit la navigation, sur GitHub comme dans
+  l’application : une rubrique (`## …`) par groupe, puis une ligne `- [Titre](page.md) : description` par page, dans
+  l’ordre d’affichage. Une page absente du sommaire n’est pas affichée. Les deux sommaires listent les mêmes pages,
+  dans le même ordre.
 - **Chaque page** commence par un titre unique (`# …`), suivi d’un paragraphe d’introduction.
-- **Les liens** entre pages sont relatifs (`[texte](curseforge.md#le-dossier-des-instances)`) : ils fonctionnent sur
-  GitHub et dans l’application. Les ancres suivent les règles de GitHub : minuscules, ponctuation retirée, espaces
-  remplacées par des tirets, accents conservés.
+- **Les liens** entre pages sont relatifs (`[texte](curseforge.md#le-dossier-des-instances)`) et restent dans la
+  même langue : ils fonctionnent sur GitHub et dans l’application. Les ancres suivent les règles de GitHub :
+  minuscules, ponctuation retirée, espaces remplacées par des tirets, accents conservés. Une ancre citée dans le code
+  passe par `docAnchor(en, fr)`.
 - **Les encadrés** utilisent la syntaxe de GitHub : `> [!NOTE]`, `> [!TIP]`, `> [!IMPORTANT]`, `> [!WARNING]`,
   `> [!CAUTION]`.
 - **Pas de HTML** : il n’est pas affiché dans l’application. Les chemins et noms qui contiennent des chevrons
   (`C:\Users\<utilisateur>`) vont entre accents graves.
 - Les tableaux, listes, blocs de code et la mise en forme courante de Markdown sont pris en charge.
 
-`npm run docs:check` contrôle le sommaire (chaque page existe et y figure), les titres, les liens (fichier et
+`npm run docs:check` contrôle les deux sommaires (chaque page existe et y figure, mêmes pages dans les deux
+langues), les titres, les liens (fichier et
 ancre), le format de l’historique des versions et la concordance de ses deux fichiers. `npm run build` le lance avant chaque compilation : une documentation cassée
 bloque la publication.
 
-Une modification de comportement de l’application s’accompagne de la mise à jour de la page qui le décrit.
+Une modification de comportement de l’application s’accompagne de la mise à jour de la page qui le décrit, dans les
+deux langues.
 
 ## Suivi des changements
 
 L’historique des versions est tenu en deux langues, au format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/),
 dans deux fichiers qui disent la même chose :
 
-- [CHANGELOG.fr.md](../CHANGELOG.fr.md), en français : rubriques `### Ajouts`, `### Améliorations`,
+- [CHANGELOG.fr.md](../../CHANGELOG.fr.md), en français : rubriques `### Ajouts`, `### Améliorations`,
   `### Corrections`, `### Sécurité` et `### Suppressions`, section `## [Non publié]` en tête ;
-- [CHANGELOG.md](../CHANGELOG.md), en anglais : rubriques `### Added`, `### Changed`, `### Fixed`, `### Security` et
+- [CHANGELOG.md](../../CHANGELOG.md), en anglais : rubriques `### Added`, `### Changed`, `### Fixed`, `### Security` et
   `### Removed`, section `## [Unreleased]` en tête.
 
 Une section par version, de la plus récente à la plus ancienne, `## [1.2.0] - 2026-10-03`, découpée en rubriques.
-Chaque entrée est une ligne de liste, écrite pour les utilisateurs. Les libellés de l’interface, en français, sont
-cités tels quels dans les deux fichiers.
+Chaque entrée est une ligne de liste, écrite pour les utilisateurs. Les libellés de l’interface sont cités dans la
+langue du fichier.
 
 La section « Non publié » (« Unreleased »), en tête, reçoit les changements qui ne sont pas encore sortis. **Chaque
 commit qui change ce que voient les utilisateurs (`feat`, `fix`, `perf`) ajoute son entrée dans les deux fichiers,
 dans le même commit.** `npm run docs:check` vérifie qu’ils concordent : mêmes versions, mêmes dates, mêmes
 rubriques et autant d’entrées dans chacune.
 
-Le texte français sert partout dans l’application :
+Les deux textes servent dans l’application :
 
-1. l’application affiche l’historique dans **Aide → Nouveautés**, avec la mention **Ta version** ;
-2. à la publication d’une version, la CI tire de `CHANGELOG.fr.md` le texte de la release GitHub, suivi des mêmes
-   nouveautés en anglais tirées de `CHANGELOG.md` ;
-3. l’application installée relit ce texte pour présenter les nouveautés d’une mise à jour avant de l’installer, puis
-   les met en avant juste après.
+1. l’application affiche l’historique de sa langue dans **Aide → Nouveautés**, avec la mention **Ta version** ;
+2. à la publication d’une version, la CI tire de `CHANGELOG.md` le texte de la release GitHub, suivi des mêmes
+   nouveautés en français tirées de `CHANGELOG.fr.md` ;
+3. l’application installée relit ce texte, dans sa langue, pour présenter les nouveautés d’une mise à jour avant de
+   l’installer, puis les met en avant juste après.
 
 ### La commande changelog
 
@@ -139,9 +146,10 @@ npm run changelog -- --notes 1.2.0      # affiche le texte de la release GitHub 
 - **`--version`** vérifie que les deux fichiers concordent, puis transforme dans chacun « Non publié » en version
   datée du jour, recrée une section « Non publié » vide, met à jour les liens de comparaison en bas du fichier et la
   version de `package.json` et `package-lock.json`. Elle ne crée ni commit ni tag.
-- **`--notes`** écrit le texte de la release : les rubriques françaises de la version, le mode d’emploi de
-  l’installeur, puis, après un second trait horizontal, les mêmes nouveautés en anglais. L’application ne lit que ce
-  qui précède le premier trait.
+- **`--notes`** écrit le texte de la release : les rubriques anglaises de la version, le mode d’emploi de
+  l’installeur, puis, après un trait horizontal, une section `## Français` avec les mêmes nouveautés et le mode
+  d’emploi en français. L’application lit la partie de sa langue jusqu’au trait suivant ; les versions d’avant la
+  2.8.0 ne lisent que ce qui précède le premier trait.
 
 Pour qu’un commit qui ne concerne pas les utilisateurs ne soit plus signalé, citer son empreinte dans un commentaire
 des deux fichiers, par exemple `<!-- sans effet visible : 1a2b3c4 -->` dans la section « Non publié ».
@@ -160,12 +168,12 @@ des deux fichiers, par exemple `<!-- sans effet visible : 1a2b3c4 -->` dans la s
    git push origin main app-v1.2.0
    ```
 
-Le workflow [`release-app.yml`](../.github/workflows/release-app.yml) vérifie que le tag correspond à `package.json`,
-tire les notes de `CHANGELOG.fr.md` et `CHANGELOG.md` (il s’arrête si la version manque dans l’un d’eux), construit l’installeur, le fait signer
+Le workflow [`release-app.yml`](../../.github/workflows/release-app.yml) vérifie que le tag correspond à `package.json`,
+tire les notes de `CHANGELOG.md` et `CHANGELOG.fr.md` (il s’arrête si la version manque dans l’un d’eux), construit l’installeur, le fait signer
 par SignPath si la signature est configurée (pas encore le cas : approbation manuelle sur signpath.io), recalcule son
 blockmap (`scripts/blockmap.ts`, avec le code d’electron-builder : la signature modifie l’installeur) et publie la
 release avec l’installeur et son `.blockmap`, qui sert aux
-[mises à jour différentielles](mises-a-jour.md#téléchargement-différentiel). Les applications installées la proposent
+[mises à jour différentielles](app-updates.md#téléchargement-différentiel). Les applications installées la proposent
 alors en haut de leur fenêtre, avec ses nouveautés.
 
 Le workflow tient en deux jobs : `build` (lecture seule du dépôt) construit et fait signer, puis `publish`, seul à
@@ -194,18 +202,24 @@ et le commentaire, après lecture des changements de l’action.
   l’application de test laissée ouverte, la fenêtre **Application ouverte**.
 - **Mise à jour de l’application** : ne jamais cliquer sur **Mettre à jour** dans une version de test branchée sur le
   vrai GitHub, elle lancerait le vrai installeur.
+- **Langue** : le réglage `language` (`settings.json`) choisit la langue de l’interface : `null` ramène le choix de
+  la langue d’une nouvelle installation, et un `settings.json` sans cette clé vient d’une installation d’avant la
+  2.8.0, qui reste en français. `LANG=fr_FR` (ou `en_US`) fixe la langue de `mpm` quand aucun réglage n’existe.
 
 ## Conventions
 
-- Interface et messages en français, en tutoyant l’utilisateur.
-- Documentation et README sur un ton impersonnel : infinitifs, tournures passives, « le joueur », « le publieur »
-  (les libellés de l’interface cités restent tels quels). Le README est en anglais (`README.md`, affiché par défaut),
+- Interface et messages en anglais par défaut, et en français ; tout texte passe par `t()` (`src/shared/i18n.ts`)
+  avec une clé présente dans `src/locales/en.json` et `src/locales/fr.json` (vérifié par `test/i18n.test.ts`).
+  L’anglais suit l’orthographe britannique (« organise », « colour ») ; le français tutoie l’utilisateur.
+- Documentation et README sur un ton impersonnel : en français, infinitifs, tournures passives, « le joueur », « le
+  publieur » ; en anglais, phrases neutres (« the player », « the publisher ») (les libellés de l’interface cités
+  restent tels quels). Le README est en anglais (`README.md`, affiché par défaut),
   ses traductions s’appellent `README.<langue>.md` (`README.fr.md`) et chaque version porte en tête les boutons
   des langues.
-- Messages de commit en français, au format conventionnel : `feat: …`, `fix: …`, `docs: …`, `chore: …`.
+- Identifiants du code en anglais ; messages de commit en français, au format conventionnel : `feat: …`, `fix: …`, `docs: …`, `chore: …`.
 - La [politique de signature du code](https://github.com/WolfGang-PRoxa/minecraft-modding-manager/blob/main/README.fr.md#politique-de-signature-du-code)
   est exigée par SignPath : la garder à jour dans chaque version du README.
-- Licence : [MIT](../LICENSE).
+- Licence : [MIT](../../LICENSE).
 
 ## Référence technique
 
@@ -218,15 +232,18 @@ la 1.0.5).
 Application Windows (Electron) qui affiche les modpacks Minecraft publiés en releases sur
 `WolfGang-PRoxa/minecraft-modding-manager` et les installe directement comme profils CurseForge.
 Une seule fenêtre, deux vues : la **Bibliothèque** (installer les modpacks) et le **Studio** (ranger ses zips et
-publier les releases), réservé aux publieurs. Au premier lancement, l'utilisateur choisit son rôle : **récepteur** (par
+publier les releases), réservé aux publieurs. Au premier lancement, l'utilisateur choisit la langue (anglais par
+défaut, français proposé quand Windows est en français), puis son rôle : **récepteur** (par
 défaut) ou **publieur** (dépôt GitHub + compte qui a le droit d'y publier). Changer de rôle change la vue, jamais de
-fenêtre ni de processus. Interface et messages en français.
+fenêtre ni de processus. Interface et messages en anglais ou en français (`src/shared/i18n.ts`, `src/locales/`).
 
 ### Architecture détaillée
 
 - `src/main/` — processus principal Electron (un seul, une seule fenêtre). Le métier est dans `src/core/`.
   - `index.ts` : verrou d'instance, protocole `studio-media:` déclaré avant `ready`, IPC de l'app puis du studio.
-    Relancée pendant qu'elle tourne (`second-instance`, éventuellement avec `--studio`) → `app:activated`.
+    Relancée pendant qu'elle tourne (`second-instance`, éventuellement avec `--studio`) → `app:activated`. La langue
+    est fixée par `initLanguage` (`core/settings.ts`) avant la création de la fenêtre ; `settings:update` enregistre
+    une nouvelle `language` et l'applique aussitôt au processus principal.
   - `windowState.ts` : fenêtre ouverte selon le réglage `window` (`shared/windowPlacement.ts`, comme CV Studio et
     ULA : `maximized` par défaut, ou `custom` avec `bounds`, abandonné si moins de 30 % visible) : `initialBounds` à la
     création, `applyPlacement` à chaque réouverture d'une fenêtre cachée (`showWindow` dans `index.ts` ; une fenêtre
@@ -261,7 +278,7 @@ fenêtre ni de processus. Interface et messages en français.
     arrière-plan) → cachée. La fenêtre est créée et chargée même cachée, agrandie au premier affichage.
   - `tray.ts` : icône de la zone de notification, tirée de `build/icon.png` (embarqué par `files` ; pas
     `getFileIcon` : les icônes PNG de l'exécutable donnent l'icône générique de Windows) (clic : ouvrir ; clic droit : Ouvrir, Bibliothèque / Studio pour un
-    publieur, Quitter). `index.ts` : la croix (et tout `close` hors `before-quit` / `session-end`) cache la fenêtre au
+    publieur, Quitter ; menu construit à chaque ouverture, il suit donc le rôle et la langue). `index.ts` : la croix (et tout `close` hors `before-quit` / `session-end`) cache la fenêtre au
     lieu de la fermer, bulle la première fois (`backgroundHintShown`) ; seul quitter ferme vraiment, avec la
     confirmation d'une tâche du Studio en cours. `second-instance` montre la fenêtre (sauf `--minimized` /
     `--background`). L'installeur ferme l'app de force au bout de 3 s (le `WM_CLOSE` de taskkill ne fait que la cacher).
@@ -297,8 +314,8 @@ fenêtre ni de processus. Interface et messages en français.
     avec `--updated --minimized`.
   - `report.ts` : signalement d'un problème (canaux `report:*`). Issue créée sur `APP_REPO` avec le compte GitHub
     connecté (`resolveCredential`) ; sans compte, ou si GitHub refuse, la page « nouvelle issue » s'ouvre préremplie
-    dans le navigateur. Le corps (`src/shared/report.ts`) est du Markdown simple, lisible tel quel dans un mail ; les
-    informations techniques jointes ne contiennent ni chemin ni nom de compte.
+    dans le navigateur. Le corps (`src/shared/report.ts`) est du Markdown simple, lisible tel quel dans un mail, aux titres en anglais
+    quelle que soit la langue ; les informations techniques jointes ne contiennent ni chemin ni nom de compte.
   - `maintenance.ts` : `--maintenance` (tâche planifiée) : `index.ts` ne prend pas le verrou d'instance, garde les
     réglages de l'app mais met les données de Chromium dans `userData\maintenance-session`, lance
     `runScheduledMaintenance` (publieur seulement ; passages `due` ; Claude pour les échecs si `maintenanceClaude` ;
@@ -335,8 +352,11 @@ fenêtre ni de processus. Interface et messages en français.
     lit la ligne de commande), qui charge `Curse.Plugin.dll` (surveillance et lecture des profils) ; sa fenêtre
     appartient à `Overwolf.exe`. Elle est arrêtée de force, puis on vérifie qu'Overwolf ne l'a pas relancée.
   - `settings.ts` (Node pur, sans cache) : `settings.json` du `userData` — `role` (`null` = premier lancement),
-    `repo`, `workspaceDir` (dossier des contenus), `lastView` (vue rouverte au lancement), `lastRunVersion`…
-    Lu aussi par les scripts (`%APPDATA%\Modding Manager\settings.json`).
+    `language` (`null` = langue à choisir ; absente = installation d'avant la 2.8.0, en français), `repo`,
+    `workspaceDir` (dossier des contenus), `lastView` (vue rouverte au lancement), `lastRunVersion`…
+    Lu aussi par les scripts (`%APPDATA%\Modding Manager\settings.json`). `initLanguage` fixe la langue du
+    processus : celle enregistrée, sinon celle du système (`languageFromTags` : français si la première langue connue
+    est le français, sinon anglais).
   - `auth.ts` : connexion GitHub partagée app / commandes. Jeton chiffré par DPAPI via PowerShell
     (`github-auth.json` à côté des réglages, relisible par les scripts). Ordre : connexion faite dans l'app >
     `GITHUB_TOKEN` > `.env` (scripts) > `gh auth token`. Vérifie le droit de publier (`permissions.push`) et gère la
@@ -438,7 +458,7 @@ fenêtre ni de processus. Interface et messages en français.
 - `src/core/studio/` — le Studio. `StudioService` (`service.ts`) est l'unique point d'entrée de la fenêtre et des
   commandes ; ses options injectent ce qui dépend de l'hôte (`trashItem`, `lock`, `journal`, `blockedBy`, `coverUrl`).
   - `workspace.ts` : lecture du dossier (un sous-dossier par contenu, `pack.json`, `cover.*`), rangement
-    (`planRanger`/`applyRanger`). `pack.json` `type` (`ContentKind` de `shared/content.ts`, absent = modpack) : un
+    (`planOrganize`/`applyOrganize`). `pack.json` `type` (`ContentKind` de `shared/content.ts`, absent = modpack) : un
     type pas encore pris en charge (`supported: false`) est montré avec une erreur, sans analyse ni publication ;
     `requireModpack` refuse les opérations propres aux modpacks (profil source, zips, CurseForge, réglages, mises à
     jour), `buildLibrary` et la maintenance ne voient que les modpacks.
@@ -461,7 +481,7 @@ fenêtre ni de processus. Interface et messages en français.
     `linkModrinth`, `publishModToModrinth`, `modrinthVersions` ; `updatePublishTargets({ unlinkModrinth })`. Interface
     `studio/ModrinthPanel.tsx`, Paramètres → Compte Modrinth ; commandes `modrinth *`.
   - `packFiles.ts` : packs de ressources et shaders (`type: 'resourcepack' | 'shader'`), versions numérotées
-    (`<Dossier>-v<N>.zip`, zips non numérotés rangés par `planRanger` comme ceux d'un modpack). `readPackZip` (`pack.mcmeta`
+    (`<Dossier>-v<N>.zip`, zips non numérotés rangés par `planOrganize` comme ceux d'un modpack). `readPackZip` (`pack.mcmeta`
     à la racine ou sous un dossier ; shader : dossier `shaders/`), `packFormats` (`min_format`/`max_format`,
     `supported_formats`, `pack_format`) et `RESOURCE_PACK_FORMATS` (formats → versions de Minecraft, d'après
     minecraft.wiki, à compléter à chaque version). `pack.json` `minecraftVersions` remplace celles du zip (obligatoire
@@ -535,7 +555,8 @@ fenêtre ni de processus. Interface et messages en français.
   `added` ; heure locale ; « tous les N » comptés depuis `start`, sinon depuis le lundi 2024-01-01), `pendingRun` /
   `isDue` (dernier passage prévu entre `checkedAt` et maintenant + 5 min ; jamais passé : le dernier jour seulement ;
   au plus 400 jours), `nextRun`, `taskTimes`, `describeUpdates`, `normalizeSchedule`, `legacySchedule` (`weekly`,
-  `biweekly`, `monthly` d'avant la 2.7 : lundi, un lundi sur deux, le 1er, à 04:00). `runMaintenance` `due` relit la
+  `biweekly`, `monthly` d'avant la 2.7 : lundi, un lundi sur deux, le 1er, à 04:00) ; ses textes (`formatRunTime`,
+  `monthDayName`, `weekdayNames`) suivent la langue. `runMaintenance` `due` relit la
   liste après chaque modpack (passage prévu pendant le passage : la tâche, `IgnoreNew`, ne se relance pas).
   `scheduledTask.ts` : tâche Windows `Modding Manager - mises a jour des modpacks` (racine, compte de l'utilisateur,
   `Interactive`, `Limited`, un déclencheur quotidien par heure de `taskTimes` (48 au plus, aucun possible),
@@ -543,36 +564,41 @@ fenêtre ni de processus. Interface et messages en français.
   2026-10-11) ; `foreign` si elle lance une autre installation. `syncMaintenanceTask` la réenregistre si ses heures
   diffèrent des calendriers : à chaque `maintenance:status`, après `maintenance:configure` et `maintenance configure`,
   et à la fin d'un passage planifié. `claude.ts` : demande
-  à Claude pour un échec et outils MCP en lecture permis (`ANALYSIS_TOOLS`). `pack.json` `updates` (`PackUpdates` :
+  à Claude pour un échec, dans la langue de l'app, et outils MCP en lecture permis (`ANALYSIS_TOOLS`). `pack.json` `updates` (`PackUpdates` :
   `frequency` (`scheduled`, `manual` : passages `added` seulement, `never`), `schedule`, `channel`, `pinned`,
   `autoPublish`), écrit seulement s'il diffère de `DEFAULT_PACK_UPDATES` (`manual`) ; `updatePackUpdates` retire les
   exceptions passées depuis plus de 90 jours (`pruneSchedule`). Commandes `maintenance *` (`commands/maintenance.ts`), contexte `maintenanceLock` et `launcher`
   (mpm de l'app installée : `<exe> --maintenance`).
 - `src/core/commands/` — registre des commandes (`registry.ts` :
   `command({ name, summary, description, params: zod, kind: read | write | destructive, run, print })`,
-  `COMMANDS` dans `index.ts`). Nom « packs list » = outil MCP `packs_list`. `context.ts` (`createCommandRuntime`)
+  `COMMANDS` dans `index.ts`). Nom « packs list » = outil MCP `packs_list`. Résumés et descriptions sont des littéraux anglais ; leur
+  français va sous `cmd.<outil>.summary`, `cmd.<outil>.description` et `cmd.<outil>.p.<paramètre>` dans `fr.json`. `context.ts` (`createCommandRuntime`)
   construit le service hors de la fenêtre : publie d'office en publieur, corbeille par PowerShell,
   `holder` « la ligne de commande » ou « Claude (MCP) ». Un modpack se désigne par dossier, id ou nom (`findPack`).
-  `publish apply` exige l'empreinte de `publish plan`. Toute commande doit figurer dans `docs/commandes.md` (test).
+  `publish apply` exige l'empreinte de `publish plan`. Toute commande doit figurer dans `docs/commands.md` (test).
 - `src/cli/` — `mpm` (`index.ts`) : options déduites du schéma zod (`args.ts`, via `z.toJSONSchema` : `--kebab`,
   `--no-x`, option répétée pour une liste, obligatoires aussi dans l'ordre), confirmation des commandes
   `destructive` (sauf `--yes`), progression sur stderr, `--json` sur stdout. `mpm organize` / `mpm publish` (alias `ranger` / `publier`) : aperçu,
-  confirmation, opération. Compilé en `out/main/cli.js` (deuxième entrée de `electron.vite.config.ts`) ; l'app
+  confirmation, opération. Messages dans la langue de l'app, sinon celle du système (`LANG`). Compilé en `out/main/cli.js` (deuxième entrée de `electron.vite.config.ts`) ; l'app
   installée a `mpm.cmd` (`build/mpm.cmd`, `extraFiles`) qui lance l'exécutable avec `ELECTRON_RUN_AS_NODE=1`.
   `MM_GITHUB_API` ignoré quand cli.js est dans `app.asar`.
 - `src/mcp/` — `server.ts` : chaque commande devient un outil (`registerTool`, schéma zod, annotations
   `readOnlyHint` / `destructiveHint`, progression par `notifications/progress`) ; `instructions.ts` : la méthode
-  donnée à Claude (status d'abord, plan montré avant publication, suppressions confirmées). Rien d'autre que le
+  donnée à Claude (status d'abord, plan montré avant publication, suppressions confirmées, réponse dans la langue de l'app). Rien d'autre que le
   protocole sur stdout.
 - `test/` — `node:test` + tsx : `studio.test.ts` (bout en bout sur dossier temporaire), `commands.test.ts` (options,
   scénario par le registre, serveur MCP piloté par le client du SDK), `operations.test.ts` (verrou, journal,
-  architecture), `exclusions.test.ts`. `support/fakeGitHub.ts` (faux GitHub en mémoire), `support/fixtures.ts`.
+  architecture), `exclusions.test.ts`, `i18n.test.ts` (mêmes clés et variables dans les deux dictionnaires, clés
+  utilisées existantes, textes de l'installeur). `support/fakeGitHub.ts` (faux GitHub en mémoire),
+  `support/fixtures.ts` ; `helpers/french.ts` fait tourner les tests du moteur en français.
 - `src/preload/index.ts` — un seul preload : `window.api` (`RendererApi`) et `window.studio` (`StudioApi`,
   `src/shared/studio.ts`).
 - `src/renderer/` — React 19 + Tailwind v4 + zustand, une seule page (`index.html`). `store.ts` : état de l'app,
   dont `view` (`library` / `studio`, qui suit le rôle : `applyRoleResult`). `src/studio/` : vue Studio (`StudioView`)
   et son store (`useStudio`, notifications et paramètres délégués à l'app). Section « Utilisation » partagée
-  `components/Usage.tsx` (premier lancement et paramètres).
+  `components/Usage.tsx` (premier lancement et paramètres), précédée au premier lancement de `LanguageSetup`.
+  Langue : `lib/i18n.ts` réexporte `t` et `language` ; `useLanguage` (dans `App`) ré-affiche tout au changement de
+  langue, et `applyLanguage` suit le réglage `language` du store.
   Apparence (`src/shared/appearance.ts`, réglage `appearance` : style, taille de l'interface, styles personnalisés) :
   un style = fond, texte, accent et aspect (angles, police des titres, animations, flou) ; `colorVariables` en tire
   dans OKLab toutes les variables `--color-ink-*` / `--color-grass-*` (le style « Herbe » garde les valeurs exactes de
@@ -609,16 +635,22 @@ fenêtre ni de processus. Interface et messages en français.
   Le bouton **Réglages** et les pastilles de `SettingsSummary` de `PackCard` l'ouvrent. `studio/fileTree.ts` :
   arborescence d'un zip, partagée avec `ContentsDialog` (mentions « Exclu » et « Désactivé chez les joueurs »).
   `components/Toggle.tsx` : interrupteur partagé.
-  `src/docs/` : l'aide intégrée (bouton Aide de `TitleBar`, `F1`). `content.ts` embarque `docs/*.md` et
-  `CHANGELOG.fr.md` à la compilation (`import.meta.glob` / `?raw`, hors de la racine du renderer) ; le sommaire
-  `docs/README.md` fixe les pages, leurs groupes et leur ordre. `DocsCenter` couvre la zone de contenu (`z-[45]`,
-  sous les fenêtres de dialogue, au-dessus de `DetailsPanel`) : navigation, recherche (`search.ts`, sans accents),
+  `src/docs/` : l'aide intégrée (bouton Aide de `TitleBar`, `F1`). `content.ts` embarque `docs/*.md`,
+  `docs/fr/*.md`, `CHANGELOG.md` et `CHANGELOG.fr.md` à la compilation (`import.meta.glob` / `?raw`, hors de la racine
+  du renderer) ; `docsContent()` donne ceux de la langue en cours, dont le sommaire (`README.md`) fixe les pages, leurs
+  groupes et leur ordre ; le slug d'une page est son nom de fichier, le même dans les deux langues. `DocsCenter` couvre la zone de contenu (`z-[45]`,
+  sous les fenêtres de dialogue, au-dessus de `DetailsPanel`) : navigation, recherche (`search.ts`, un index par langue, sans accents),
   « Sur cette page », retour (`Alt + ←`). `DocMarkdown` : ancres comme GitHub (`headingSlug`), liens entre pages,
-  encadrés `> [!NOTE]`, espaces insécables françaises. `ChangelogPage` : historique (« Non publié » seulement en dev),
-  mise à jour disponible en tête (notes des releases), « Ta version », « Nouveau ». Store `useDocs` / `showDocs`.
+  encadrés `> [!NOTE]`, espaces insécables françaises. `ChangelogPage` : historique de la langue (« Non publié » seulement
+  en dev), mise à jour disponible en tête (notes des releases dans la langue de l'app), « Ta version », « Nouveau ».
+  Store `useDocs` / `showDocs` ; `docAnchor(en, fr)` donne l'ancre de la langue en cours.
   `F1` et `Échap` de l'aide ignorent une fenêtre ouverte par-dessus : toute fenêtre de dialogue porte
   `aria-modal="true"` (`Modal`, `SettingsDialog`).
 - `src/shared/` — config (`APP_REPO`…), types, dépôts (`repo.ts`), parsing des releases.
+  `i18n.ts` : `t(clé, variables, langue)` (pluriel par `.one` / `.other`, repli sur l'anglais), `language()`,
+  `locale()` (`en-GB` ou `fr-FR` pour les dates et nombres), `setLanguage()`, `formatList()`,
+  `translateFromEnglish()` ; un texte calculé au chargement d'un module doit être paresseux (getter ou fonction),
+  sinon il reste dans la première langue.
   `content.ts` : types de contenu (modpack, mod, pack de ressources, shader, plugin) et, pour chacun, préfixe de tag
   (`pack-`, `mod-`, `rp-`, `shader-`, `plugin-`), manifeste (`modpack.json` ou `content.json`) et numérotation (`vN`
   ou numéro déclaré par le fichier). Jamais `pack-` ni `modpack.json` hors modpack : les apps installées (≤ 1.9.3)
@@ -634,23 +666,27 @@ fenêtre ni de processus. Interface et messages en français.
   contenu, jokers `*`, `?` et `**/`, casse ignorée) ; `DEFAULT_EXCLUSIONS`, données propres à la partie du publieur.
   `studio.ts` : types du Studio, et `matchesDisabledMod` (même règle pour le Studio et la fenêtre).
   `docs.ts` : sommaire, titres et ancres calculées comme GitHub, liens (`resolveRepoPath`, chemins depuis la racine).
-  `changelog.ts` : lecture et vérification de l'historique (Keep a Changelog, langues `CHANGELOG_FR` et
-  `CHANGELOG_EN`, concordance des deux fichiers par `compareChangelogs`), notes d'une version,
-  lecture des notes d'une release GitHub (`parseReleaseNotes` : tout ce qui précède le premier `---`).
+  `changelog.ts` : lecture et vérification de l'historique (Keep a Changelog, langues `CHANGELOG_EN` et
+  `CHANGELOG_FR`, concordance des deux fichiers par `compareChangelogs`), notes d'une version, lecture des notes
+  d'une release GitHub (`parseReleaseNotes(texte, langue)` : la partie `## English` ou `## Français`, sinon depuis le
+  début, jusqu'au `---` suivant ; `RELEASE_NOTES_HEADINGS`).
+- `src/locales/` — `en.json` et `fr.json` : les dictionnaires, clés triées, les mêmes dans les deux fichiers.
 - `README.md` (anglais, affiché par défaut sur GitHub) et ses traductions `README.<langue>.md` (`README.fr.md`),
   chacune avec les boutons des langues en tête : un changement se reporte dans toutes. Liens et ancres vérifiés par
   `docs:check` (le HTML y est permis).
-- `docs/` — la documentation (Markdown lu sur GitHub et dans l'app). **Ton impersonnel**, comme les README : ni
+- `docs/` et `docs/fr/` — la documentation (Markdown lu sur GitHub et dans l'app), en anglais et en français, mêmes
+  noms de fichiers. **Ton impersonnel**, comme les README : ni
   tutoiement ni impératif (« Cliquer sur… », « le joueur », « le publieur ») ; seuls les libellés et messages de
   l'interface, qui tutoient, sont cités tels quels. Une page = un `# Titre` puis un paragraphe d'introduction ; liens relatifs `page.md#ancre` ; pas de HTML (non affiché : chevrons entre accents graves) ; saut de
-  ligne par `\` en fin de ligne. Toute page doit figurer dans `docs/README.md`.
-- `CHANGELOG.fr.md` et `CHANGELOG.md` — historique des versions de l'app, en français (lu par l'app) et en anglais,
+  ligne par `\` en fin de ligne. Toute page doit figurer dans le sommaire de sa langue
+  (`README.md`), et les deux sommaires listent les mêmes pages.
+- `CHANGELOG.md` et `CHANGELOG.fr.md` — historique des versions de l'app, en anglais et en français,
   qui disent la même chose : `## [Non publié]` / `## [Unreleased]` en tête, puis `## [x.y.z] - AAAA-MM-JJ`,
   rubriques `###`, liens de comparaison en fin de fichier. Un commentaire `<!-- 1a2b3c4 -->` cite un commit. Tout
   commit `feat`, `fix` ou `perf` ajoute son entrée dans les deux.
 - `scripts/changelog.ts` et `scripts/docs.ts` — suivi de l'historique et vérification de la documentation.
 - `relay/` — service Netlify indépendant de l'application (aucune dépendance, fonctions dans `netlify/functions`,
-  code partagé dans `src/`, syntaxe TypeScript effaçable : il s'exécute aussi tel quel avec `node`). `/github`
+  code partagé dans `src/`, syntaxe TypeScript effaçable : il s'exécute aussi tel quel avec `node`) ; ses pages et mails restent en français. `/github`
   reçoit le webhook du dépôt : mail au propriétaire à chaque issue, puis, quand une session de correction pousse une
   branche `…/issue-<N>`, mail de validation (résumé = message du dernier commit). `/action` est la page des boutons
   des mails (liens signés par `LINK_SECRET`, GET = confirmation, POST = action) : lancer une session
@@ -677,7 +713,7 @@ fenêtre ni de processus. Interface et messages en français.
   `publish` (seul `contents: write`, n'exécute pas le code du dépôt) ; actions figées par commit, version en
   commentaire. Build de l'installeur et release sur tag `app-vX.Y.Z` (installeur + `.blockmap`, recalculé après la
   signature par `scripts/blockmap.ts` avec le code d'electron-builder), dont le texte vient de
-  `CHANGELOG.fr.md`, suivi de l'anglais de `CHANGELOG.md` (`changelog.ts --notes`, la CI s'arrête si la version
+  `CHANGELOG.md`, suivi du français de `CHANGELOG.fr.md` (`changelog.ts --notes`, la CI s'arrête si la version
   manque dans l'un d'eux). Signature par SignPath
   Foundation (gratuite, open source, licence MIT) si le secret `SIGNPATH_API_TOKEN` existe (candidature refusée le
   2026-10-20 faute de visibilité publique du projet, à renouveler plus tard ; installeur non signé d'ici là) : envoi de l'installeur
@@ -690,7 +726,8 @@ fenêtre ni de processus. Interface et messages en français.
   (`customInstallMode`), sans page de fin, l'app ouverte à la fin par `customInstall` (avec `--updated` après une mise à
   jour demandée par l'app). Chaque fenêtre est redessinée aux couleurs de l'app : décor de Modern UI caché, textes
   `STATIC` posés à la main, boutons = textes cliquables nsDialogs (survol relevé par minuterie), barre de progression
-  plate, barre de titre sombre (DWM), tout mis à l'échelle du DPI. Logo : `build/installer/logo-<n>.bmp`, généré par
+  plate, barre de titre sombre (DWM), tout mis à l'échelle du DPI. Textes en anglais ou en français selon la langue
+  de Windows (`installerLanguages`, `LangString` 1033 / 1036, utilisés en `$(mm…)`). Logo : `build/installer/logo-<n>.bmp`, généré par
   `scripts/generate-installer-images.ts`. Fenêtres : progression « Installation », « Mise à jour » (bleu,
   `Version a → b`, titre de fenêtre « Mise à jour de … »), « Réinstallation », « Retour à une version précédente »
   (orange) ; pages « déjà installé » et « application ouverte » ; désinstalleur : confirmation (Entrée ne désinstalle
@@ -736,8 +773,8 @@ fenêtre ni de processus. Interface et messages en français.
 - Le zip publié est celui du publieur : un mod désactivé chez les joueurs y reste actif (le joueur le reçoit
   désactivé par son installeur). L'empreinte des mods du zip reste donc celle du profil du publieur, qui est reconnu.
 - Release de l'app : tag `app-v<version>` = version de `package.json`, avec l'installeur `.exe`. Préparer la version
-  avec `npm run changelog -- --version <version>` ; le texte de la release (notes, `---`, mode d'emploi) est relu par
-  les apps installées pour présenter la mise à jour.
+  avec `npm run changelog -- --version <version>` ; le texte de la release (notes anglaises, `---`, mode d'emploi,
+  `---`, puis `## Français` avec la même chose en français) est relu par les apps installées pour présenter la mise à jour.
 - Chaque instance installée contient `.modding-manager.json` (id, version, `managedEntries`, et depuis la 1.0.5
   `configFiles` et `disabledByDefault`, que `listInstalled` ne transmet pas à la fenêtre) : c'est la source
   de vérité pour savoir ce qui est installé, et la seule qui autorise une mise à jour sur place. Un profil sans
@@ -866,7 +903,8 @@ fenêtre ni de processus. Interface et messages en français.
   argument `-c.…` entier entre guillemets (`"-c.productName=MM Test"`), sinon il est coupé au premier point.
   Les boutons des pages (textes nsDialogs) se cliquent en envoyant `WM_COMMAND` (`STN_CLICKED`, identifiant du texte)
   à leur dialogue ; les captures se font par `PrintWindow`. Le désinstalleur se recopie dans `%TEMP%` et s'y relance :
-  suivre ses fenêtres par leur titre.
+  suivre ses fenêtres par leur titre. La langue de l'installeur suit celle de Windows : pour voir l'autre, changer la
+  langue d'affichage de Windows.
 - NSIS (installeur assisté) : un `Quit` lancé depuis un clic nsDialogs (`NSD_OnClick`) reste sans effet ; le clic
   poste « Suivant » (`MM_NEXT`) et la fonction de sortie de la page agit. La page « pour qui installer »
   d'electron-builder (`PAGE_INSTALL_MODE`, jamais montrée) consomme les `MUI_PAGE_CUSTOMFUNCTION_*` définis avant elle
@@ -886,7 +924,11 @@ fenêtre ni de processus. Interface et messages en français.
   manifeste `asInvoker` (le vrai installeur NSIS en a un).
   Un exécutable de l'app lancé depuis un outil hérite d'`ELECTRON_RUN_AS_NODE` (pas de fenêtre) : retirer la variable.
 - L'installeur est compilé avec `-INPUTCHARSET UTF8` : les messages accentués d'`installer.nsh` s'écrivent en UTF-8.
-  Les avertissements NSIS font échouer le build (variable ou étiquette inutilisée…).
+  Les avertissements NSIS font échouer le build (variable ou étiquette inutilisée…). Chaque texte est un
+  `LangString` en anglais (1033) et en français (1036), vérifié par `test/i18n.test.ts`.
+- Compiler l'installeur hors de Windows : wine peut planter (« free(): invalid pointer ») ; electron-builder n'en a
+  besoin que pour extraire le désinstalleur. Un faux `wine` en tête du `PATH` qui appelle `UninstallerReader.exec` de
+  `app-builder-lib/out/targets/nsis/nsisUtil` suffit, avec `-c.win.signAndEditExecutable=false`.
 - GitHub CLI garde son jeton dans le trousseau de Windows : `GH_CONFIG_DIR` vide ne suffit pas à simuler « aucun
   compte ». Pour tester sans compte, retirer `GitHub CLI` du `PATH` du processus (et `GITHUB_TOKEN`, `GH_TOKEN`).
 - Netlify, offre gratuite : une variable d'environnement créée avec une portée choisie est refusée sans erreur (la

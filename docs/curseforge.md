@@ -1,80 +1,76 @@
 # CurseForge
 
-Modding Manager installe les modpacks comme des profils CurseForge : c’est depuis CurseForge, onglet Minecraft,
-qu’une partie se lance. Cette page explique comment l’application trouve CurseForge et son dossier de profils, et ce
-qu’elle fait quand CurseForge est déjà ouvert.
+Modding Manager installs modpacks as CurseForge profiles: a game is launched from CurseForge, in the Minecraft tab.
+This page explains how the app finds CurseForge and its profiles folder, and what it does when CurseForge is already
+open.
 
-## Détection de CurseForge
+## Detecting CurseForge
 
-Les deux versions de CurseForge sont prises en charge : l’application **Overwolf** et l’application **autonome**.
-L’application les trouve grâce au lien `curseforge://` que CurseForge enregistre dans Windows, puis, à défaut, à
-leurs emplacements d’installation habituels.
+Both versions of CurseForge are supported: the **Overwolf** app and the **standalone** app. The app finds them
+through the `curseforge://` link that CurseForge registers in Windows, then, failing that, at their usual install
+locations.
 
-La barre de titre indique l’état de CurseForge :
+The title bar shows the state of CurseForge:
 
-- **CurseForge** (avec un point qui pulse) : CurseForge est installé ; un clic l’ouvre, ou ramène sa fenêtre au
-  premier plan s’il tourne déjà ;
-- **CurseForge introuvable** : un clic ouvre les paramètres.
+- **CurseForge** (with a pulsing dot): CurseForge is installed; a click opens it, or brings its window to the front if
+  it is already running;
+- **CurseForge not found**: a click opens the settings.
 
-Sans CurseForge, la Bibliothèque affiche aussi le bandeau **CurseForge n’est pas installé**, avec un bouton
-**Télécharger CurseForge**. Une fois CurseForge installé, l’application le détecte dès le retour sur sa fenêtre.
+Without CurseForge, the Library also shows the **CurseForge is not installed** banner, with a **Download CurseForge**
+button. Once CurseForge is installed, the app detects it as soon as you come back to its window.
 
-## Le dossier des instances
+## The instances folder
 
-CurseForge range chaque profil dans un sous-dossier de son dossier `Instances`. L’application y installe les
-modpacks, et y cherche les profils qui contiennent déjà une version d’un modpack. Elle détermine ce dossier dans cet
-ordre :
+CurseForge keeps each profile in a subfolder of its `Instances` folder. The app installs modpacks there, and looks
+there for the profiles that already contain a version of a modpack. It determines this folder in this order:
 
-1. **Choisi manuellement**, dans [Paramètres → Dossier des instances](parametres.md#dossier-des-instances) ;
-2. **Détecté automatiquement depuis CurseForge** : CurseForge écrit dans ses journaux le dossier qu’il utilise, et
-   l’application le lit à chaque fois. Si ce dossier est déplacé dans les paramètres de CurseForge, l’application
-   suit ;
-3. **Emplacement par défaut de CurseForge** : `C:\Users\<nom>\curseforge\minecraft\Instances`.
+1. **Chosen manually**, in [Settings → Instances folder](settings.md#instances-folder);
+2. **Detected automatically from CurseForge**: CurseForge writes the folder it uses in its logs, and the app reads it
+   every time. If this folder is moved in CurseForge’s settings, the app follows;
+3. **CurseForge’s default location**: `C:\Users\<name>\curseforge\minecraft\Instances`.
 
-Les paramètres affichent le dossier retenu et son origine. **Modifier…** en choisit un autre, **Ouvrir** l’affiche
-dans l’Explorateur, et **Détection automatique** (visible après un choix manuel) revient à la détection.
+The settings show the folder used and where it comes from. **Change…** chooses another one, **Open** shows it in File
+Explorer, and **Automatic detection** (visible after a manual choice) goes back to detection.
 
 > [!TIP]
-> Ce dossier n’est à modifier que si l’application ne trouve pas les profils, par exemple après un déplacement du
-> dossier d’installation dans les paramètres Minecraft de CurseForge, sans relance de CurseForge depuis. Un dossier
-> qui n’existe pas encore est créé à la première installation.
+> This folder only needs changing if the app does not find the profiles, for example after moving the install folder
+> in CurseForge’s Minecraft settings without restarting CurseForge since. A folder that does not exist yet is created
+> at the first installation.
 
-## Ouvrir CurseForge après une installation
+## Opening CurseForge after an installation
 
-Le réglage **Ouvrir CurseForge après une installation** (activé par défaut, dans
-[Paramètres → CurseForge](parametres.md#curseforge)) lance CurseForge à la fin de chaque installation ou mise à
-jour, pour jouer tout de suite.
+The **Open CurseForge after an installation** setting (on by default, in [Settings → CurseForge](settings.md#curseforge))
+launches CurseForge at the end of each installation or update, to play straight away.
 
-S’il est désactivé, la notification de fin d’installation propose un bouton **Ouvrir CurseForge**. Sur la carte d’un
-modpack déjà à jour, le bouton **Ouvrir CurseForge** fait de même.
+If it is turned off, the end-of-installation notification offers an **Open CurseForge** button. On the card of a
+modpack that is already up to date, the **Open CurseForge** button does the same.
 
-## Quand CurseForge était déjà ouvert
+## When CurseForge was already open
 
-CurseForge surveille son dossier `Instances`, mais il ne relit tous ses profils qu’à son démarrage. Ouvert pendant
-une installation, il peut ne pas afficher le nouveau modpack ; ouvert pendant une mise à jour, il peut afficher
-« 404 » à la place du profil.
+CurseForge watches its `Instances` folder, but only reads all its profiles again when it starts. Open during an
+installation, it may not show the new modpack; open during an update, it may show “404” instead of the profile.
 
-L’application fait son possible pour qu’il le remarque sans redémarrer (le fichier qui décrit le profil est posé en
-dernier, puis réécrit). Si CurseForge était ouvert, la notification de fin d’installation reste affichée et propose
-**Relancer CurseForge** au lieu de simplement le mettre au premier plan.
+The app does its best for it to notice without restarting (the file describing the profile is written last, then
+rewritten). If CurseForge was open, the end-of-installation notification stays on screen and offers **Restart
+CurseForge** instead of simply bringing it to the front.
 
-**Relancer CurseForge** :
+**Restart CurseForge**:
 
-1. ferme CurseForge, comme un clic sur la croix de sa fenêtre ;
-2. s’il reste dans la zone de notification de Windows, le ferme de force au bout de quelques secondes ;
-3. le rouvre : il relit alors tous ses profils, y compris le nouveau.
+1. closes CurseForge, like a click on its window’s close button;
+2. if it stays in the Windows notification area, forces it to close after a few seconds;
+3. reopens it: it then reads all its profiles again, including the new one.
 
-La relance ne touche ni à Overwolf lui-même, ni à Minecraft, ni à aucune autre application. Le même bouton se trouve
-dans [Paramètres → CurseForge](parametres.md#curseforge), pour s’en servir à tout moment.
+Restarting touches neither Overwolf itself, nor Minecraft, nor any other app. The same button is in
+[Settings → CurseForge](settings.md#curseforge), to use at any time.
 
-## Pendant une partie
+## During a game
 
-Pour ne jamais abîmer une partie en cours :
+To never spoil a game in progress:
 
-- la mise à jour d’un modpack est refusée tant que Minecraft tourne avec ce profil (« Minecraft est lancé avec ce
-  modpack. Ferme le jeu puis réessaie. ») ;
-- la relance de CurseForge est refusée tant que Minecraft tourne depuis l’un de ses profils (« Minecraft est lancé
-  depuis CurseForge : ferme le jeu, puis relance CurseForge. »).
+- updating a modpack is refused while Minecraft is running with this profile (“Minecraft is running with this
+  modpack. Close the game, then try again.”);
+- restarting CurseForge is refused while Minecraft is running from one of its profiles (“Minecraft was started from
+  CurseForge: close the game, then restart CurseForge.”).
 
-Il suffit de fermer le jeu, puis de recommencer. Les autres messages sont expliqués dans
-[Dépannage](depannage.md#curseforge).
+Just close the game, then try again. The other messages are explained in
+[Troubleshooting](troubleshooting.md#curseforge).

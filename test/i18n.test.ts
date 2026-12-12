@@ -13,6 +13,8 @@ import { hasKey, language, languageFromTags, setLanguage, t, translateFromEnglis
 import { COMMANDS } from '../src/core/commands';
 import { paramsOf } from '../src/cli/args';
 import { mcpInstructions } from '../src/mcp/instructions';
+import { parseReleaseNotes } from '../src/shared/changelog';
+import { extractHeadings } from '../src/shared/docs';
 
 const ROOT = resolve(import.meta.dirname, '..');
 const variables = (text: string) => new Set([...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]));
@@ -174,5 +176,44 @@ describe('installeur Windows', () => {
       .filter((line) => !/^\s*;/.test(line) && !line.startsWith('LangString '))
       .join('\n');
     assert.doesNotMatch(code, /"[^"]*[éèàêÉÀ’][^"]*"/);
+  });
+});
+
+describe('aide en deux langues', () => {
+  const sources = (dir: string): string[] =>
+    readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+      const path = join(dir, entry.name);
+      if (entry.isDirectory()) return sources(path);
+      return /\.tsx?$/.test(entry.name) ? [readFileSync(path, 'utf8')] : [];
+    });
+  const renderer = sources(join(ROOT, 'src', 'renderer', 'src')).join('\n');
+  const anchors = (path: string) => new Set(extractHeadings(readFileSync(join(ROOT, path), 'utf8')).map((h) => h.id));
+
+  it('chaque page ouverte par le code existe dans les deux langues, avec ses ancres', () => {
+    const calls = [...renderer.matchAll(/(?:showDocs|go)\('([a-z-]+)'(?:, docAnchor\('([^']+)', '([^']+)'\))?/g)];
+    assert.ok(calls.length >= 5);
+    for (const [, page, en, fr] of calls) {
+      const english = anchors(`docs/${page}.md`);
+      const french = anchors(`docs/fr/${page}.md`);
+      if (en) assert.ok(english.has(en), `#${en} manque dans docs/${page}.md`);
+      if (fr) assert.ok(french.has(fr), `#${fr} manque dans docs/fr/${page}.md`);
+    }
+  });
+
+  const notes = (first: string, second: string, heading: string) =>
+    [first, '---', 'Instructions.', '---', `## ${heading}`, second, '---', 'Mode d’emploi.'].join('\n\n');
+  const english = 'Summary.\n\n### Added\n\n- English entry.';
+  const french = 'Résumé.\n\n### Ajouts\n\n- Entrée française.';
+
+  it('les notes d’une release se lisent dans la langue de l’application (2.8.0 et après)', () => {
+    const body = notes(english, french, 'Français');
+    assert.deepEqual(parseReleaseNotes(body, 'en').sections[0].items, ['English entry.']);
+    assert.deepEqual(parseReleaseNotes(body, 'fr').sections[0].items, ['Entrée française.']);
+  });
+
+  it('les notes d’avant la 2.8.0 (français d’abord) se lisent aussi', () => {
+    const body = notes(french, english, 'English');
+    assert.deepEqual(parseReleaseNotes(body, 'fr').sections[0].items, ['Entrée française.']);
+    assert.deepEqual(parseReleaseNotes(body, 'en').sections[0].items, ['English entry.']);
   });
 });

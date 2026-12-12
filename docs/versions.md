@@ -1,160 +1,160 @@
-# Préparer une version
+# Preparing a version
 
-Chaque version d’un modpack est un zip rangé dans son dossier : `Hardcore_Endgame-v3.zip` est la v3. Cette page
-explique comment obtenir ce zip, le numéroter, et l’accompagner de ses notes et de son image avant de le
-[publier](publication.md).
+Each version of a modpack is a zip kept in its folder: `Hardcore_Endgame-v3.zip` is v3. This page explains how to get
+this zip, number it, and add its notes and its image before [publishing](publishing.md) it.
 
-## Ce que doit contenir un zip
+## What a zip must contain
 
-Un zip de modpack contient **le dossier de l’instance CurseForge** : le fichier `minecraftinstance.json` doit se
-trouver à la racine du zip, ou dans un dossier à la racine. C’est ce qui permet de l’installer chez les joueurs comme
-un profil CurseForge, avec ses mods, ses configurations et ses scripts.
+A modpack zip contains **the CurseForge instance folder**: the `minecraftinstance.json` file must be at the root of
+the zip, or in a folder at the root. This is what lets it be installed for players as a CurseForge profile, with its
+mods, its configurations and its scripts.
 
-Le Studio analyse chaque zip dès qu’il le voit. Un zip est **refusé**, et donc ni rangé ni publié, dans ces cas :
+The Studio analyses each zip as soon as it sees it. A zip is **rejected**, and therefore neither organised nor
+published, in these cases:
 
-| Message                                                                                  | Cause                                                                                                                                                                     |
-| ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| « Zip de plus de 2 Go : GitHub refuse les fichiers de cette taille. »                    | GitHub limite chaque fichier d’une release à 2 Go. Seulement pour un modpack publié sur GitHub.                                                                           |
-| « Zip illisible ou incomplet (copie encore en cours ?). »                                | Le zip est encore en cours de copie, ou abîmé. Il suffit d’attendre la fin de la copie.                                                                                   |
-| « Zip corrompu : son contenu est illisible. »                                            | Le zip est abîmé : il est à recréer.                                                                                                                                      |
-| « C’est un export CurseForge (manifest.json)… »                                          | Un export CurseForge (`manifest.json` et `overrides`) ne contient pas les mods eux-mêmes. Zipper le dossier de l’instance, ou utiliser **Créer la vN depuis CurseForge**. |
-| « minecraftinstance.json introuvable : ce zip ne contient pas une instance CurseForge. » | Le zip ne contient pas de dossier d’instance.                                                                                                                             |
-| « minecraftinstance.json est illisible dans ce zip. »                                    | Le fichier de l’instance est abîmé.                                                                                                                                       |
+| Message                                                                             | Cause                                                                                                                                                      |
+| ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| “Zip larger than 2 GB: GitHub refuses files of this size.”                          | GitHub limits each file of a release to 2 GB. Only for a modpack published on GitHub.                                                                      |
+| “Zip unreadable or incomplete (copy still in progress?).”                           | The zip is still being copied, or is damaged. Just wait for the copy to finish.                                                                            |
+| “Corrupted zip: its contents can’t be read.”                                        | The zip is damaged: it needs to be created again.                                                                                                          |
+| “This is a CurseForge export (manifest.json)…”                                      | A CurseForge export (`manifest.json` and `overrides`) does not contain the mods themselves. Zip the instance folder, or use **Create vN from CurseForge**. |
+| “minecraftinstance.json not found: this zip doesn’t contain a CurseForge instance.” | The zip does not contain an instance folder.                                                                                                               |
+| “minecraftinstance.json can’t be read in this zip.”                                 | The instance file is damaged.                                                                                                                              |
 
-Un zip accepté peut porter des **avertissements**, affichés sous sa ligne :
+An accepted zip can carry **warnings**, shown below its line:
 
-- **mondes inclus** (dossier `saves`) : ils seront installés chez les joueurs. C’est voulu pour une carte d’aventure,
-  rarement sinon ;
-- **dossiers inutiles** (`logs`, `crash-reports`, `screenshots`, `backups`) : ils alourdissent le zip sans rien
-  apporter aux joueurs ;
-- **aucun mod** dans le dossier `mods` ;
-- **fichiers exclus** dans les réglages du modpack, pour un zip à ranger ou une version pas encore publiée :
-  **Retirer du zip** les enlève (voir [Un zip qui contient des fichiers exclus](reglages.md#un-zip-qui-contient-des-fichiers-exclus)).
+- **worlds included** (`saves` folder): they will be installed for players. This is intended for an adventure map,
+  rarely otherwise;
+- **useless folders** (`logs`, `crash-reports`, `screenshots`, `backups`): they make the zip heavier without giving
+  players anything;
+- **no mods** in the `mods` folder;
+- **excluded files** in the modpack’s settings, for a zip to organise or a version not published yet: **Remove from
+  the zip** takes them out (see
+  [A zip that contains excluded files](version-settings.md#a-zip-that-contains-excluded-files)).
 
-## Créer la version depuis CurseForge
+## Creating the version from CurseForge
 
-C’est le moyen le plus simple et le plus sûr : **Créer la vN depuis CurseForge**, sur la carte du modpack (ou, dans
-le [détail d’un profil](studio.md#les-profils-curseforge), **Créer la vN depuis ce profil**, qui choisit ce profil
-d’office) :
+This is the simplest and safest way: **Create vN from CurseForge**, on the modpack’s card (or, in the
+[details of a profile](studio.md#curseforge-profiles), **Create vN from this profile**, which chooses this profile
+directly):
 
-1. La fenêtre liste les profils du dossier `Instances`, le plus récemment joué en premier, avec leur version de
-   Minecraft, leur mod loader et leur nombre de mods.
-2. Choisir le profil à publier.
-3. Cocher **Inclure les mondes (saves)** seulement si les joueurs doivent recevoir les mondes.
-4. Cliquer sur **Créer `<Dossier>-vN.zip`**. Une barre suit la compression ; **Annuler** l’interrompt sans rien
-   laisser derrière.
+1. The window lists the profiles of the `Instances` folder, the most recently played first, with their Minecraft
+   version, their mod loader and their number of mods.
+2. Choose the profile to publish.
+3. Tick **Include worlds (saves)** only if players must receive the worlds.
+4. Click **Create `<Folder>-vN.zip`**. A bar follows the compression; **Cancel** interrupts it without leaving
+   anything behind.
 
-Le zip est créé directement dans le dossier du modpack, déjà numéroté : pas besoin de le ranger. Le profil devient
-la source du modpack : le Studio signalera quand il aura changé depuis cette version. Les données propres à la
-partie du publieur sont laissées de côté :
+The zip is created directly in the modpack’s folder, already numbered: no need to organise it. The profile becomes
+the modpack’s source: the Studio will flag when it has changed since this version. The data specific to the
+publisher’s game is left out:
 
-- les mondes (`saves`), sauf si la case a été cochée ;
-- `screenshots`, `logs`, `crash-reports`, `backups`, `local`, `downloads`, `.mixin.out` ;
-- les données des cartes JourneyMap (`journeymap/data`) et Xaero’s (`xaero`, `xaerowaypoints`, `xaeroworldmap`) ;
-- le cache de Distant Horizons des serveurs visités (`Distant_Horizons_server_data`, souvent plusieurs Go) ;
-- les données d’Essential (`essential` : compte, amis), les enregistrements et réglages du micro de Simple Voice
-  Chat (`voicechat_recordings`, `config/voicechat/voicechat-client.properties`) et les données de JEI par monde
-  (`config/jei/world`) ;
-- `usercache.json`, `usernamecache.json`, `command_history.txt` ;
-- les fichiers propres à Modding Manager (`.modding-manager.json`, image du profil) ;
-- les fichiers exclus dans les [réglages du modpack](reglages.md#exclure-des-fichiers) (options du jeu, shaders…) :
-  la fenêtre les rappelle sous la liste des profils, avec un lien vers **Réglages des versions**.
+- worlds (`saves`), unless the box was ticked;
+- `screenshots`, `logs`, `crash-reports`, `backups`, `local`, `downloads`, `.mixin.out`;
+- JourneyMap (`journeymap/data`) and Xaero’s (`xaero`, `xaerowaypoints`, `xaeroworldmap`) map data;
+- the Distant Horizons cache of visited servers (`Distant_Horizons_server_data`, often several GB);
+- Essential’s data (`essential`: account, friends), Simple Voice Chat’s recordings and microphone settings
+  (`voicechat_recordings`, `config/voicechat/voicechat-client.properties`) and JEI’s per-world data
+  (`config/jei/world`);
+- `usercache.json`, `usernamecache.json`, `command_history.txt`;
+- Modding Manager’s own files (`.modding-manager.json`, profile image);
+- the files excluded in the [modpack’s settings](version-settings.md#excluding-files) (game options, shaders…): the
+  window reminds you of them below the list of profiles, with a link to **Version settings**.
 
-Pour un modpack publié sur GitHub, un zip de plus de 2 Go est refusé : il faut alors retirer des fichiers lourds du
-profil (shaders, packs de ressources…). Un modpack publié seulement sur CurseForge n’a pas cette limite.
+For a modpack published on GitHub, a zip larger than 2 GB is rejected: heavy files then have to be removed from the
+profile (shaders, resource packs…). A modpack published only on CurseForge does not have this limit.
 
-## Déposer un zip
+## Dropping a zip
 
-Le zip peut aussi être préparé à la main, puis déposé dans le dossier du modpack :
+The zip can also be prepared by hand, then dropped into the modpack’s folder:
 
-- avec l’Explorateur (**Ouvrir le dossier** sur la carte du modpack) ;
-- ou en le glissant sur la carte du modpack dans le Studio : il y est copié.
+- with File Explorer (**Open folder** on the modpack’s card);
+- or by dragging it onto the modpack’s card in the Studio: it is copied there.
 
-Le zip apparaît en tête de la carte avec le statut **À ranger**, et le numéro qu’il recevra (« deviendra la v3 »). Le
-bouton **Contenu** permet déjà d’en vérifier le contenu.
+The zip appears at the top of the card with the **To organise** status, and the number it will receive (“will become
+v3”). The **Contents** button already lets you check its content.
 
 > [!WARNING]
-> Attendre la fin de la copie d’un gros zip avant de le ranger : un zip incomplet est refusé (« Zip illisible ou
-> incomplet »). Le Studio le réanalyse de lui-même une fois la copie terminée.
+> Wait for the copy of a large zip to finish before organising it: an incomplete zip is rejected (“Zip unreadable or
+> incomplete”). The Studio analyses it again by itself once the copy is finished.
 
-## Ranger les zips
+## Organising the zips
 
-**Ranger les zips** donne un numéro de version à chaque zip déposé. La fenêtre montre d’abord ce qui va changer :
+**Organise the zips** gives a version number to each dropped zip. The window first shows what is going to change:
 
-- chaque nouveau zip reçoit le numéro suivant, du plus ancien au plus récent (selon la date du fichier) :
-  `ma-derniere-maj.zip → Hardcore_Endgame-v3.zip` ;
-- les flèches **↑** et **↓** changent l’ordre des nouveaux zips ;
-- un zip déjà numéroté mais qui ne porte pas le nom du dossier est renommé « au nom du dossier » ;
-- un avertissement signale un zip plus ancien que la dernière version : il recevra quand même le numéro suivant ;
-- les zips refusés sont listés avec la raison du refus.
+- each new zip receives the next number, from the oldest to the newest (according to the file’s date):
+  `my-latest-update.zip → Hardcore_Endgame-v3.zip`;
+- the **↑** and **↓** arrows change the order of the new zips;
+- a zip already numbered but that does not bear the folder’s name is renamed “by folder name”;
+- a warning flags a zip older than the latest version: it will still receive the next number;
+- rejected zips are listed with the reason for the rejection.
 
-**Renommer N fichiers** applique le rangement. Les nouvelles versions apparaissent avec le statut **À publier**.
+**Rename N files** applies the organisation. The new versions appear with the **To publish** status.
 
-Les règles de numérotation :
+The numbering rules:
 
-- Les numéros sont des entiers qui se suivent : v1, v2, v3…
-- **Un numéro n’est jamais réutilisé**, même si sa version est supprimée : après la suppression de la v3, le zip
-  suivant devient la v4. Sinon, un joueur qui a l’ancienne v3 croirait être à jour. Le Studio retient le plus grand
-  numéro attribué (dans `pack.json`) et tient compte de ceux déjà publiés sur GitHub.
-- Un zip déjà nommé `Hardcore_Endgame-v7.zip` est pris tel quel comme v7.
-- Deux zips ne peuvent pas porter le même numéro : le modpack est alors en erreur (« Plusieurs zips pour la v3… :
-  n’en garde qu’un ») jusqu’au retrait de l’un d’eux.
+- Numbers are consecutive integers: v1, v2, v3…
+- **A number is never reused**, even if its version is deleted: after deleting v3, the next zip becomes v4.
+  Otherwise, a player who has the old v3 would think they are up to date. The Studio remembers the highest number
+  given (in `pack.json`) and takes into account those already published on GitHub.
+- A zip already named `Hardcore_Endgame-v7.zip` is taken as is as v7.
+- Two zips cannot bear the same number: the modpack is then in error (“Several zips for v3…: keep only one.”) until
+  one of them is removed.
 
-## Les notes de version
+## Version notes
 
-Les notes disent aux joueurs ce qui change dans une version. Elles s’écrivent depuis la ligne de la version, avec
-**Ajouter des notes** (ou **Notes** si elles existent déjà) :
+The notes tell players what changes in a version. They are written from the version’s line, with **Add notes** (or
+**Notes** if they already exist):
 
-- l’onglet **Écrire** reçoit le texte, en Markdown : `## Titre`, `- liste`, `**gras**`, `[lien](https://…)` ;
-- l’onglet **Aperçu** montre le rendu, tel que les joueurs le verront ;
-- **Enregistrer** les range dans `pack.json`. Elles partent sur GitHub à la prochaine publication.
+- the **Write** tab takes the text, in Markdown: `## Title`, `- list`, `**bold**`, `[link](https://…)`;
+- the **Preview** tab shows the result, as players will see it;
+- **Save** stores them in `pack.json`. They go to GitHub at the next publication.
 
-Un exemple :
+An example:
 
 ```markdown
-## Nouveautés
+## What’s new
 
-- Ajout de Create et de ses extensions
-- Nouvelle quête de fin de jeu
+- Added Create and its add-ons
+- New end-game quest
 
-## Corrections
+## Fixes
 
-- Le donjon du Nether ne fait plus planter le serveur
+- The Nether dungeon no longer crashes the server
 ```
 
-Les joueurs lisent ces notes dans l’encart **Nouveautés de la vN** de la Bibliothèque et dans le panneau de détails
-du modpack. Sur GitHub, le texte de la release reprend les notes, suivies de la version de Minecraft, du mod loader
-et du nombre de mods. Les images insérées dans les notes ne sont pas affichées dans l’application.
+Players read these notes in the Library’s **What’s new in vN** box and in the modpack’s details panel. On GitHub,
+the release text shows the notes, followed by the Minecraft version, the mod loader and the number of mods. Images
+inserted in the notes are not shown in the app.
 
-## Le nom, la description et l’image
+## Name, description and image
 
-**Infos et image** (ou un clic sur l’image de la carte) ouvre la fiche du modpack :
+**Info and image** (or a click on the card’s image) opens the modpack’s page:
 
-- **Image de couverture** : **Choisir une image…** (PNG, JPG ou WebP), ou **Retirer**. Le format conseillé est le
-  16:9, par exemple 1920 × 1080. Une image d’un autre format (carrée, en portrait…) est affichée en entier, réduite
-  sur un fond flou tiré d’elle-même. Elle est enregistrée sous le nom `cover.png` (ou `.jpg`, `.webp`) dans le
-  dossier du modpack, et devient aussi l’image du profil CurseForge des joueurs.
-- **Nom affiché** : le nom que voient les joueurs.
-- **Description courte** : une ou deux phrases, affichées sous le nom.
+- **Cover image**: **Choose an image…** (PNG, JPG or WebP), or **Remove**. The recommended format is 16:9, for
+  example 1920 × 1080. An image of another format (square, portrait…) is shown in full, scaled down on a blurred
+  background taken from itself. It is saved as `cover.png` (or `.jpg`, `.webp`) in the modpack’s folder, and also
+  becomes the image of the players’ CurseForge profile.
+- **Display name**: the name players see.
+- **Short description**: one or two sentences, shown below the name.
 
-L’**identifiant** du modpack est rappelé en bas : il ne change jamais (voir
-[Le fichier pack.json](studio.md#le-fichier-packjson)). Un changement de nom, de description ou d’image est envoyé à
-GitHub à la prochaine publication, pour toutes les versions du modpack.
+The modpack’s **identifier** is recalled at the bottom: it never changes (see
+[The pack.json file](studio.md#the-packjson-file)). A change of name, description or image is sent to GitHub at the
+next publication, for all the modpack’s versions.
 
-## Voir le contenu d’un zip
+## Viewing a zip’s content
 
-Le bouton **Contenu**, sur une version comme sur un zip à ranger, ouvre le zip sans passer par l’Explorateur. Le
-sous-titre indique la place qu’il occupera une fois installé.
+The **Contents** button, on a version as on a zip to organise, opens the zip without going through File Explorer.
+The subtitle gives the space it will take once installed.
 
-- **Mods** : chaque mod sous le nom que lui donne CurseForge, avec son auteur, son fichier, sa taille et un lien vers
-  sa page CurseForge. Un mod **ajouté à la main** (inconnu de CurseForge), un mod **désactivé** dans CurseForge et un
-  mod **désactivé chez les joueurs** par les [réglages du modpack](reglages.md) sont signalés.
-- **Fichiers** : l’arborescence de l’instance, dossier par dossier, avec un fil d’Ariane pour remonter. Un clic sur
-  un fichier affiche son contenu : un fichier de configuration ou un script (son début seulement s’il est long), ou
-  une image (textures, icônes). Les fichiers binaires (mods, mondes, sons) ne sont pas affichés. Un fichier ou un
-  dossier exclu dans les réglages porte la mention **Exclu**.
+- **Mods**: each mod under the name CurseForge gives it, with its author, its file, its size and a link to its
+  CurseForge page. A mod **added by hand** (unknown to CurseForge), a mod **disabled** in CurseForge and a mod
+  **disabled for players** by the [modpack’s settings](version-settings.md) are flagged.
+- **Files**: the instance’s tree, folder by folder, with a breadcrumb to go back up. A click on a file shows its
+  content: a configuration file or a script (only its start if it is long), or an image (textures, icons). Binary
+  files (mods, worlds, sounds) are not shown. A file or folder excluded in the settings is marked **Excluded**.
 
-Le champ de recherche filtre les mods, ou cherche un fichier dans tout le zip.
+The search field filters the mods, or looks for a file in the whole zip.
 
-Vérifier le contenu avant de publier est le meilleur moyen de repérer un monde inclus par erreur, un mod oublié ou un
-fichier personnel.
+Checking the content before publishing is the best way to spot a world included by mistake, a forgotten mod or a
+personal file.

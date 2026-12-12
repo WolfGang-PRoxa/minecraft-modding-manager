@@ -86,7 +86,7 @@ nouvelle version, même quand son fichier change. Un mod dont l’état n’a pa
 **Les configurations** : si le publieur a choisi de garder les configurations modifiées par les joueurs, un fichier
 du dossier `config` modifié par le joueur est gardé tel quel ; les autres suivent la nouvelle version. La
 notification de mise à jour dit combien de fichiers ont été gardés. Sinon, le dossier `config` est remplacé comme
-les autres (voir [Garder les configurations des joueurs](reglages.md#garder-les-configurations-des-joueurs)).
+les autres (voir [Garder les configurations des joueurs](version-settings.md#garder-les-configurations-des-joueurs)).
 
 > [!WARNING]
 > Un dossier fourni par le modpack, comme `mods`, est remplacé **en entier** par celui de la nouvelle version : un
@@ -151,7 +151,7 @@ Un profil qui ne convient pas est signalé, sans bouton : version de Minecraft d
 (un profil Quilt accepte les mods Fabric). L’ajout est aussi refusé quand un fichier du même nom est déjà dans le
 profil sans venir de la Bibliothèque (fourni par le modpack, ou posé à la main).
 
-Les ajouts sont notés dans le marqueur du profil (voir [Dans un profil installé](fichiers.md#dans-un-profil-installé)) :
+Les ajouts sont notés dans le marqueur du profil (voir [Dans un profil installé](files.md#dans-un-profil-installé)) :
 quand le modpack se met à jour, ils sont remis dans la nouvelle version, sauf si celle-ci fournit elle-même un
 fichier du même nom.
 

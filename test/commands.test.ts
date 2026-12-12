@@ -46,10 +46,12 @@ describe('options de la ligne de commande', () => {
   it('chaque commande a un nom unique, une description, et figure dans la documentation', async () => {
     const names = COMMANDS.map((c) => c.name);
     assert.equal(new Set(names).size, names.length);
-    const docs = await readFile(join('docs', 'commandes.md'), 'utf8');
-    for (const command of COMMANDS) {
-      assert.ok(command.summary.length > 10, command.name);
-      assert.ok(docs.includes(`\`${command.name}\``), `${command.name} manque dans docs/commandes.md`);
+    for (const page of [join('docs', 'commands.md'), join('docs', 'fr', 'commands.md')]) {
+      const docs = await readFile(page, 'utf8');
+      for (const command of COMMANDS) {
+        assert.ok(command.summary.length > 10, command.name);
+        assert.ok(docs.includes(`\`${command.name}\``), `${command.name} manque dans ${page}`);
+      }
     }
   });
 });

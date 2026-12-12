@@ -6,7 +6,7 @@ import { showDocs } from '../docs/store';
 import { formatBytes } from '../lib/format';
 import { useStore } from '../store';
 import { Button } from './Button';
-import { t } from '../lib/i18n';
+import { language, t } from '../lib/i18n';
 
 /**
  * Proposition de mise à jour de l'application, juste sous la barre de titre : hors de la zone qui défile,
@@ -23,7 +23,7 @@ export function UpdateBar() {
   const dismiss = useStore((s) => s.dismissAppUpdate);
   // Les releases publiées avec leurs notes (tirées de CHANGELOG.fr.md) disent ce que la mise à jour apporte.
   const hasNotes = useMemo(
-    () => (update?.releases ?? []).some((release) => parseReleaseNotes(release.notes).sections.length > 0),
+    () => (update?.releases ?? []).some((release) => parseReleaseNotes(release.notes, language()).sections.length > 0),
     [update],
   );
   if (!update || (!progress && dismissed === update.version)) return null;

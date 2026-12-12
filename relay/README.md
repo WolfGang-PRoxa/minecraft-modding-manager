@@ -42,7 +42,7 @@ branche poussée ──webhook──▶ relais ──mail 2──▶ propriétai
     clic. Une telle proposition se relit et se fusionne à la main. Le dépôt n'a ni `CLAUDE.md` ni `.claude/` : ils
     restent dans la liste parce qu'en ajouter un donnerait des consignes aux sessions suivantes. Les règles de travail
     de la session de correction sont écrites dans `routine-correction.md`, et la référence technique du code dans
-    `docs/developpement.md`.
+    `docs/development.md`.
   - _Invalider_ : renvoie la correction en session, avec les recommandations saisies.
   - _Faire évaluer le risque_ : lance la routine d'évaluation (une évaluation précédente est remplacée).
 - Tant que la branche de correction existe, une proposition attend une réponse. L'issue porte en plus l'étiquette

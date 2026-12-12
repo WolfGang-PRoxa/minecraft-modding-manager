@@ -1,7 +1,8 @@
 // Historique des versions de l'application, au format « Keep a Changelog », en deux langues qui disent la même chose :
-// CHANGELOG.md en anglais et CHANGELOG.fr.md en français. Le français est lu par l'application (page Nouveautés) et
-// donne les notes de la release GitHub, que l'application relit pour annoncer une mise à jour ; scripts/changelog.ts
-// tient les deux fichiers (suivi, préparation d'une version) et scripts/docs.ts vérifie qu'ils concordent.
+// CHANGELOG.md en anglais et CHANGELOG.fr.md en français. L'application affiche celui de sa langue (page Nouveautés) ;
+// les deux donnent les notes de la release GitHub, dont l'application relit la partie de sa langue pour annoncer une
+// mise à jour ; scripts/changelog.ts tient les deux fichiers (suivi, préparation d'une version) et scripts/docs.ts
+// vérifie qu'ils concordent.
 import { compareVersions } from './releases';
 
 /** Section des changements pas encore publiés, toujours en tête du fichier (français). */
@@ -217,14 +218,23 @@ export function parseChangelog(markdown: string): Changelog {
   return parse(markdown).changelog;
 }
 
+/** Titre qui ouvre, dans les notes d'une release GitHub, la partie dans une autre langue que la première. */
+export const RELEASE_NOTES_HEADINGS: Record<'en' | 'fr', string> = { en: 'English', fr: 'Français' };
+
 /**
- * Nouveautés d'une version lues dans les notes d'une release GitHub (écrites par la CI depuis CHANGELOG.md) :
- * tout ce qui précède le premier trait horizontal, la suite étant le mode d'emploi de l'installeur.
+ * Nouveautés d'une version lues dans les notes d'une release GitHub (écrites par la CI depuis l'historique), dans la
+ * langue demandée. Depuis la 2.8.0 les notes commencent par l'anglais, puis « ## Français » ; avant, par le français,
+ * puis « ## English ». La partie de la langue est celle qui suit son titre, sinon le début des notes ; elle s'arrête
+ * au premier trait horizontal, la suite étant le mode d'emploi de l'installeur.
  * Une release plus ancienne, sans rubriques, n'en donne aucune.
  */
-export function parseReleaseNotes(body: string): Pick<ChangelogRelease, 'summary' | 'sections'> {
+export function parseReleaseNotes(body: string, lang: 'en' | 'fr'): Pick<ChangelogRelease, 'summary' | 'sections'> {
+  const all = body.split(/\r?\n/);
+  const heading = new RegExp(`^##\\s+${RELEASE_NOTES_HEADINGS[lang]}\\s*$`);
+  const start = all.findIndex((text) => heading.test(text)) + 1;
   const lines: Array<{ text: string; line: number }> = [];
-  for (const [index, text] of body.split(/\r?\n/).entries()) {
+  for (const [index, text] of all.entries()) {
+    if (index < start) continue;
     if (THEMATIC_BREAK.test(text)) break;
     lines.push({ text, line: index + 1 });
   }

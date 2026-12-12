@@ -10,7 +10,7 @@ resource packs, shaders and server plugins with the Studio, in the same applicat
 Hangar).
 
 **[Download the latest version](https://github.com/WolfGang-PRoxa/minecraft-modding-manager/releases/latest)**
-· [Documentation (French)](docs/README.md) · [Changelog](CHANGELOG.md)
+· [Documentation](docs/README.md) · [Changelog](CHANGELOG.md)
 
 ## Features
 
@@ -31,7 +31,8 @@ Hangar).
 - **Built-in help** (`F1`): the whole documentation and the version history, with search.
 - **Problem reports** sent from the application to the maintainer.
 
-The application and its documentation are in French.
+The application and its documentation are in English and in French: the language is chosen on first launch
+(English by default, French proposed when Windows is in French) and can be changed at any time in the settings.
 
 ## Installation
 
@@ -40,12 +41,12 @@ The application and its documentation are in French.
    [latest version](https://github.com/WolfGang-PRoxa/minecraft-modding-manager/releases/latest) and run it. The
    installer is not code-signed for now (see [Code signing policy](#code-signing-policy)): Windows shows "Windows
    protected your PC". Click **More info**, then **Run anyway**. Only download the installer from this page.
-3. On first launch, choose **Récepteur** (receiver, the default choice) to receive the modpacks published on this
-   repository.
-4. In the library, click **Installer**: the modpack appears in CurseForge, in the Minecraft tab.
+3. On first launch, choose the language, then **Receiver** (the default choice) to receive the modpacks published on
+   this repository.
+4. In the library, click **Install**: the modpack appears in CurseForge, in the Minecraft tab.
 
 The application installs for the current Windows account, without administrator rights. Details are in
-[Installation et premier lancement](docs/installation.md); for problems, see [Dépannage](docs/depannage.md).
+[Installation and first launch](docs/installation.md); for problems, see [Troubleshooting](docs/troubleshooting.md).
 Uninstalling is done from Windows settings (**Apps → Installed apps → Modding Manager → Uninstall**).
 
 ## Updating
@@ -53,7 +54,7 @@ Uninstalling is done from Windows settings (**Apps → Installed apps → Moddin
 The application checks for new versions by itself (every 10 minutes by default) and installs them automatically
 while it runs in the background; with its window open, the update is offered at the top of the window, with its
 release notes. Installed modpacks also update by themselves, keeping worlds and settings. Both behaviors can be
-turned off in **Paramètres → Démarrage et mises à jour**. Details are in [Mises à jour](docs/mises-a-jour.md).
+turned off in **Settings → Startup and updates**. Details are in [App updates](docs/app-updates.md).
 
 ## Data location
 
@@ -63,23 +64,24 @@ turned off in **Paramètres → Démarrage et mises à jour**. Details are in [M
 - Installers kept for differential updates and publishers' test servers: `%LOCALAPPDATA%\Modding Manager`.
 - Installed modpacks: one folder per profile in the CurseForge `Instances` folder.
 
-The full list is in [Fichiers et dossiers](docs/fichiers.md).
+The full list is in [Files and folders](docs/files.md).
 
 ## Documentation
 
-The documentation is built into the application (**Aide** button of the title bar, or `F1`) and can also be read
-here, in French:
+The documentation is built into the application (**Help** button of the title bar, or `F1`), in the application's
+language, and can also be read here (also [in French](docs/fr/README.md)):
 
-- **Getting started**: [Présentation](docs/presentation.md) · [Installation et premier lancement](docs/installation.md)
-- **Playing**: [La bibliothèque](docs/bibliotheque.md) · [CurseForge](docs/curseforge.md)
-- **Publishing**: [Devenir publieur](docs/publieur.md) · [Le Studio](docs/studio.md) ·
-  [Préparer une version](docs/versions.md) · [Publier et supprimer](docs/publication.md) ·
-  [Claude Code et commandes](docs/commandes.md)
-- **The application**: [Paramètres](docs/parametres.md) · [Mises à jour](docs/mises-a-jour.md) ·
-  [Signaler un problème](docs/signalement.md) · [Nouveautés](CHANGELOG.fr.md)
-- **Reference**: [Dépannage](docs/depannage.md) · [Fichiers et dossiers](docs/fichiers.md) ·
-  [Confidentialité et sécurité](docs/confidentialite.md) · [Glossaire](docs/glossaire.md)
-- **Development**: [architecture, commands, change tracking](docs/developpement.md)
+- **Getting started**: [Overview](docs/overview.md) · [Installation and first launch](docs/installation.md)
+- **Playing**: [The Library](docs/library.md) · [CurseForge](docs/curseforge.md)
+- **Publishing**: [Becoming a publisher](docs/publisher.md) · [The Studio](docs/studio.md) ·
+  [Preparing a version](docs/versions.md) · [Version settings](docs/version-settings.md) ·
+  [Publishing and deleting](docs/publishing.md) · [Automatic updates](docs/automatic-updates.md) ·
+  [Claude Code and commands](docs/commands.md)
+- **The application**: [Settings](docs/settings.md) · [App updates](docs/app-updates.md) ·
+  [Reporting a problem](docs/reporting.md) · [What’s new](CHANGELOG.md)
+- **Reference**: [Troubleshooting](docs/troubleshooting.md) · [Files and folders](docs/files.md) ·
+  [Privacy and security](docs/privacy.md) · [Glossary](docs/glossary.md)
+- **Development**: [architecture, commands, change tracking](docs/development.md)
 
 ## Development
 
@@ -98,12 +100,12 @@ npm run build:win        # local installer in dist/
 ```
 
 The code layout, the documentation rules, change tracking and the ways to test without risk are described in
-[docs/developpement.md](docs/developpement.md).
+[docs/development.md](docs/development.md).
 
 ### Releasing a new version of the application
 
-1. `npm run changelog` checks that every visible change is mentioned in the « Unreleased » section of
-   [CHANGELOG.md](CHANGELOG.md) and in the « Non publié » section of its French translation
+1. `npm run changelog` checks that every visible change is mentioned in the “Unreleased” section of
+   [CHANGELOG.md](CHANGELOG.md) and in the “Non publié” section of its French translation
    [CHANGELOG.fr.md](CHANGELOG.fr.md).
 2. `npm run changelog -- --version 1.1.0` turns these sections into version 1.1.0 and sets `package.json` to 1.1.0.
 3. Commit, then push an `app-v1.1.0` tag:
@@ -115,7 +117,7 @@ The code layout, the documentation rules, change tracking and the ways to test w
    ```
 
 GitHub Actions checks that the version is in the history, builds the installer, has it signed once signing is set
-up (see below) and creates the release, with the release notes taken from `CHANGELOG.fr.md` and `CHANGELOG.md`. Installed applications then offer the new version at
+up (see below) and creates the release, with the release notes taken from `CHANGELOG.md` and `CHANGELOG.fr.md`. Installed applications then offer the new version at
 the top of their window, with its release notes, and update in one click.
 
 ### Problem report tracking (maintainer)
@@ -179,16 +181,16 @@ its own. It only transmits information to the services needed for what the user 
 - **Minecraft and mod loader servers** (Mojang, Fabric, Forge, NeoForge), in publisher mode, when a profile is tested:
   downloading the test server, once per version. The game clients of the test session run offline, without an
   account, and only connect to the test server on the same PC.
-- **Claude Code**, only if it has been connected: when **Confier les échecs à Claude Code** is enabled (off by
+- **Claude Code**, only if it has been connected: when **Hand failures over to Claude Code** is enabled (off by
   default), the summary of a failed automatic update is sent to it, and it forwards it to Anthropic with the user's
   Claude account.
 
-A problem report is only sent when the user fills in and submits the « Signaler un problème » form: it then becomes a
+A problem report is only sent when the user fills in and submits the “Report a problem” form: it then becomes a
 public issue of this repository, with what was written and, if attached, the technical information shown in the form.
-The « Offrir un café » button only opens a page in the browser.
+The “Buy me a coffee” button only opens a page in the browser.
 
 No other information is transmitted to any other system. The application changes nothing in the PC configuration
-unless asked to (shortcut, scheduled task for automatic updates, Claude Code connection). Details (in French) are in
-[Confidentialité et sécurité](docs/confidentialite.md).
+unless asked to (shortcut, scheduled task for automatic updates, Claude Code connection). Details are in
+[Privacy and security](docs/privacy.md).
 
 License: [MIT](LICENSE).

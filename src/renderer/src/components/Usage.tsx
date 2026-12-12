@@ -5,6 +5,7 @@ import { APP_REPO } from '../../../shared/config';
 import { parseRepo, repoSlug, sameRepo } from '../../../shared/repo';
 import type { AuthApi, AuthStatus, RepoRef, RoleApi, RoleResult, Settings, UserRole } from '../../../shared/types';
 import { showDocs } from '../docs/store';
+import { docAnchor } from '../docs/content';
 import { useStore } from '../store';
 import { Button } from './Button';
 import { Avatar, GitHubAccount } from './GitHubAccount';
@@ -336,7 +337,7 @@ function RoleSetup({ settings }: { settings: Settings }) {
           {t('usage.howWillUseApplication')}{' '}
           <button
             type="button"
-            onClick={() => showDocs('presentation', 'deux-rôles')}
+            onClick={() => showDocs('overview', docAnchor('two-roles', 'deux-rôles'))}
             className="font-semibold text-grass-300 transition hover:text-grass-400"
           >
             {t('usage.learnMore')}

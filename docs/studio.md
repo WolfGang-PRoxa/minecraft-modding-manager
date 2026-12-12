@@ -1,401 +1,396 @@
-# Le Studio
+# The Studio
 
-Le Studio est la vue du publieur. Il montre les profils CurseForge, rangés comme dans CurseForge, chacun face au
-modpack qui en vient : celui qui a changé depuis sa dernière version se repère d’un coup d’œil. C’est là que se
-créent les versions des modpacks ; le Studio les numérote et met les releases GitHub en accord avec le dossier, en
-quelques clics. Il est réservé au rôle de publieur (voir [Devenir publieur](publieur.md)) et s’ouvre avec l’onglet
-**Studio** de la barre de titre.
+The Studio is the publisher’s view. It shows the CurseForge profiles, arranged as in CurseForge, each facing the
+modpack that comes from it: the one that changed since its latest version stands out at a glance. This is where the
+versions of the modpacks are created; the Studio numbers them and brings the GitHub releases in line with the folder,
+in a few clicks. It is reserved for the publisher role (see [Becoming a publisher](publisher.md)) and opens with the
+**Studio** tab of the title bar.
 
-## Le principe : le dossier fait foi
+## The principle: the folder is the reference
 
-Le dossier des contenus, sur le PC du publieur, est la référence. GitHub en est le miroir : à chaque publication, le
-Studio compare les deux et propose exactement les changements qui mettent GitHub en accord avec le dossier.
+The contents folder, on the publisher’s PC, is the reference. GitHub is its mirror: at each publication, the Studio
+compares the two and offers exactly the changes that bring GitHub in line with the folder.
 
-| Sur le PC                                      | Sur GitHub, à la publication                                 |
-| ---------------------------------------------- | ------------------------------------------------------------ |
-| Nouveau zip rangé (`Mon_Pack-v3.zip`)          | Nouvelle release `pack-<id>-v3` (zip, `modpack.json`, image) |
-| Zip, image, nom, description ou notes modifiés | Release mise à jour                                          |
-| Zip supprimé                                   | Release **supprimée**, avec son tag                          |
-| Dossier du modpack supprimé                    | Toutes ses releases **supprimées**                           |
+| On the PC                                       | On GitHub, at publication                               |
+| ----------------------------------------------- | ------------------------------------------------------- |
+| New organised zip (`My_Pack-v3.zip`)            | New release `pack-<id>-v3` (zip, `modpack.json`, image) |
+| Zip, image, name, description or notes modified | Release updated                                         |
+| Zip deleted                                     | Release **deleted**, with its tag                       |
+| Modpack folder deleted                          | All its releases **deleted**                            |
 
-Deux exceptions protègent ce qui est publié :
+Two exceptions protect what is published:
 
-- un modpack **en erreur** (fichier `pack.json` illisible, deux zips pour le même numéro…) n’est jamais touché sur
-  GitHub tant que l’erreur n’est pas corrigée ;
-- les releases de l’application elle-même (`app-v…`) ne sont jamais touchées.
+- a modpack **in error** (unreadable `pack.json` file, two zips for the same number…) is never touched on GitHub
+  until the error is fixed;
+- the releases of the app itself (`app-v…`) are never touched.
 
-## Choisir le dossier des contenus
+## Choosing the contents folder
 
-À la première ouverture, l’écran **Bienvenue dans le Studio** propose :
+At the first opening, the **Welcome to the Studio** screen offers:
 
-- **Utiliser `C:\Users\<nom>\Modding Manager`** : le dossier par défaut, créé s’il n’existe pas (jusqu’à la 2.2.0,
-  c’était `C:\Users\<nom>\Modpacks` ; un dossier déjà choisi reste en place) ;
-- **Choisir un autre dossier…** : n’importe quel dossier, sur n’importe quel disque.
+- **Use `C:\Users\<name>\Modding Manager`**: the default folder, created if it does not exist (up to 2.2.0, it was
+  `C:\Users\<name>\Modpacks`; a folder already chosen stays in place);
+- **Choose another folder…**: any folder, on any drive.
 
-Le dossier se change ensuite dans [Paramètres → Dossier des contenus](parametres.md#dossier-des-contenus). S’il
-devient introuvable (disque débranché, dossier déplacé), le Studio affiche **Dossier des contenus introuvable** et
-demande où il se trouve.
+The folder can then be changed in [Settings → Content folder](settings.md#content-folder). If it can no longer be
+found (drive unplugged, folder moved), the Studio shows **Content folder not found** and asks where it is.
 
-Ce dossier contient **un sous-dossier par contenu** (modpack, mod, pack de ressources, shader ou plugin) :
+This folder contains **one subfolder per content** (modpack, mod, resource pack, shader or plugin):
 
 ```
 Modding Manager/
   Hardcore_Endgame/
-    Hardcore_Endgame-v1.zip     ← versions rangées (numérotées)
+    Hardcore_Endgame-v1.zip     ← organised versions (numbered)
     Hardcore_Endgame-v2.zip
-    ma-derniere-maj.zip         ← zip déposé, pas encore rangé
-    cover.png                   ← image du modpack (facultative, 16:9)
-    pack.json                   ← géré par le Studio : nom, description, notes, réglages
-  Mon_Mod/                       ← un autre contenu (mod, pack de ressources…)
-  .studio-cache.json            ← analyses des zips, gardées en cache
+    my-latest-update.zip        ← dropped zip, not organised yet
+    cover.png                   ← modpack image (optional, 16:9)
+    pack.json                   ← managed by the Studio: name, description, notes, settings
+  My_Mod/                       ← another content (mod, resource pack…)
+  .studio-cache.json            ← zip analyses, kept in cache
 ```
 
-Un zip posé directement à la racine n’appartient à aucun modpack : le Studio le signale (**Zips hors de tout
-modpack**) et l’ignore. Les dossiers dont le nom commence par un point sont ignorés.
+A zip put directly at the root belongs to no modpack: the Studio flags it (**Zips outside any modpack**) and ignores
+it. Folders whose name starts with a dot are ignored.
 
-## L’écran du Studio
+## The Studio screen
 
-À gauche, l’arborescence des [profils CurseForge](#les-profils-curseforge), avec en tête **Tous mes contenus**. À
-droite, ce qui y est sélectionné : tous les contenus (modpacks, mods, packs de ressources, shaders et plugins), ou un
-profil et son modpack. Les contenus d’une même section
-peuvent y être réunis dans des [groupes](#ranger-dans-des-groupes).
+On the left, the tree of [CurseForge profiles](#curseforge-profiles), headed by **All my content**. On the right,
+what is selected there: all the contents (modpacks, mods, resource packs, shaders and plugins), or a profile and its
+modpack. The contents of the same section can be gathered there into [groups](#organising-into-groups).
 
-En haut de la partie droite, **Mes contenus** et le chemin du dossier (un clic l’ouvre dans l’Explorateur), puis les
-boutons :
+At the top of the right part, **My content** and the path of the folder (a click opens it in File Explorer), then the
+buttons:
 
-- **Guide** ouvre cette page de l’aide ;
-- **Nouveau modpack** crée le dossier d’un nouveau modpack ;
-- **Nouveau contenu** crée un [mod](#les-mods), un [pack de ressources ou un shader](#les-packs-de-ressources-et-les-shaders), ou un [plugin](#les-plugins) ;
-- **Ranger les zips** numérote les zips déposés (le nombre de zips à ranger est indiqué) ;
-- **Publier sur GitHub** affiche les changements à publier, puis les applique (leur nombre est indiqué).
+- **Guide** opens this help page;
+- **New modpack** creates the folder of a new modpack;
+- **New content** creates a [mod](#mods), a [resource pack or a shader](#resource-packs-and-shaders), or a
+  [plugin](#plugins);
+- **Organise the zips** numbers the dropped zips (the number of zips to organise is shown);
+- **Publish to GitHub** shows the changes to publish, then applies them (their number is shown).
 
-Dessous, des encarts résument la situation :
+Below, boxes sum up the situation:
 
-| Encart                                         | Signification                                                                                                          |
-| ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| **Tout est en ligne.**                         | GitHub correspond exactement au dossier. **Vérifier** relit GitHub.                                                    |
-| **N changements à publier**                    | Nouvelles versions, mises à jour et suppressions en attente. **Voir et publier** ouvre l’aperçu.                       |
-| **N zips à ranger**                            | Des zips déposés attendent leur numéro de version.                                                                     |
-| **GitHub n’est pas connecté.**                 | Aucune connexion GitHub : **Connecter GitHub** ouvre les paramètres.                                                   |
-| **GitHub injoignable.**                        | Pas de connexion internet, ou GitHub a refusé la demande. **Réessayer** relit GitHub.                                  |
-| **Le dépôt … est privé**                       | Les joueurs ne voient rien : le dépôt doit être rendu public sur GitHub.                                               |
-| **Ce compte GitHub ne peut pas publier sur …** | Le compte connecté n’a pas l’accès en écriture au dépôt.                                                               |
-| **Zips hors de tout modpack**                  | Des zips sont à la racine du dossier : ils sont à déplacer dans le dossier de leur modpack.                            |
-| **« … » sera retiré de GitHub.**               | Le dossier de ce modpack n’existe plus : ses releases seront supprimées. **Retirer maintenant** le fait tout de suite. |
+| Box                                         | Meaning                                                                                                     |
+| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| **Everything is online.**                   | GitHub matches the folder exactly. **Check** reads GitHub again.                                            |
+| **N changes to publish**                    | New versions, updates and deletions waiting. **View and publish** opens the preview.                        |
+| **N zips to organise**                      | Dropped zips are waiting for their version number.                                                          |
+| **GitHub is not connected.**                | No GitHub connection: **Connect GitHub** opens the settings.                                                |
+| **GitHub cannot be reached.**               | No internet connection, or GitHub refused the request. **Try again** reads GitHub again.                    |
+| **The repository … is private**             | Players see nothing: the repository must be made public on GitHub.                                          |
+| **This GitHub account cannot publish to …** | The connected account does not have write access to the repository.                                         |
+| **Zips outside any modpack**                | Zips are at the root of the folder: they need to be moved into their modpack’s folder.                      |
+| **“…” will be removed from GitHub.**        | This modpack’s folder no longer exists: its releases will be deleted. **Remove now** does it straight away. |
 
-Le Studio surveille le dossier : un zip copié, renommé ou supprimé dans l’Explorateur apparaît dans la seconde. La
-première fois qu’il voit un zip, il l’analyse (contenu, empreinte) : une pastille **Analyse de …** s’affiche en bas
-à gauche le temps du calcul, gardé ensuite en cache. Le bouton **Actualiser** de la barre de titre relit le dossier et
-GitHub.
+The Studio watches the folder: a zip copied, renamed or deleted in File Explorer appears within a second. The first
+time it sees a zip, it analyses it (content, fingerprint): an **Analysing …** badge appears at the bottom left during
+the computation, which is then kept in cache. The **Refresh** button of the title bar reads the folder and GitHub
+again.
 
-## La carte d’un modpack
+## A modpack’s card
 
-Chaque modpack a sa carte :
+Each modpack has its card:
 
-- son **image** (un clic ouvre **Infos et image**), son **nom**, son **identifiant** (en petits caractères) et sa
-  description ;
-- une ligne qui indique **la version présente dans CurseForge** (voir plus bas) ;
-- où il est publié (GitHub, [CurseForge](publication.md#publier-sur-curseforge), ou les deux), et le rythme de ses
-  [mises à jour automatiques](automatique.md), avec la mise à jour prête à valider s’il y en a une ;
-- les pastilles des [réglages des versions](reglages.md) en service (fichiers exclus, mods désactivés,
-  configurations gardées) : un clic ouvre le réglage ;
-- les boutons **Infos et image**, **Réglages**, **Créer la vN depuis CurseForge**, **Ouvrir le dossier**, et la
-  corbeille (**Supprimer le modpack**) ;
-- en rouge, les **erreurs** qui empêchent sa publication ;
-- puis une ligne par zip : les zips **à ranger** en premier, les **versions** de la plus récente à la plus ancienne,
-  et les versions encore sur GitHub dont le zip a disparu.
+- its **image** (a click opens **Info and image**), its **name**, its **identifier** (in small print) and its
+  description;
+- a line that gives **the version present in CurseForge** (see below);
+- where it is published (GitHub, [CurseForge](publishing.md#publishing-on-curseforge), or both), and the pace of its
+  [automatic updates](automatic-updates.md), with the update ready to approve if there is one;
+- the badges of the [version settings](version-settings.md) in use (excluded files, disabled mods, kept
+  configurations): a click opens the setting;
+- the **Info and image**, **Settings**, **Create vN from CurseForge** and **Open folder** buttons, and the bin
+  (**Delete the modpack**);
+- in red, the **errors** that prevent its publication;
+- then one line per zip: zips **to organise** first, **versions** from the newest to the oldest, and the versions
+  still on GitHub whose zip has disappeared.
 
-Une ligne de version indique le nom du zip, sa taille, la version de Minecraft, le mod loader, le nombre de mods et
-la date du fichier, ainsi que les avertissements de l’analyse (mondes inclus, fichiers inutiles, fichiers exclus
-dans les réglages…). Dessous, ses pastilles (statut sur GitHub, sur CurseForge, tests) ; à droite, les boutons
-**Contenu**, **Notes** (ou **Ajouter des notes**) et la corbeille.
+A version line gives the zip’s name, its size, the Minecraft version, the mod loader, the number of mods and the
+file’s date, as well as the analysis warnings (worlds included, useless files, files excluded in the settings…).
+Below, its badges (status on GitHub, on CurseForge, tests); on the right, the **Contents**, **Notes** (or **Add
+notes**) buttons and the bin.
 
-Des fichiers peuvent être **glissés-déposés** sur une carte : les zips sont copiés dans le dossier du modpack, une
-image remplace son image de couverture, et les autres fichiers sont ignorés.
+Files can be **dragged and dropped** onto a card: zips are copied into the modpack’s folder, an image replaces its
+cover image, and other files are ignored.
 
-## Les statuts
+## Statuses
 
-| Statut                     | Signification                                                                                                                            |
-| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| **En ligne**               | Publiée sur GitHub, identique au dossier.                                                                                                |
-| **À publier**              | Pas encore sur GitHub : elle sera créée à la prochaine publication.                                                                      |
-| **Modifiée**               | Sur GitHub, mais quelque chose a changé (zip, image, nom, description, notes ou réglages des versions). Le survol du statut montre quoi. |
-| **Non publiable**          | Le zip est refusé, ou le modpack est en erreur.                                                                                          |
-| **GitHub non vérifié**     | GitHub n’a pas encore pu être lu.                                                                                                        |
-| **Sera retirée**           | Sa release est sur GitHub mais son zip n’est plus dans le dossier : elle sera supprimée.                                                 |
-| **À ranger**               | Zip déposé, pas encore numéroté. La ligne indique le numéro qu’il recevra.                                                               |
-| **Refusé**                 | Zip inutilisable (voir [Ce que doit contenir un zip](versions.md#ce-que-doit-contenir-un-zip)).                                          |
-| **Version sur CurseForge** | Cette version est celle de l’un des profils CurseForge du PC.                                                                            |
+| Status                    | Meaning                                                                                                                           |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| **Online**                | Published on GitHub, identical to the folder.                                                                                     |
+| **To publish**            | Not on GitHub yet: it will be created at the next publication.                                                                    |
+| **Modified**              | On GitHub, but something changed (zip, image, name, description, notes or version settings). Hovering over the status shows what. |
+| **Not publishable**       | The zip is rejected, or the modpack is in error.                                                                                  |
+| **GitHub not checked**    | GitHub could not be read yet.                                                                                                     |
+| **Will be removed**       | Its release is on GitHub but its zip is no longer in the folder: it will be deleted.                                              |
+| **To organise**           | Dropped zip, not numbered yet. The line gives the number it will receive.                                                         |
+| **Rejected**              | Unusable zip (see [What a zip must contain](versions.md#what-a-zip-must-contain)).                                                |
+| **Version on CurseForge** | This version is the one of one of the PC’s CurseForge profiles.                                                                   |
 
-## Les profils CurseForge
+## CurseForge profiles
 
-La colonne de gauche reprend les dossiers dans lesquels les profils sont rangés dans CurseForge, puis les profils
-rangés dans aucun dossier (**Sans dossier**). Un clic sur un dossier le replie ; **Chercher un profil…** filtre par
-nom de profil ou de modpack ; la flèche circulaire relit les profils (après un changement dans CurseForge).
+The left column shows the folders in which profiles are arranged in CurseForge, then the profiles that are in no
+folder. A click on a folder collapses it; **Search for a profile…** filters by profile or modpack name; the circular
+arrow reads the profiles again (after a change in CurseForge).
 
-Chaque profil indique sa version de Minecraft, son mod loader et, s’il en a un, le modpack qui en vient. Une pastille
-résume son état :
+Each profile gives its Minecraft version, its mod loader and, if it has one, the modpack that comes from it. A badge
+sums up its state:
 
-| Pastille | Signification                                                                                                         |
-| -------- | --------------------------------------------------------------------------------------------------------------------- |
-| Verte    | **À jour** : le profil a exactement les mods de la dernière version du modpack.                                       |
-| Bleue    | **Changé** : ses mods ne sont ceux d’aucune version. Il a été modifié depuis la dernière : de quoi créer la suivante. |
-| Orange   | Il a les mods d’une version **plus ancienne** que la dernière.                                                        |
-| Grise    | Son modpack n’a encore **aucune version**.                                                                            |
+| Badge  | Meaning                                                                                                             |
+| ------ | ------------------------------------------------------------------------------------------------------------------- |
+| Green  | **Up to date**: the profile has exactly the mods of the modpack’s latest version.                                   |
+| Blue   | **Changed**: its mods are those of no version. It was modified since the latest one: enough to create the next one. |
+| Orange | It has the mods of a version **older** than the latest.                                                             |
+| Grey   | Its modpack has **no version** yet.                                                                                 |
 
-`CF` marque un profil installé depuis un modpack publié sur CurseForge ; une flèche, un profil installé par
-l’application depuis GitHub (la copie d’un joueur, jamais la source d’un modpack).
+`CF` marks a profile installed from a modpack published on CurseForge; an arrow, a profile installed by the app from
+GitHub (a player’s copy, never the source of a modpack).
 
-Un clic sur un profil affiche son détail, l’action qui convient à son état, puis la carte de son modpack :
+A click on a profile shows its details, the action that fits its state, then its modpack’s card:
 
-- **Créer un modpack depuis ce profil** : demande son nom (celui du profil, par défaut), crée le modpack et zippe
-  tout de suite sa v1 ; le profil en devient la source ;
-- **Créer la vN depuis ce profil** : la version suivante, avec ce profil déjà choisi (voir
-  [Créer la version depuis CurseForge](versions.md#créer-la-version-depuis-curseforge)) ;
-- **Lier** : choisir le modpack qui vient de ce profil, s’il existe déjà ;
-- **Confirmer** : le Studio a deviné ce lien (mêmes mods qu’une version, ou même nom) ; le confirmer le garde, même si
-  le profil change ou est renommé ;
-- **Délier** retire le lien ; **Sur CurseForge** ouvre la page du modpack d’un profil installé depuis CurseForge ;
-  **Ouvrir le dossier** ouvre le dossier du profil.
+- **Create a modpack from this profile**: asks for its name (the profile’s, by default), creates the modpack and
+  zips its v1 straight away; the profile becomes its source;
+- **Create vN from this profile**: the next version, with this profile already chosen (see
+  [Creating the version from CurseForge](versions.md#creating-the-version-from-curseforge));
+- **Link**: choose the modpack that comes from this profile, if it already exists;
+- **Confirm**: the Studio guessed this link (same mods as a version, or same name); confirming it keeps it, even if
+  the profile changes or is renamed;
+- **Unlink** removes the link; **On CurseForge** opens the page of the modpack of a profile installed from
+  CurseForge; **Open folder** opens the profile’s folder.
 
-Créer une version depuis un profil le lie au modpack : c’est toujours le profil de la dernière version qui fait foi.
-Les modpacks dont le profil n’est pas (ou plus) dans CurseForge sont listés en bas, sous **Modpacks sans profil**.
-
-> [!NOTE]
-> L’application ne modifie jamais les profils ni les dossiers CurseForge : elle les lit seulement.
-
-### Mettre à jour les mods
-
-Le détail d’un profil a une partie **Mises à jour des mods**. Elle demande la clé de l’API CurseForge (voir
-[Compte CurseForge](parametres.md#compte-curseforge)).
-
-1. **Chercher les mises à jour** interroge CurseForge : pour chaque mod, pack de textures et shader installé depuis
-   CurseForge, la version la plus récente pour la même version de Minecraft et le même chargeur. Une mise à jour qui
-   demande un mod absent du profil l’ajoute (**ajouté**, avec le mod qui le demande). **Bêtas comprises** accepte
-   aussi les versions bêta. Les mods posés à la main dans `mods` sont signalés mais jamais mis à jour.
-2. Décocher ce qui ne doit pas être mis à jour. Un fichier que son auteur réserve au téléchargement depuis
-   CurseForge est pris sur le site de CurseForge, dans une fenêtre cachée, puis vérifié. Une mise à jour **à faire
-   dans CurseForge** (page du projet inconnue) ne peut pas être cochée.
-3. **Créer l’essai** crée à côté du profil une copie, `<profil> (essai)`, avec les mises à jour cochées. Le profil
-   d’origine n’est pas touché.
-4. **Relancer CurseForge** : l’essai y apparaît (dans le même dossier que le profil). Une partie dessus permet de
-   vérifier que tout fonctionne.
-5. **Garder l’essai** reporte dans le profil les mods, packs de textures et shaders mis à jour ; les mondes, les
-   réglages et les mods désactivés du profil restent les siens. Fermer Minecraft avant : CurseForge (y compris dans
-   Overwolf) est fermé le temps de l’écriture, puis rouvert. C’est tout ou rien : si un fichier reste utilisé par un
-   autre programme, le profil est remis comme avant et l’opération peut être relancée. L’essai part à la corbeille.
-   Il ne reste qu’à créer la nouvelle version du modpack.
-   **Abandonner** met l’essai à la corbeille sans rien changer au profil.
-
-Une seule copie d’essai à la fois par profil : il faut la garder ou l’abandonner avant d’en créer une autre. Dans la
-colonne de gauche, un flacon marque le profil qui a un essai en cours, et l’essai lui-même.
-
-### Tester un profil
-
-Le détail d’un profil a une partie **Tests**, à lancer avant de garder un essai ou de publier une version. Pour un
-essai, elle teste l’essai lui-même. **Tout tester** enchaîne les trois tests ci-dessous ; chacun se lance aussi seul.
-
-- **Fichiers** lit les mods sans lancer le jeu, en quelques secondes, et vérifie ce que le chargeur vérifiera au
-  démarrage : un mod présent deux fois, une dépendance obligatoire absente, une dépendance dans une version que le mod
-  refuse (« demande Fabric API 0.130 ou plus »), un mod fait pour une autre version de Minecraft ou du chargeur, deux
-  mods déclarés incompatibles, un mod fait pour un autre chargeur (un mod Fabric dans un profil Forge, que le jeu
-  ignore). Il liste aussi les mods qui ne fonctionnent que dans le jeu. Dans le doute (version illisible), il ne
-  signale rien.
-- **Serveur seul** démarre un vrai serveur Minecraft avec les mods et les configurations du profil, sans fenêtre ni
-  compte, jusqu’à ce qu’il soit prêt, puis l’arrête. Il trouve la plupart des incompatibilités entre mods. Compter une
-  à deux minutes ; la première fois pour une version de Fabric, Forge ou NeoForge, le serveur est téléchargé (puis
-  gardé dans `%LOCALAPPDATA%\Modding Manager\test-servers`). Les mods réservés au jeu (Sodium, Iris, Oculus…) sont
-  laissés de côté. S’il plante, **Fin du journal du serveur** montre le rapport de plantage, avec les mods suspectés.
-  Même quand il démarre, les erreurs de son journal (recette ou script en erreur, mod qui échoue à se charger…) sont
-  relevées : un modpack en écrit souvent beaucoup sans gravité, elles servent surtout à comparer deux tests.
-- **Partie avec des joueurs** démarre le serveur, puis de 1 à 4 vrais clients Minecraft (nombre à choisir à côté),
-  qui le rejoignent avec tous les mods du profil, ceux du jeu compris. Une fois connectés, les joueurs sont dispersés
-  loin les uns des autres, de nuit, pour charger du terrain neuf et faire apparaître des monstres ; au bout d’une
-  minute et demie, le test vérifie qu’aucun jeu n’a planté et que personne n’a été déconnecté (mods différents entre
-  le jeu et le serveur, par exemple). Compter deux à cinq minutes. Un joueur dont la connexion échoue (serveur encore
-  occupé par un autre) est relancé une fois. Si le serveur refuse les joueurs parce qu’il lui manque un mod laissé de
-  côté comme « réservé au jeu » (fichier marqué « Client » sur CurseForge alors que le serveur en a besoin), la partie
-  est refaite une fois avec ce mod sur le serveur, et le résultat le signale.
+Creating a version from a profile links it to the modpack: the profile of the latest version is always the
+reference. Modpacks whose profile is not (or no longer) in CurseForge are listed at the bottom, under **Modpacks
+without a profile**.
 
 > [!NOTE]
-> Les joueurs du test (**Testeur1**, **Testeur2**…) n’ont pas de compte : ce sont des jeux lancés hors ligne, qui ne
-> se connectent qu’au serveur de test, sur le même PC. Un seul compte Minecraft suffit donc : celui avec lequel
-> CurseForge a installé le jeu. Le profil doit avoir été lancé une fois depuis CurseForge (pour que le jeu soit
-> installé). Leurs fenêtres s’ouvrent pendant le test, derrière les autres, puis se ferment seules. Chaque joueur
-> utilise jusqu’à 8 Go de mémoire : s’il en manque, la partie se fait avec moins de joueurs. Les shaders ne sont pas
-> chargés, pour rester léger.
+> The app never modifies CurseForge profiles or folders: it only reads them.
 
-Le Java utilisé est celui que CurseForge a installé pour cette version de Minecraft, ou à défaut un Java installé sur
-le PC. Le serveur de test accepte le [contrat d’utilisation de Minecraft](https://aka.ms/MinecraftEULA) pour son
-utilisateur. Le résultat de chaque test reste affiché. **Arrêter le test** l’interrompt.
+### Updating mods
 
-Les résultats valent pour les mods testés : une version qui a les mêmes mods qu’un profil testé est marquée sur sa
-ligne **Testée**, **Testée en partie** (serveur seul), **Tests en échec**, ou, pour la dernière version, **Pas
-testée**. La publication le rappelle pour toute version qui n’a pas passé la partie avec des joueurs.
+A profile’s details have a **Mod updates** part. It needs the CurseForge API key (see
+[CurseForge account](settings.md#curseforge-account)).
 
-### Sur la carte du modpack
+1. **Look for updates** asks CurseForge: for each mod, texture pack and shader installed from CurseForge, the newest
+   version for the same Minecraft version and the same loader. An update that requires a mod missing from the
+   profile adds it (**added**, with the mod that requires it). **Betas included** also accepts beta versions. Mods
+   put by hand in `mods` are flagged but never updated.
+2. Untick what should not be updated. A file its author reserves for download from CurseForge is taken from the
+   CurseForge website, in a hidden window, then checked. An update **to do in CurseForge** (unknown project page)
+   cannot be ticked.
+3. **Create the trial** creates a copy next to the profile, `<profile> (essai)`, with the ticked updates. The
+   original profile is not touched.
+4. **Restart CurseForge**: the trial appears there (in the same folder as the profile). A game on it lets you check
+   that everything works.
+5. **Keep the trial** copies the updated mods, texture packs and shaders into the profile; the profile’s worlds,
+   settings and disabled mods remain its own. Close Minecraft first: CurseForge (including in Overwolf) is closed
+   while writing, then reopened. It is all or nothing: if a file is still used by another program, the profile is put
+   back as it was and the operation can be run again. The trial goes to the Recycle Bin. All that is left is to create
+   the new version of the modpack. **Discard** puts the trial in the Recycle Bin without changing anything in the
+   profile.
 
-Le Studio reconnaît aussi, parmi les profils, ceux qui contiennent une version des modpacks : il compare leurs mods
-(nom et taille de chaque `.jar` du dossier `mods`) à ceux de chaque zip. La carte l’indique :
+Only one trial copy at a time per profile: it has to be kept or discarded before creating another one. In the left
+column, a flask marks the profile that has a trial in progress, and the trial itself.
 
-> Ton CurseForge contient la **v3** (profil « Hardcore Endgame »), en ligne sur GitHub.
+### Testing a profile
 
-Ce qui est déjà publié se voit ainsi d’un coup d’œil. Si un profil porte le nom du modpack mais qu’aucune version du
-dossier n’a ses mods, le Studio le signale : le profil a sans doute été modifié depuis la dernière version, et
-**Créer la vN depuis CurseForge** la publiera.
+A profile’s details have a **Tests** part, to run before keeping a trial or publishing a version. For a trial, it
+tests the trial itself. **Test everything** runs the three tests below in a row; each one can also be run alone.
+
+- **Files** reads the mods without launching the game, in a few seconds, and checks what the loader will check at
+  startup: a mod present twice, a missing required dependency, a dependency in a version the mod refuses (“requires
+  Fabric API 0.130 or later”), a mod made for another version of Minecraft or of the loader, two mods declared
+  incompatible, a mod made for another loader (a Fabric mod in a Forge profile, which the game ignores). It also lists
+  the mods that only work in the game. When in doubt (unreadable version), it flags nothing.
+- **Server only** starts a real Minecraft server with the profile’s mods and configurations, without a window or an
+  account, until it is ready, then stops it. It finds most incompatibilities between mods. Allow one to two minutes;
+  the first time for a version of Fabric, Forge or NeoForge, the server is downloaded (then kept in
+  `%LOCALAPPDATA%\Modding Manager\test-servers`). Mods reserved for the game (Sodium, Iris, Oculus…) are left out. If
+  it crashes, **End of the server log** shows the crash report, with the suspected mods. Even when it starts, the
+  errors in its log (recipe or script in error, mod that fails to load…) are noted: a modpack often writes many of
+  them without consequence, they are mostly useful to compare two tests.
+- **Game with players** starts the server, then 1 to 4 real Minecraft clients (number to choose next to it), which
+  join it with all the profile’s mods, including the game’s. Once connected, the players are scattered far from each
+  other, at night, to load new terrain and make monsters spawn; after a minute and a half, the test checks that no
+  game crashed and that nobody was disconnected (different mods between the game and the server, for example). Allow
+  two to five minutes. A player whose connection fails (server still busy with another) is relaunched once. If the
+  server refuses the players because it lacks a mod left out as “reserved for the game” (file marked “Client” on
+  CurseForge although the server needs it), the game is played again once with this mod on the server, and the result
+  says so.
 
 > [!NOTE]
-> Seuls les mods comptent : après un changement de configuration seul, le profil est toujours reconnu comme la même
-> version. Pour publier ce changement, il faut quand même créer une nouvelle version.
+> The test players (**Testeur1**, **Testeur2**…) have no account: they are games launched offline, which only connect
+> to the test server, on the same PC. A single Minecraft account is therefore enough: the one CurseForge installed the
+> game with. The profile must have been launched once from CurseForge (for the game to be installed). Their windows
+> open during the test, behind the others, then close by themselves. Each player uses up to 8 GB of memory: if there
+> is not enough, the game is played with fewer players. Shaders are not loaded, to stay light.
 
-## Créer un modpack
+The Java used is the one CurseForge installed for this Minecraft version, or failing that a Java installed on the
+PC. The test server accepts the [Minecraft End User License Agreement](https://aka.ms/MinecraftEULA) for its user.
+The result of each test stays on screen. **Stop the test** interrupts it.
 
-**Nouveau modpack** demande le nom affiché du modpack (« Hardcore Endgame ») et crée son dossier
-(`Hardcore_Endgame` : espaces remplacées par des soulignés, caractères interdits retirés) avec son fichier
-`pack.json`. Un sous-dossier créé à la main dans l’Explorateur est aussi reconnu comme un nouveau modpack.
+Results apply to the mods tested: a version that has the same mods as a tested profile is marked on its line
+**Tested**, **Partly tested** (server only), **Tests failing**, or, for the latest version, **Not tested**. Publishing
+reminds you of it for any version that did not pass the game with players.
 
-Il reste à y mettre une première version : voir [Préparer une version](versions.md).
+### On the modpack’s card
 
-## Les mods
+The Studio also recognises, among the profiles, those that contain a version of the modpacks: it compares their mods
+(name and size of each `.jar` of the `mods` folder) with those of each zip. The card says so:
 
-Le Studio publie aussi les mods du publieur, à côté de ses modpacks. Un mod a son propre dossier dans le dossier des
-modpacks, qui contient ses fichiers `.jar` ; il apparaît dans la colonne de gauche sous **Mods**, et sa carte se
-distingue par la mention **Mod**.
+> Your CurseForge contains **v3** (profile “Hardcore Endgame”), online on GitHub.
 
-**Nouveau contenu**, puis **Mod**, demande le dossier où le projet du mod dépose ses jars (`releases`, `build/libs`…). Le Studio y lit le
-jar le plus récent (`fabric.mod.json`, `quilt.mod.json` ou `mods.toml`) : le mod prend son nom, son identifiant, sa
-description et son icône, et sa version la plus récente est copiée. Le dossier du projet reste **lié** au mod : il
-n’est jamais modifié, et ses nouvelles versions s’y repèrent toutes seules (« 2 versions à importer »). **Importer des
-versions** les copie dans le Studio, une ou plusieurs à la fois. Une copie du dernier jar sous un autre nom
-(`lma-latest.jar`) n’est comptée qu’une fois. Le lien se change ou se retire depuis la carte ; sans lien, les jars
-se déposent à la main dans le dossier du mod.
+What is already published can thus be seen at a glance. If a profile bears the modpack’s name but no version of the
+folder has its mods, the Studio flags it: the profile was probably modified since the latest version, and **Create vN
+from CurseForge** will publish it.
 
-Une **version** de mod est celle que déclare son jar (`1.2.0-26.3`), pas un numéro donné par le Studio. Plusieurs
-jars de même version (un par chargeur ou par version de Minecraft) forment une seule version. Chaque ligne indique ses
-fichiers, la version de Minecraft, le chargeur et le côté où le mod fonctionne (client, serveur ou les deux).
+> [!NOTE]
+> Only mods count: after a configuration change alone, the profile is still recognised as the same version. To
+> publish this change, a new version still has to be created.
 
-Un mod porté sur beaucoup de versions de Minecraft donne souvent à chaque jar sa propre version, avec des
-métadonnées de build après un `+` (`1.0.0+26.3-fabric`, `1.0.0+1.21.5-forge`) : chaque jar devient alors une
-version Modrinth à part, avec la seule version de Minecraft qu’il vise, et les lanceurs installent le bon. Le Studio
-range ces versions sur **une seule ligne**, celle de la version `1.0.0`, avec les jars d’une version `1.0.0` sans `+`
-s’il y en a. La ligne liste tous les jars (la corbeille d’un jar, au survol, supprime sa version), et ses pastilles
-comptent les versions déjà en ligne (« Publiée sur CurseForge (35/38) ») tant qu’elles ne le sont pas toutes.
-**Notes** y écrit les mêmes notes pour toutes ses versions. Une version d’un même groupe n’est jamais « plus
-ancienne » qu’une autre : elles se publient dans n’importe quel ordre. Un jar
-NeoForge pour Minecraft 1.20.4 ou plus ancien n’a souvent qu’un `mods.toml`, comme un jar Forge : sa dépendance à
-NeoForge le fait reconnaître comme NeoForge.
+## Creating a modpack
 
-À la publication, chaque version devient une release `mod-<id>-v<version>` avec ses jars, l’image du mod et un fichier
-`content.json` qui la décrit. Les règles sont celles des modpacks : le dossier fait foi, une version supprimée du
-dossier est retirée de GitHub. Les applications des joueurs n’affichent pas ces releases parmi les modpacks.
+**New modpack** asks for the modpack’s display name (“Hardcore Endgame”) and creates its folder (`Hardcore_Endgame`:
+spaces replaced with underscores, forbidden characters removed) with its `pack.json` file. A subfolder created by hand
+in File Explorer is also recognised as a new modpack.
 
-Pour CurseForge, le mod se lie à son projet par **Publier aussi sur CurseForge** (adresse
-`curseforge.com/minecraft/mc-mods/…` ou numéro). Les fichiers déjà mis en ligne depuis le site sont reconnus à leur
-nom. **Publier sur CurseForge**, sur la version la plus récente (pour un groupe : **Publier les 3 autres sur
-CurseForge**, qui envoie ses versions pas encore en ligne l’une après l’autre, de la plus ancienne à la plus récente),
-envoie chaque jar sous son nom (sans `.jar`), avec
-sa version de Minecraft, son chargeur, `Client` et `Server` selon le côté du mod, ses notes, et ses dépendances
-obligatoires qui sont aussi des projets CurseForge (Fabric API, Fabric Language Kotlin…). Une dépendance introuvable
-est signalée, pour l’ajouter depuis le site. Il faut la clé de l’API et le jeton d’auteur
-([Compte CurseForge](parametres.md#compte-curseforge)).
+All that is left is to put a first version in it: see [Preparing a version](versions.md).
 
-Pour **Modrinth**, le projet se crée aussi une fois sur le site, puis **Publier aussi sur Modrinth** l’y lie (adresse
-`modrinth.com/mod/…`, slug ou identifiant ; un projet d’un autre type, comme un modpack, est refusé). **Publier sur
-Modrinth**, sur la version la plus récente (ou sur les versions d’un groupe qui n’y sont pas encore, comme pour
-CurseForge), envoie ses jars sous le nom `<nom> <version>`, avec la version déclarée
-comme numéro, ses versions de Minecraft, ses chargeurs, ses notes et ses dépendances obligatoires qui sont aussi des
-projets Modrinth. La version est visible tout de suite si le projet est approuvé. Il faut le jeton Modrinth
-([Compte Modrinth](parametres.md#compte-modrinth)). Les modpacks ne se publient pas encore sur Modrinth.
+## Mods
 
-## Les packs de ressources et les shaders
+The Studio also publishes the publisher’s mods, next to their modpacks. A mod has its own folder in the modpacks
+folder, which contains its `.jar` files; it appears in the left column under **Mods**, and its card stands out with
+the word **Mod**.
 
-Les packs de ressources et les shaders du publieur se publient aussi, chacun dans son dossier, et apparaissent dans
-la colonne de gauche sous **Packs de ressources** et **Shaders**. Leurs versions sont numérotées par le Studio, comme
-celles d’un modpack : `Mon_Pack-v3.zip`.
+**New content**, then **Mod**, asks for the folder where the mod’s project drops its jars (`releases`,
+`build/libs`…). The Studio reads the most recent jar there (`fabric.mod.json`, `quilt.mod.json` or `mods.toml`): the
+mod takes its name, its identifier, its description and its icon, and its most recent version is copied. The
+project’s folder stays **linked** to the mod: it is never modified, and its new versions are spotted by themselves
+(“2 versions to import”). **Import versions** copies them into the Studio, one or more at a time. A copy of the
+latest jar under another name (`lma-latest.jar`) is only counted once. The link is changed or removed from the card;
+without a link, jars are dropped by hand into the mod’s folder.
 
-**Nouveau contenu**, puis **Pack de ressources** ou **Shader**, part :
+A mod **version** is the one its jar declares (`1.2.0-26.3`), not a number given by the Studio. Several jars of the
+same version (one per loader or per Minecraft version) form a single version. Each line gives its files, the
+Minecraft version, the loader and the side where the mod works (client, server or both).
 
-- **du dossier du pack en cours de création** (par exemple dans le dossier `resourcepacks` d’un profil), qui reste
-  lié : il doit contenir `pack.mcmeta` (pack de ressources) ou un dossier `shaders/` (shader). Sa v1 en est zippée,
-  et **Créer la v… depuis le dossier**, sur sa carte, zippe la suivante. Le dossier n’est jamais modifié ;
-- **ou d’un zip**, copié comme v1. Les zips suivants se déposent dans son dossier, puis **Ranger les zips** les
-  numérote.
+A mod ported to many Minecraft versions often gives each jar its own version, with build metadata after a `+`
+(`1.0.0+26.3-fabric`, `1.0.0+1.21.5-forge`): each jar then becomes a separate Modrinth version, with the only
+Minecraft version it targets, and launchers install the right one. The Studio arranges these versions on **a single
+line**, the one of version `1.0.0`, with the jars of a `1.0.0` version without `+` if there are any. The line lists
+all the jars (the bin of a jar, on hover, deletes its version), and its badges count the versions already online
+(“Published on CurseForge (35/38)”) as long as they are not all online. **Notes** writes the same notes there for all
+its versions. A version of the same group is never “older” than another: they can be published in any order. A
+NeoForge jar for Minecraft 1.20.4 or older often only has a `mods.toml`, like a Forge jar: its dependency on NeoForge
+makes it recognised as NeoForge.
 
-Le nom vient du dossier ou du zip ; pour un pack de ressources, la description et l’image viennent de `pack.mcmeta` et
-de `pack.png`.
+At publication, each version becomes a `mod-<id>-v<version>` release with its jars, the mod’s image and a
+`content.json` file that describes it. The rules are those of modpacks: the folder is the reference, a version
+deleted from the folder is removed from GitHub. Players’ apps do not show these releases among the modpacks.
 
-**Versions de Minecraft** : un pack de ressources les déclare dans `pack.mcmeta` (`pack_format`, `supported_formats`,
-ou `min_format` et `max_format`), traduites d’après la table des formats (de Minecraft 1.13 à 26.3). Un shader ne les
-déclare pas : il faut les donner avec **Changer**, sur la ligne « Minecraft » de sa carte, avant de l’envoyer sur
-CurseForge ou Modrinth, qui les exigent. Pour un pack de ressources, elles peuvent aussi y être remplacées.
+For CurseForge, the mod is linked to its project with **Also publish on CurseForge** (`curseforge.com/minecraft/mc-mods/…`
+address or number). Files already uploaded from the website are recognised by their name. **Publish on CurseForge**,
+on the most recent version (for a group: **Publish the other 3 on CurseForge**, which sends its versions not online
+yet one after the other, from the oldest to the newest), sends each jar under its name (without `.jar`), with its
+Minecraft version, its loader, `Client` and `Server` according to the mod’s side, its notes, and its required
+dependencies that are also CurseForge projects (Fabric API, Fabric Language Kotlin…). A dependency that cannot be
+found is flagged, to add it from the website. The API key and the author token are needed
+([CurseForge account](settings.md#curseforge-account)).
 
-À la publication, chaque version devient une release `rp-<id>-v<N>` (pack de ressources) ou `shader-<id>-v<N>`
-(shader), avec son zip, l’image et `content.json`. Sur CurseForge, elle s’affiche sous le nom `<nom> v<N>`, pour ses
-versions de Minecraft (sans `Client` ni `Server`, que CurseForge refuse sur ces projets) ; sur Modrinth, sous le même
-nom, avec le chargeur `minecraft` (pack de ressources) ou `iris` et `optifine` (shader).
+For **Modrinth**, the project is also created once on the website, then **Also publish on Modrinth** links it
+(`modrinth.com/mod/…` address, slug or identifier; a project of another type, such as a modpack, is refused).
+**Publish on Modrinth**, on the most recent version (or on the versions of a group that are not there yet, as for
+CurseForge), sends its jars under the name `<name> <version>`, with the declared version as number, its Minecraft
+versions, its loaders, its notes and its required dependencies that are also Modrinth projects. The version is
+visible straight away if the project is approved. The Modrinth token is needed
+([Modrinth account](settings.md#modrinth-account)). Modpacks are not published on Modrinth yet.
 
-## Les plugins
+## Resource packs and shaders
 
-Les plugins de serveur du publieur (Paper, Spigot, Bukkit…) se publient comme ses mods, et apparaissent dans la
-colonne de gauche sous **Plugins**. **Nouveau contenu**, puis **Plugin**, demande le dossier où le projet du plugin
-dépose ses jars (`target`, `build/libs`…), qui reste lié : le Studio y lit `plugin.yml` (ou `paper-plugin.yml`) du jar
-le plus récent pour le nom, la version et la description, et ses nouvelles versions s’importent comme celles d’un mod.
-Un jar dont la version n’a pas été remplie au build (`${project.version}`) est laissé de côté.
+The publisher’s resource packs and shaders are published too, each in its folder, and appear in the left column
+under **Resource packs** and **Shaders**. Their versions are numbered by the Studio, like those of a modpack:
+`My_Pack-v3.zip`.
 
-Un plugin déclare seulement son `api-version`, la plus ancienne version de Minecraft qu’il vise. Les versions où il
-fonctionne se donnent avec **Changer**, sur la ligne « Minecraft » de sa carte : Modrinth et Hangar les exigent.
-Le plugin vise Paper, Spigot, Bukkit et Purpur (avec `paper-plugin.yml` : Paper et Purpur seulement), et Folia s’il le
-déclare (`folia-supported: true`).
+**New content**, then **Resource pack** or **Shader**, starts:
 
-À la publication, chaque version devient une release `plugin-<id>-v<version>` sur GitHub. Il se publie aussi :
+- **from the folder of the pack being made** (for example in a profile’s `resourcepacks` folder), which stays
+  linked: it must contain `pack.mcmeta` (resource pack) or a `shaders/` folder (shader). Its v1 is zipped from it,
+  and **Create vN from the folder**, on its card, zips the next one. The folder is never modified;
+- **or from a zip**, copied as v1. The next zips are dropped into its folder, then **Organise the zips** numbers
+  them.
 
-- sur **Modrinth** (projet de type plugin), comme un mod ;
-- sur **Hangar** (hangar.papermc.io), le site des plugins de Paper : **Publier aussi sur Hangar** le lie à son projet
-  (adresse `hangar.papermc.io/<auteur>/<projet>` ou nom), puis **Publier sur Hangar**, sur la version la plus récente,
-  envoie le jar pour Paper, avec ses versions de Minecraft et ses notes, dans le canal **Release** ou **Snapshot**. Il
-  faut la clé d’API Hangar ([Compte Hangar](parametres.md#compte-hangar)).
+The name comes from the folder or the zip; for a resource pack, the description and the image come from
+`pack.mcmeta` and `pack.png`.
 
-CurseForge (dev.bukkit.org) et SpigotMC ne sont pas pris en charge : SpigotMC n’a pas d’API d’envoi, le jar s’y met
-en ligne à la main. Les plugins n’apparaissent pas dans la Bibliothèque des joueurs : ils vont sur un serveur, pas
-dans un profil CurseForge.
+**Minecraft versions**: a resource pack declares them in `pack.mcmeta` (`pack_format`, `supported_formats`, or
+`min_format` and `max_format`), translated from the formats table (from Minecraft 1.13 to 26.3). A shader does not
+declare them: they have to be given with **Change**, on the “Minecraft” line of its card, before sending it to
+CurseForge or Modrinth, which require them. For a resource pack, they can also be replaced there.
 
-## Ranger dans des groupes
+At publication, each version becomes an `rp-<id>-v<N>` (resource pack) or `shader-<id>-v<N>` (shader) release, with
+its zip, the image and `content.json`. On CurseForge, it is shown under the name `<name> v<N>`, for its Minecraft
+versions (without `Client` or `Server`, which CurseForge refuses on these projects); on Modrinth, under the same
+name, with the `minecraft` loader (resource pack) or `iris` and `optifine` (shader).
 
-Dans la colonne de gauche, les contenus d’une même section (**Mods**, **Packs de ressources**, **Shaders**,
-**Plugins**, **Modpacks sans profil**) peuvent être réunis dans des **groupes** : des sous-dossiers repliables, placés
-en tête de leur section et suivis des contenus qui n’ont pas de groupe. Par exemple, les packs de ressources d’un même
-projet, publiés en plusieurs modules, tiennent sous un seul groupe.
+## Plugins
 
-Le groupe se donne avec **Infos et image**, sur la carte du contenu, champ **Groupe** : les groupes déjà utilisés dans la
-section y sont proposés, et un champ vide retire le contenu de son groupe. Un clic sur un groupe le replie ou le
-déplie, et le Studio s’en souvient ; un groupe qui contient le contenu sélectionné reste ouvert.
+The publisher’s server plugins (Paper, Spigot, Bukkit…) are published like their mods, and appear in the left
+column under **Plugins**. **New content**, then **Plugin**, asks for the folder where the plugin’s project drops its
+jars (`target`, `build/libs`…), which stays linked: the Studio reads `plugin.yml` (or `paper-plugin.yml`) of the most
+recent jar there for the name, the version and the description, and its new versions are imported like those of a
+mod. A jar whose version was not filled in at build time (`${project.version}`) is left out.
 
-Un groupe sert seulement à ranger le Studio : les dossiers ne bougent pas sur le disque, et rien ne change dans les
-publications ni chez les joueurs. Depuis le terminal ou Claude Code : `packs group` ([commandes](commandes.md)).
+A plugin only declares its `api-version`, the oldest Minecraft version it targets. The versions where it works are
+given with **Change**, on the “Minecraft” line of its card: Modrinth and Hangar require them. The plugin targets
+Paper, Spigot, Bukkit and Purpur (with `paper-plugin.yml`: Paper and Purpur only), and Folia if it declares it
+(`folia-supported: true`).
 
-## Le fichier pack.json
+At publication, each version becomes a `plugin-<id>-v<version>` release on GitHub. It is also published:
 
-Chaque dossier de modpack contient un fichier `pack.json`, géré par le Studio :
+- on **Modrinth** (project of the plugin type), like a mod;
+- on **Hangar** (hangar.papermc.io), Paper’s plugin site: **Also publish on Hangar** links it to its project
+  (`hangar.papermc.io/<author>/<project>` address or name), then **Publish on Hangar**, on the most recent version,
+  sends the jar for Paper, with its Minecraft versions and its notes, in the **Release** or **Snapshot** channel. The
+  Hangar API key is needed ([Hangar account](settings.md#hangar-account)).
 
-| Champ                | Contenu                                                                                                                                                                                                                                                                                                                                                                   |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `id`                 | L’**identifiant** du modpack : lettres minuscules, chiffres et tirets (64 caractères au plus). Il est dérivé du nom à la création, et figure dans les tags GitHub (`pack-<id>-v3`) comme dans les profils des joueurs. **Il ne change jamais** : le modifier après une publication ferait apparaître un nouveau modpack chez les joueurs.                                 |
-| `type`               | Ce que contient le dossier : absent pour un modpack, `mod` pour un [mod](#les-mods), `resourcepack` ou `shader` pour un [pack de ressources ou un shader](#les-packs-de-ressources-et-les-shaders), `plugin` pour un [plugin](#les-plugins).                                                                                                                              |
-| `group`              | Le [groupe](#ranger-dans-des-groupes) où il est rangé dans la colonne de gauche du Studio (64 caractères au plus). Absent s’il n’en a pas.                                                                                                                                                                                                                                |
-| `source`             | Mod ou plugin : le dossier où son projet dépose ses jars ; pack de ressources ou shader : le dossier du pack en cours de création. Absent s’il n’est pas lié.                                                                                                                                                                                                             |
-| `minecraftVersions`  | Pack de ressources, shader ou plugin : les versions de Minecraft visées, à la place de celles de son fichier. Absent sinon.                                                                                                                                                                                                                                               |
-| `modrinth`, `hangar` | Son projet Modrinth (mod, pack de ressources, shader, plugin) ou Hangar (plugin), et les versions envoyées par l’application. Absents s’il n’y en a pas.                                                                                                                                                                                                                  |
-| `name`               | Le nom affiché aux joueurs.                                                                                                                                                                                                                                                                                                                                               |
-| `description`        | La description courte.                                                                                                                                                                                                                                                                                                                                                    |
-| `lastVersion`        | Le plus grand numéro de version jamais attribué : un numéro n’est jamais réutilisé.                                                                                                                                                                                                                                                                                       |
-| `notes`              | Les notes de chaque version, en Markdown, par numéro (par version déclarée pour un mod).                                                                                                                                                                                                                                                                                  |
-| `exclude`            | Les [fichiers exclus](reglages.md#exclure-des-fichiers) : des chemins depuis la racine de l’instance. Absent s’il n’y en a pas.                                                                                                                                                                                                                                           |
-| `disabledMods`       | Les [mods désactivés chez les joueurs](reglages.md#désactiver-des-mods-chez-les-joueurs) : pour chacun, son projet CurseForge (`addonId`, ou `null`), son fichier (`file`) et son nom (`name`). Absent s’il n’y en a pas.                                                                                                                                                 |
-| `keepPlayerConfigs`  | `true` pour [garder les configurations modifiées par les joueurs](reglages.md#garder-les-configurations-des-joueurs). Absent sinon.                                                                                                                                                                                                                                       |
-| `profile`            | Le profil CurseForge d’où viennent ses versions : `guid` et nom. Absent s’il n’est pas connu.                                                                                                                                                                                                                                                                             |
-| `github`             | `false` si le modpack n’est publié que sur CurseForge. Absent sinon.                                                                                                                                                                                                                                                                                                      |
-| `curseforge`         | Son [projet CurseForge](publication.md#publier-sur-curseforge) : numéro, page, fichiers joints à l’export, et le fichier CurseForge de chaque version publiée. Absent s’il n’en a pas.                                                                                                                                                                                    |
-| `updates`            | Ses [mises à jour automatiques](automatique.md#régler-un-modpack) : `frequency` (`scheduled`, `manual`, `never`), `schedule` (calendrier : `repeat`, `every`, `weekdays`, `monthDay`, `time`, `start`, `end`, `skipped`, `added`), `channel` (`release` ou `beta`), `pinned` (mods figés) et `autoPublish`. Absent tant qu’elles restent à la demande, sans rien d’autre. |
+CurseForge (dev.bukkit.org) and SpigotMC are not supported: SpigotMC has no upload API, the jar is uploaded there by
+hand. Plugins do not appear in the players’ Library: they go on a server, not in a CurseForge profile.
 
-Le fichier peut être modifié à la main, avec précaution : un fichier illisible, un identifiant invalide ou déjà
-utilisé par un autre dossier bloquent la publication du modpack, avec un message qui dit quoi corriger.
+## Organising into groups
+
+In the left column, the contents of the same section (**Mods**, **Resource packs**, **Shaders**, **Plugins**,
+**Modpacks without a profile**) can be gathered into **groups**: collapsible subfolders, placed at the top of their
+section and followed by the contents that have no group. For example, the resource packs of the same project,
+published as several modules, fit under a single group.
+
+The group is set with **Info and image**, on the content’s card, **Group** field: the groups already used in the
+section are offered there, and an empty field removes the content from its group. A click on a group collapses or
+expands it, and the Studio remembers it; a group that contains the selected content stays open.
+
+A group only serves to arrange the Studio: folders do not move on the disk, and nothing changes in publications or
+for players. From the terminal or Claude Code: `packs group` ([commands](commands.md)).
+
+## The pack.json file
+
+Each modpack folder contains a `pack.json` file, managed by the Studio:
+
+| Field                | Content                                                                                                                                                                                                                                                                                                                                                              |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`                 | The modpack’s **identifier**: lowercase letters, digits and hyphens (64 characters at most). It is derived from the name at creation, and appears in the GitHub tags (`pack-<id>-v3`) as in the players’ profiles. **It never changes**: modifying it after a publication would make a new modpack appear for players.                                               |
+| `type`               | What the folder contains: absent for a modpack, `mod` for a [mod](#mods), `resourcepack` or `shader` for a [resource pack or a shader](#resource-packs-and-shaders), `plugin` for a [plugin](#plugins).                                                                                                                                                              |
+| `group`              | The [group](#organising-into-groups) it is arranged in, in the Studio’s left column (64 characters at most). Absent if it has none.                                                                                                                                                                                                                                  |
+| `source`             | Mod or plugin: the folder where its project drops its jars; resource pack or shader: the folder of the pack being made. Absent if it is not linked.                                                                                                                                                                                                                  |
+| `minecraftVersions`  | Resource pack, shader or plugin: the targeted Minecraft versions, instead of those of its file. Absent otherwise.                                                                                                                                                                                                                                                    |
+| `modrinth`, `hangar` | Its Modrinth project (mod, resource pack, shader, plugin) or Hangar project (plugin), and the versions sent by the app. Absent if there are none.                                                                                                                                                                                                                    |
+| `name`               | The name shown to players.                                                                                                                                                                                                                                                                                                                                           |
+| `description`        | The short description.                                                                                                                                                                                                                                                                                                                                               |
+| `lastVersion`        | The highest version number ever given: a number is never reused.                                                                                                                                                                                                                                                                                                     |
+| `notes`              | The notes of each version, in Markdown, by number (by declared version for a mod).                                                                                                                                                                                                                                                                                   |
+| `exclude`            | The [excluded files](version-settings.md#excluding-files): paths from the root of the instance. Absent if there are none.                                                                                                                                                                                                                                            |
+| `disabledMods`       | The [mods disabled for players](version-settings.md#disabling-mods-for-players): for each one, its CurseForge project (`addonId`, or `null`), its file (`file`) and its name (`name`). Absent if there are none.                                                                                                                                                     |
+| `keepPlayerConfigs`  | `true` to [keep the configurations modified by players](version-settings.md#keeping-players-configurations). Absent otherwise.                                                                                                                                                                                                                                       |
+| `profile`            | The CurseForge profile its versions come from: `guid` and name. Absent if it is not known.                                                                                                                                                                                                                                                                           |
+| `github`             | `false` if the modpack is only published on CurseForge. Absent otherwise.                                                                                                                                                                                                                                                                                            |
+| `curseforge`         | Its [CurseForge project](publishing.md#publishing-on-curseforge): number, page, files attached to the export, and the CurseForge file of each published version. Absent if it has none.                                                                                                                                                                              |
+| `updates`            | Its [automatic updates](automatic-updates.md#setting-up-a-modpack): `frequency` (`scheduled`, `manual`, `never`), `schedule` (calendar: `repeat`, `every`, `weekdays`, `monthDay`, `time`, `start`, `end`, `skipped`, `added`), `channel` (`release` or `beta`), `pinned` (frozen mods) and `autoPublish`. Absent as long as they stay on demand, with nothing else. |
+
+The file can be modified by hand, with care: an unreadable file, or an identifier that is invalid or already used by
+another folder, blocks the modpack’s publication, with a message that says what to fix.

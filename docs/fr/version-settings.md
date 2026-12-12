@@ -111,7 +111,7 @@ l’installation est gardé.
 > concernés de supprimer leur fichier avant la mise à jour.
 
 Avec ou sans cette option, les options du jeu (`options.txt`…), les mondes, les cartes et l’état des mods sont
-toujours gardés (voir [Mettre à jour un modpack](bibliotheque.md#mettre-à-jour-un-modpack)).
+toujours gardés (voir [Mettre à jour un modpack](library.md#mettre-à-jour-un-modpack)).
 
 ## Quand les réglages arrivent chez les joueurs
 

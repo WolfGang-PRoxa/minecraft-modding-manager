@@ -26,6 +26,10 @@ de compte) :
 - l’état de CurseForge (détecté, Overwolf ou application autonome) et de son dossier `Instances` (présent ou non,
   détecté ou choisi à la main) ;
 - les modpacks installés par l’application, avec leur version.
+- la langue de l’application.
+
+Les intitulés de l’issue sont en anglais ; le titre et la description restent tels qu’ils ont été écrits, dans
+n’importe quelle langue.
 
 > [!WARNING]
 > Un signalement est **public** : il ne doit rien contenir de personnel (adresse, mot de passe, jeton…).
@@ -50,6 +54,6 @@ d’autre (un mod qui plante, une quête bloquée), mieux vaut prévenir aussi s
 ## Après l’envoi
 
 Le mainteneur est prévenu dès que l’issue est créée, avec une évaluation automatique de son contenu par Claude
-(voir [Confidentialité](confidentialite.md#les-signalements)). Il peut poser des questions dans l’issue : GitHub envoie une
+(voir [Confidentialité](privacy.md#les-signalements)). Il peut poser des questions dans l’issue : GitHub envoie une
 notification à l’auteur de l’issue, si elle a été créée avec son compte. Une correction validée est publiée dans une
-prochaine version de l’application, et apparaît dans les [Nouveautés](../CHANGELOG.fr.md).
+prochaine version de l’application, et apparaît dans les [Nouveautés](../../CHANGELOG.fr.md).

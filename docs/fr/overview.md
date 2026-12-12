@@ -22,8 +22,10 @@ décident de ce que reçoivent les joueurs : fichiers jamais publiés, mods livr
 
 ## Deux rôles
 
-Au premier lancement, l’application demande comment elle sera utilisée. Ce choix se change à tout moment dans
-[Paramètres → Utilisation](parametres.md#utilisation), sans réinstaller ni redémarrer.
+Au premier lancement, l’application demande sa langue (anglais par défaut, français proposé quand Windows est en
+français), puis comment elle sera utilisée. Les deux choix se changent à tout moment dans
+[Paramètres → Langue](settings.md#langue) et [Paramètres → Utilisation](settings.md#utilisation), sans réinstaller ni
+redémarrer.
 
 | Rôle                       | Pour qui                | Ce qui s’affiche                                                                  |
 | -------------------------- | ----------------------- | --------------------------------------------------------------------------------- |
@@ -55,7 +57,7 @@ Joueur ──── Bibliothèque ── installe ──▶ CurseForge (dossier 
 
 Les mises à jour de l’application elle-même viennent toujours de son propre dépôt
 ([WolfGang-PRoxa/minecraft-modding-manager](https://github.com/WolfGang-PRoxa/minecraft-modding-manager)),
-quel que soit le dépôt de modpacks suivi. Voir [Mises à jour de l’application](mises-a-jour.md).
+quel que soit le dépôt de modpacks suivi. Voir [Mises à jour de l’application](app-updates.md).
 
 ## Configuration requise
 
@@ -66,7 +68,7 @@ quel que soit le dépôt de modpacks suivi. Voir [Mises à jour de l’applicati
   dernière liste connue.
 - **De l’espace disque** : pendant une installation, le zip téléchargé et son contenu extrait occupent la place
   ensemble, le temps que le zip soit supprimé.
-- **Pour publier** : un compte GitHub et un dépôt public. Voir [Devenir publieur](publieur.md).
+- **Pour publier** : un compte GitHub et un dépôt public. Voir [Devenir publieur](publisher.md).
 
 Aucun compte n’est nécessaire pour jouer.
 
@@ -86,6 +88,6 @@ reste de la fenêtre affiche la vue en cours : la Bibliothèque, ou le Studio po
 ## Pour aller plus loin
 
 - [Installation et premier lancement](installation.md)
-- [La bibliothèque](bibliotheque.md) : installer un premier modpack.
+- [La bibliothèque](library.md) : installer un premier modpack.
 - [Le Studio](studio.md) : publier ses modpacks.
-- [Dépannage](depannage.md) : quand quelque chose ne se passe pas comme prévu.
+- [Dépannage](troubleshooting.md) : quand quelque chose ne se passe pas comme prévu.

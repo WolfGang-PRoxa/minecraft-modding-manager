@@ -50,7 +50,7 @@ CurseForge n’a pas répondu à la demande de fermeture. Le fermer depuis sa fe
 notification (en bas à droite de l’écran), puis le rouvrir. Dans Overwolf, CurseForge lancé avec Windows sans fenêtre est
 relancé aussitôt par Overwolf quand il est arrêté : quitter Overwolf depuis l’icône de la zone de notification, puis
 réessayer. Pendant un passage automatique, la mise à jour testée reste alors à valider (voir
-[Mises à jour automatiques](automatique.md#valider-une-mise-à-jour)).
+[Mises à jour automatiques](automatic-updates.md#valider-une-mise-à-jour)).
 
 ## Installation d’un modpack
 
@@ -87,7 +87,7 @@ qui est utile, puis supprimer ce dossier.
 
 **« Archive invalide : minecraftinstance.json est introuvable. »** ou **« … est illisible. »**\
 Le zip publié ne contient pas une instance CurseForge valide. Le publieur doit corriger sa version :
-[le signaler](signalement.md).
+[le signaler](reporting.md).
 
 **« Chemin invalide dans l’archive : … »**\
 Le zip contient un chemin qui sortirait du dossier du profil : l’installation est refusée par sécurité. Le signaler
@@ -102,11 +102,11 @@ L’application va redémarrer pour se mettre à jour : relancer l’installatio
 **Un mod du modpack est désactivé dans CurseForge**\
 Le publieur le propose en option : il est installé, mais désactivé. Il s’active dans CurseForge, dans la liste des
 mods du profil ; ce choix est gardé aux mises à jour (voir
-[Mettre à jour un modpack](bibliotheque.md#mettre-à-jour-un-modpack)).
+[Mettre à jour un modpack](library.md#mettre-à-jour-un-modpack)).
 
 **Une configuration modifiée a été remplacée par la mise à jour**\
 Le dossier `config` est remplacé à chaque mise à jour, sauf si le publieur a choisi de garder les configurations
-modifiées par les joueurs (voir [Garder les configurations des joueurs](reglages.md#garder-les-configurations-des-joueurs)).
+modifiées par les joueurs (voir [Garder les configurations des joueurs](version-settings.md#garder-les-configurations-des-joueurs)).
 Le lui demander, ou garder une copie des fichiers modifiés avant chaque mise à jour.
 
 ## Liste des modpacks
@@ -155,7 +155,7 @@ main.
 
 **« GitHub refuse la connexion enregistrée (jeton expiré ou révoqué) : reconnecte-toi. »**\
 Le jeton a expiré ou a été supprimé sur GitHub. En créer un nouveau et le coller dans **Paramètres → Utilisation →
-Compte GitHub** (voir [Créer un jeton GitHub](publieur.md#créer-un-jeton-github)).
+Compte GitHub** (voir [Créer un jeton GitHub](publisher.md#créer-un-jeton-github)).
 
 **« Le compte … n’a pas le droit de publier sur … »** ou **« Ce compte GitHub ne peut pas publier sur … »**\
 Le compte connecté n’est ni propriétaire ni collaborateur du dépôt, ou son jeton n’a pas l’accès
@@ -186,7 +186,7 @@ Voir [Ce que doit contenir un zip](versions.md#ce-que-doit-contenir-un-zip).
 
 **« Le zip dépasse 2 Go, la limite de GitHub. »**\
 Retirer du profil les fichiers lourds dont les joueurs n’ont pas besoin (shaders, packs de ressources, mondes…), ou
-les exclure dans les [réglages du modpack](reglages.md#exclure-des-fichiers), puis recréer la version. Cette limite
+les exclure dans les [réglages du modpack](version-settings.md#exclure-des-fichiers), puis recréer la version. Cette limite
 ne vaut que pour un modpack publié sur GitHub.
 
 **« « fichier.jar » est utilisé par un autre programme (CurseForge, Minecraft, antivirus ?) : report annulé… »**\
@@ -202,7 +202,7 @@ de côté. La mise à jour de ce mod se fait dans CurseForge.
 
 **« Contient N fichiers exclus dans les réglages (…) : ils seront publiés avec cette version. »**\
 Ce zip a été fait avant l’exclusion, ou préparé à la main. **Retirer du zip** l’en débarrasse (voir
-[Un zip qui contient des fichiers exclus](reglages.md#un-zip-qui-contient-des-fichiers-exclus)).
+[Un zip qui contient des fichiers exclus](version-settings.md#un-zip-qui-contient-des-fichiers-exclus)).
 
 **« Ce zip ne contient aucun fichier exclu. »** ou **« Aucun fichier n’est exclu dans les réglages de ce modpack. »**\
 Le zip ou les réglages ont changé depuis l’affichage : il n’y a plus rien à retirer.
@@ -237,5 +237,5 @@ navigateur, déjà rempli.
 
 ## Toujours bloqué ?
 
-[Signaler le problème](signalement.md) en gardant les informations techniques jointes, et recopier le message exact
+[Signaler le problème](reporting.md) en gardant les informations techniques jointes, et recopier le message exact
 dans la description : c’est ce qui permet de le corriger le plus vite.

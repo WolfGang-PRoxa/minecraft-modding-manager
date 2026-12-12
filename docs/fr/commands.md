@@ -21,7 +21,8 @@ Dans une nouvelle session Claude Code, il suffit de demander par exemple :
 
 Claude utilise exactement les commandes de cette page. Avant une publication, il montre le plan (ce qui sera créé,
 mis à jour ou supprimé sur GitHub) ; les suppressions sont définitives sur GitHub, il demande donc un accord. Claude
-Code demande aussi une permission la première fois qu’il utilise chaque outil.
+Code demande aussi une permission la première fois qu’il utilise chaque outil. Claude répond dans la langue de
+l’application.
 
 Sans Claude Code installé, l’application affiche la commande qui fait la même connexion, à taper une fois Claude Code
 installé.
@@ -34,8 +35,9 @@ L’application installée contient `mpm.cmd`, à côté de son exécutable :
 %LOCALAPPDATA%\Programs\minecraft-modding-manager\mpm.cmd status
 ```
 
-Sans argument, `mpm` liste ses commandes ; `mpm <commande> --help` détaille une commande. Depuis le code source de
-l’application, c’est `npm run mpm -- <commande>` (voir [Développement](developpement.md)).
+Sans argument, `mpm` liste ses commandes ; `mpm <commande> --help` détaille une commande. Ses messages sont dans la
+langue de l’application (ou du système, si l’application n’a pas encore été lancée). Depuis le code source de
+l’application, c’est `npm run mpm -- <commande>` (voir [Développement](development.md)).
 
 Deux raccourcis enchaînent l’aperçu, une confirmation et l’opération :
 
@@ -56,7 +58,7 @@ Depuis le code source, `npm run modpacks:organize` et `npm run modpacks:publish`
 | `packs create`                    | Crée un modpack, éventuellement depuis un profil CurseForge (avec sa v1).                                                                                                                                                                                                            |
 | `packs edit`                      | Change le nom ou la description d’un modpack.                                                                                                                                                                                                                                        |
 | `packs group`                     | Range un modpack ou un contenu dans un [groupe](studio.md#ranger-dans-des-groupes) de la colonne de gauche, ou l’en sort (sans `--group`).                                                                                                                                           |
-| `packs settings`                  | [Réglages des versions](reglages.md) : fichiers exclus, mods désactivés chez les joueurs, configurations gardées.                                                                                                                                                                    |
+| `packs settings`                  | [Réglages des versions](version-settings.md) : fichiers exclus, mods désactivés chez les joueurs, configurations gardées.                                                                                                                                                            |
 | `packs notes`                     | Écrit les notes d’une version.                                                                                                                                                                                                                                                       |
 | `packs cover`                     | Change ou retire l’image d’un modpack.                                                                                                                                                                                                                                               |
 | `packs link`                      | Lie un modpack au profil CurseForge d’où viennent ses versions, ou retire ce lien.                                                                                                                                                                                                   |
@@ -85,7 +87,7 @@ Depuis le code source, `npm run modpacks:organize` et `npm run modpacks:publish`
 | `tests server`                    | Démarre un serveur dédié avec les mods du profil, puis l’arrête : le test qui trouve la plupart des incompatibilités.                                                                                                                                                                |
 | `tests players`                   | Partie de test : le serveur démarre, puis de vrais clients Minecraft le rejoignent et jouent un moment.                                                                                                                                                                              |
 | `tests all`                       | Tous les tests d’un profil à la suite : fichiers, puis partie avec des joueurs (serveur compris).                                                                                                                                                                                    |
-| `maintenance status`              | Les [mises à jour automatiques](automatique.md) : réglages de chaque modpack, dernier et prochain passage, tâche planifiée.                                                                                                                                                          |
+| `maintenance status`              | Les [mises à jour automatiques](automatic-updates.md) : réglages de chaque modpack, dernier et prochain passage, tâche planifiée.                                                                                                                                                    |
 | `maintenance configure`           | Règle les mises à jour automatiques d’un modpack : calendrier (répétition, jours, heure, période, passages retirés ou ajoutés), bêtas, publication automatique, mods figés.                                                                                                          |
 | `maintenance calendar`            | Le calendrier de tous les modpacks : les passages automatiques prévus, jour par jour (`--days`, `--skipped`).                                                                                                                                                                        |
 | `maintenance run`                 | Lance un passage : mises à jour, copie d’essai et tests, pour les modpacks donnés, ceux dont le tour est venu (`--due`), ou tous.                                                                                                                                                    |
@@ -115,7 +117,7 @@ Un modpack se désigne par le nom de son dossier, son identifiant ou son nom aff
 `mpm packs show lma-26.3`. Un profil CurseForge, par son nom (celui de son dossier) ou le chemin de son dossier. Les
 paramètres obligatoires peuvent se donner sans leur nom, dans l’ordre.
 
-**`updates check`** demande la clé de l’API CurseForge (voir [Compte CurseForge](parametres.md#compte-curseforge)).
+**`updates check`** demande la clé de l’API CurseForge (voir [Compte CurseForge](settings.md#compte-curseforge)).
 Elle vérifie le profil source d’un modpack (`--pack`) ou un profil donné (`--profile`), en versions stables
 seulement, sauf avec `--beta`. Les fichiers posés à la main dans `mods` (inconnus de CurseForge) sont listés mais
 jamais mis à jour.
@@ -124,7 +126,7 @@ Les mises à jour ne s’appliquent jamais directement au profil : **`updates ap
 d’essai, `<profil> (essai)`, avec les nouveaux fichiers (téléchargés depuis CurseForge et vérifiés). Relancer
 CurseForge pour la voir et y jouer. Une mise à jour dont l’auteur interdit le téléchargement hors de CurseForge est
 laissée de côté : elle est à faire dans CurseForge (l’application et ses passages automatiques, eux, la prennent sur
-le site de CurseForge, voir [Mises à jour automatiques](automatique.md#ce-que-fait-un-passage)). Ensuite :
+le site de CurseForge, voir [Mises à jour automatiques](automatic-updates.md#ce-que-fait-un-passage)). Ensuite :
 
 - **`updates promote`** reporte dans le profil les fichiers changés ou ajoutés par l’essai ; les mondes, les réglages
   et les mods désactivés du profil restent les siens. CurseForge (y compris dans Overwolf) est fermé le temps de
@@ -153,7 +155,7 @@ Avant de garder un essai ou de publier une version, tester le profil (ou son ess
 - **`tests all`** enchaîne `tests check` et `tests players`, comme **Tout tester** dans le Studio.
 
 Pour publier sur CurseForge, le projet doit exister (il se crée une fois sur le site de CurseForge) et le jeton
-d’auteur doit être enregistré ([Compte CurseForge](parametres.md#compte-curseforge)) :
+d’auteur doit être enregistré ([Compte CurseForge](settings.md#compte-curseforge)) :
 
 - **`curseforge link`** lie le modpack au projet. Pour un projet qui a déjà des versions, la numérotation continue
   après la plus haute (après `Mon Pack_V27.zip`, la prochaine version est la v28), et les fichiers joints à l’export
@@ -173,11 +175,11 @@ dossier ou d’un zip, `content zip` en fait la version suivante et `content min
 (voir [Les packs de ressources et les shaders](studio.md#les-packs-de-ressources-et-les-shaders)). Tous se publient
 sur GitHub comme les modpacks (`publish plan`, `publish apply`). `curseforge link` les lie à leur projet CurseForge,
 puis `content curseforge` y envoie une version. De même, `modrinth link` les lie à leur projet Modrinth et
-`modrinth publish` y envoie une version (jeton dans [Compte Modrinth](parametres.md#compte-modrinth)). Un **plugin**
+`modrinth publish` y envoie une version (jeton dans [Compte Modrinth](settings.md#compte-modrinth)). Un **plugin**
 (`content create --type plugin`) se publie sur Modrinth et sur Hangar : `hangar link`, puis `hangar publish` (clé dans
-[Compte Hangar](parametres.md#compte-hangar)).
+[Compte Hangar](settings.md#compte-hangar)).
 
-Les commandes **`maintenance`** font les [mises à jour automatiques](automatique.md) : `maintenance run` enchaîne,
+Les commandes **`maintenance`** font les [mises à jour automatiques](automatic-updates.md) : `maintenance run` enchaîne,
 pour chaque modpack, `updates check`, `updates apply`, `tests check` et `tests players` sur l’essai, puis laisse la
 mise à jour prête (`maintenance validate` ou `maintenance discard` ensuite), ou la publie si le modpack est réglé
 ainsi (`maintenance configure --auto-publish`). Le calendrier d’un modpack se règle aussi par
@@ -225,7 +227,7 @@ ce soit dans l’application, dans un terminal ou chez Claude. Une autre demande
 L’application suit les changements faits par les commandes : le Studio se met à jour tout seul.
 
 Chaque opération d’écriture est notée dans un journal (`journal.jsonl`, à côté des
-[réglages](fichiers.md#sur-le-pc)) : quand, par qui (l’application, la ligne de commande ou Claude), et avec quel
+[réglages](files.md#sur-le-pc)) : quand, par qui (l’application, la ligne de commande ou Claude), et avec quel
 résultat. `mpm journal` l’affiche.
 
 ## Différences avec le Studio

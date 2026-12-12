@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { findRelease } from '../../../shared/changelog';
 import { APP_REPO_URL, CURSEFORGE_DOWNLOAD_URL } from '../../../shared/config';
-import { changelog, CHANGELOG_PAGE, HOME } from '../docs/content';
+import { CHANGELOG_PAGE, docsContent, HOME } from '../docs/content';
 import { showDocs } from '../docs/store';
 import { formatDate } from '../lib/format';
 import { useStore } from '../store';
@@ -91,7 +91,7 @@ export function SettingsDialog() {
   const checkAppUpdate = useStore((s) => s.checkAppUpdate);
   const openReport = useStore((s) => s.setReportOpen);
   const wide = useMediaQuery(WIDE_QUERY);
-  const releasedOn = findRelease(changelog, appVersion)?.date ?? null;
+  const releasedOn = findRelease(docsContent().changelog, appVersion)?.date ?? null;
   // L'aide s'affiche sous les fenêtres de dialogue : les paramètres se referment pour la laisser voir.
   const openDocs = (slug: string) => {
     setOpen(false);

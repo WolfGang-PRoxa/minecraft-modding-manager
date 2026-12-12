@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { CloudUpload, LifeBuoy, RefreshCw, WifiOff } from 'lucide-react';
 import { showDocs } from '../docs/store';
+import { docAnchor } from '../docs/content';
 import { useStore } from '../store';
 import { Button } from './Button';
 import { Logo } from './Logo';
@@ -77,7 +78,11 @@ export function ErrorView({ message }: { message: string }) {
         <Button variant="primary" icon={RefreshCw} disabled={refreshing} onClick={() => void refresh(true)}>
           {t('common.retry')}
         </Button>
-        <Button variant="ghost" icon={LifeBuoy} onClick={() => showDocs('depannage', 'liste-des-modpacks')}>
+        <Button
+          variant="ghost"
+          icon={LifeBuoy}
+          onClick={() => showDocs('troubleshooting', docAnchor('modpack-list', 'liste-des-modpacks'))}
+        >
           {t('library.troubleshootingHelp')}
         </Button>
       </div>

@@ -22,14 +22,12 @@ import { useStore } from '../store';
 import { ChangelogPage } from './ChangelogPage';
 import {
   CHANGELOG_PAGE,
-  changelog,
+  docAnchor,
+  docsContent,
   HOME,
   pageBySlug,
-  pages,
-  readingOrder,
   releaseAnchor,
   repoFileUrl,
-  summary,
   type DocLink,
   type DocPage,
 } from './content';
@@ -50,8 +48,8 @@ interface TocEntry {
 
 function tocFor(page: DocPage): TocEntry[] {
   if (page.kind === 'changelog') {
-    return changelog.releases
-      .filter((release) => release.version !== null && releaseHasChanges(release))
+    return docsContent()
+      .changelog.releases.filter((release) => release.version !== null && releaseHasChanges(release))
       .map((release) => ({
         id: releaseAnchor(release),
         text: t('common.versionNumber', { version: release.version ?? '' }),
@@ -95,6 +93,7 @@ function NavLink({
 }
 
 function Sidebar({ searchRef }: { searchRef: RefObject<HTMLInputElement | null> }) {
+  const { summary, pages } = docsContent();
   const location = useDocs((s) => s.location);
   const query = useDocs((s) => s.query);
   const setQuery = useDocs((s) => s.setQuery);
@@ -208,6 +207,7 @@ function QuickLink({
 }
 
 function HomePage() {
+  const { summary, pages } = docsContent();
   const navigate = useDocs((s) => s.navigate);
   const appVersion = useStore((s) => s.appVersion);
   const update = useStore((s) => s.catalog?.appUpdate?.version ?? null);
@@ -233,7 +233,7 @@ function HomePage() {
           icon={Download}
           title={t('docs.installModpack')}
           text={t('docs.firstClickPlayingCurseforge')}
-          onClick={() => go('bibliotheque', 'installer-un-modpack')}
+          onClick={() => go('library', docAnchor('installing-a-modpack', 'installer-un-modpack'))}
         />
         <QuickLink
           icon={CloudUpload}
@@ -245,7 +245,7 @@ function HomePage() {
           icon={LifeBuoy}
           title={t('docs.solveProblem')}
           text={t('docs.errorMessagesTheirCause')}
-          onClick={() => go('depannage')}
+          onClick={() => go('troubleshooting')}
         />
         <QuickLink
           icon={Sparkles}
@@ -331,6 +331,7 @@ function SearchResults({ query }: { query: string }) {
 }
 
 function PageFooter({ page, onLink }: { page: DocPage; onLink: (link: DocLink) => void }) {
+  const { readingOrder } = docsContent();
   const navigate = useDocs((s) => s.navigate);
   const index = readingOrder.findIndex((p) => p.slug === page.slug);
   const previous = index > 0 ? readingOrder[index - 1] : null;

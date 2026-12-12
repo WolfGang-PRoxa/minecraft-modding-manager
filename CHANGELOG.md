@@ -7,7 +7,7 @@ recent to the oldest. The application shows the French version of this history i
 interface is in French, so its labels are quoted as they appear.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). To keep this file up to date, see
-[Suivi des changements](docs/developpement.md#suivi-des-changements) (French).
+[Suivi des changements](docs/development.md#change-tracking) (French).
 
 ## [Unreleased]
 
@@ -224,7 +224,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). To 
 - The application is now called **Modding Manager**: it now also manages mods, resource packs, shaders and plugins.
   The update carries everything over by itself, without asking anything: settings, connections, test results,
   installed modpacks, desktop shortcut and pins, and for a publisher, automatic updates and the connection to Claude
-  Code (see [Passage à la 2.0.0](docs/mises-a-jour.md#passage-à-la-200)). Its repository becomes
+  Code (see [Passage à la 2.0.0](docs/app-updates.md#moving-to-200)). Its repository becomes
   `WolfGang-PRoxa/minecraft-modding-manager` (the old address redirects to it).
 - Settings: the window is wider and lays out its sections side by side, in two columns, or three for a publisher on a
   large screen. It no longer needs to be scrolled to see everything.
@@ -276,7 +276,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). To 
   `WolfGang-PRoxa/minecraft-modpack-manager`. The update carries everything over by itself: the old application is
   removed, your settings, GitHub connection and installed modpacks are kept, and your shortcuts, taskbar pins, the
   scheduled task and the connection to Claude Code launch the new one (see
-  [Passage à la 1.9.0](docs/mises-a-jour.md#passage-à-la-200)).
+  [Passage à la 1.9.0](docs/app-updates.md#moving-to-200)).
 - The **Confidentialité et sécurité** help page lists every service the application contacts, and when.
 
 ## [1.8.3] - 2026-10-19

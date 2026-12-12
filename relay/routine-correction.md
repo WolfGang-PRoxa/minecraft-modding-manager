@@ -54,10 +54,12 @@ faire et le dire dans le résumé.
   l'aide de l'application) : ton impersonnel (ni tutoiement ni impératif : « Cliquer sur… », « le joueur », « le
   publieur »), seuls les libellés de l'interface, qui tutoient, cités tels quels ; liens relatifs (`page.md#ancre`) ;
   pas de HTML (chevrons entre accents graves). `npm run docs:check` le contrôle.
-- Interface et messages de l'application en français, en tutoyant l'utilisateur.
-- Avant de modifier le code, lire la section « Référence technique » de `docs/developpement.md` : rôle de chaque
+- Interface et messages de l'application en anglais par défaut et en français (`t()` et `src/locales/en.json` /
+  `fr.json`, mêmes clés), le français en tutoyant l'utilisateur. La documentation existe dans les deux langues
+  (`docs/` et `docs/fr/`) : un changement se reporte dans les deux.
+- Avant de modifier le code, lire la section « Référence technique » de `docs/fr/development.md` : rôle de chaque
   fichier, conventions des releases, faits constatés sur CurseForge et pièges connus (par exemple : `src/core` n'importe
-  jamais Electron, toute commande figure dans `docs/commandes.md`, aucune couleur codée en dur dans l'interface).
+  jamais Electron, toute commande figure dans `docs/commands.md`, aucune couleur codée en dur dans l'interface).
   Le dépôt n'a pas de `CLAUDE.md` : ces consignes en tiennent lieu, n'en créer aucun.
 - Ne pas toucher aux fichiers sensibles : `.github/`, `relay/`, `build/`, `scripts/`, `.claude/`, `CLAUDE.md`,
   `package.json`, `package-lock.json`, `.npmrc`, `electron-builder.yml`, `electron.vite.config.*`, `.gitattributes`.

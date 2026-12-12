@@ -19,7 +19,7 @@ Une nouvelle version s’annonce par une barre **en haut de la fenêtre**, sous 
 vue : « Nouvelle version disponible : 1.1.0 · tu utilises la 1.0.3 », avec la taille du téléchargement.
 
 - **Mettre à jour** lance la mise à jour.
-- **Nouveautés** montre ce que la nouvelle version apporte, avant de l’installer.
+- **Nouveautés** montre ce que la nouvelle version apporte, avant de l’installer, dans la langue de l’application.
 - **Plus tard** replie la barre en un petit rappel **Mise à jour** dans la barre de titre, jusqu’au prochain
   lancement. Un clic sur le rappel rouvre la proposition.
 
@@ -73,7 +73,7 @@ empreinte SHA-256 avant d’être lancé ; s’il ne correspond pas, l’install
 
 ## Voir les nouveautés
 
-L’historique des versions de l’application est dans l’aide, page [Nouveautés](../CHANGELOG.fr.md), et s’ouvre aussi
+L’historique des versions de l’application est dans l’aide, page [Nouveautés](../../CHANGELOG.fr.md), et s’ouvre aussi
 depuis **Paramètres → À propos → Nouveautés**. Pour chaque version : sa date et ses changements, rangés en
 **Ajouts**, **Améliorations**, **Corrections**, **Sécurité** et **Suppressions**.
 
@@ -113,7 +113,7 @@ demander, depuis la 1.9 comme depuis une version plus ancienne :
 
 > [!NOTE]
 > Un raccourci créé ailleurs que sur le bureau (avec **Autre emplacement…**) n’est pas retrouvé : il se recrée depuis
-> [Paramètres → Raccourci](parametres.md#raccourci). Si une épingle de la barre des tâches ne s’ouvre plus, la
+> [Paramètres → Raccourci](settings.md#raccourci). Si une épingle de la barre des tâches ne s’ouvre plus, la
 > détacher puis épingler de nouveau l’application.
 
 ## En cas de problème
@@ -124,4 +124,4 @@ l’application à jour ; si elle est encore ouverte, il propose d’abord de la
 [Relancer l’installeur](installation.md#relancer-linstalleur)).
 
 Les messages possibles sont détaillés dans
-[Dépannage](depannage.md#mise-à-jour-de-lapplication).
+[Dépannage](troubleshooting.md#mise-à-jour-de-lapplication).

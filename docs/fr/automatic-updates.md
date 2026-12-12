@@ -32,7 +32,7 @@ qui a passé les tests, attend aussi une validation, avec la raison.
 Pendant la partie de test, les fenêtres du jeu s’ouvrent derrière les autres, puis se ferment seules : la tâche
 planifiée de la nuit les ouvre aussi (le PC doit être allumé ou réveillé, sa session ouverte ou verrouillée).
 
-Il faut la clé de l’API CurseForge (voir [Compte CurseForge](parametres.md#compte-curseforge)), et le jeton d’auteur
+Il faut la clé de l’API CurseForge (voir [Compte CurseForge](settings.md#compte-curseforge)), et le jeton d’auteur
 pour publier sur CurseForge. Un fichier que l’auteur du mod réserve au téléchargement depuis CurseForge est pris sur
 le site de CurseForge, comme depuis un navigateur : sa page de téléchargement est ouverte dans une fenêtre cachée, et
 le fichier reçu n’est gardé que si son empreinte est celle publiée. Si le site ne l’envoie pas, la mise à jour est à
@@ -117,7 +117,7 @@ la mise à jour en attente de la carte. Si le dossier de l’essai a disparu aut
 ## La tâche planifiée
 
 Pour que les passages se fassent seuls, activer la tâche planifiée dans
-[Paramètres → Mises à jour automatiques](parametres.md#mises-à-jour-automatiques) : chaque jour, aux heures des
+[Paramètres → Mises à jour automatiques](settings.md#mises-à-jour-automatiques) : chaque jour, aux heures des
 calendriers des modpacks (et des passages ajoutés à venir), Windows lance l’application sans fenêtre, qui passe les
 modpacks dont le tour est venu. La tâche suit d’elle-même les calendriers : un calendrier changé dans l’application,
 dans un terminal ou par Claude change ses heures, sans rien réenregistrer. Une notification résume ensuite ce qui a
@@ -141,6 +141,6 @@ Il n’a accès qu’à des opérations en lecture : il ne change rien. Chaque a
 publieur. Si Claude Code ne répond pas (introuvable, connexion expirée, limite d’utilisation, délai de 10 minutes
 dépassé), la carte affiche **Analyse impossible** avec la raison, notée aussi dans le journal des opérations.
 
-Dans une session Claude Code connectée aux modpacks (voir [Claude Code et commandes](commandes.md)), il suffit aussi
+Dans une session Claude Code connectée aux modpacks (voir [Claude Code et commandes](commands.md)), il suffit aussi
 de lui demander « mets à jour tous mes modpacks » ou « pourquoi la mise à jour de X échoue ? » : il utilise les mêmes
 commandes `maintenance`.

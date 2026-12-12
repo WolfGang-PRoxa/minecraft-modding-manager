@@ -66,19 +66,19 @@ Quand le jeton expire, l’application l’indique (« GitHub refuse la connexio
 reconnecte-toi. ») : il suffit d’en créer un nouveau et de le coller à la place.
 
 > [!NOTE]
-> Le même compte sert à [signaler un problème](signalement.md) : un jeton limité au dépôt des modpacks ne peut pas
+> Le même compte sert à [signaler un problème](reporting.md) : un jeton limité au dépôt des modpacks ne peut pas
 > créer d’issue sur le dépôt de l’application. Le signalement s’ouvre alors dans le navigateur, déjà rempli.
 
 ## Les joueurs
 
 Les récepteurs suivent par défaut le dépôt `WolfGang-PRoxa/minecraft-modding-manager`. Pour une publication sur un
 autre dépôt, les joueurs doivent connaître son nom : ils le choisissent dans **Paramètres → Utilisation → Modpacks
-de** (voir [Suivre les modpacks d’un autre publieur](bibliotheque.md#suivre-les-modpacks-dun-autre-publieur)).
+de** (voir [Suivre les modpacks d’un autre publieur](library.md#suivre-les-modpacks-dun-autre-publieur)).
 
 Après chaque publication, l’application des joueurs trouve les nouveautés d’elle-même (toutes les 5 minutes par
 défaut, tant qu’elle tourne), ou tout de suite avec **Actualiser**. Une nouvelle version d’un modpack qu’ils ont
 installé s’installe alors d’elle-même, sauf s’ils ont désactivé la
-[mise à jour automatique des modpacks](bibliotheque.md#mise-à-jour-automatique).
+[mise à jour automatique des modpacks](library.md#mise-à-jour-automatique).
 
 ## Changer de dépôt ou revenir en récepteur
 

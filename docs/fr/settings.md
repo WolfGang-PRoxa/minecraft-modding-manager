@@ -7,7 +7,7 @@ Les sections **Dossier des contenus**, **Compte CurseForge**, **Compte Modrinth*
 automatiques** et **Claude Code et terminal** n’apparaissent qu’en mode publieur.
 
 Les sections sont rangées en deux colonnes, ou en trois en mode publieur sur un grand écran. Elles se suivent de haut
-en bas, colonne après colonne, dans cet ordre : l’application (utilisation, apparence, démarrage et mises à jour,
+en bas, colonne après colonne, dans cet ordre : l’application (utilisation, langue, apparence, démarrage et mises à jour,
 fenêtre à l’ouverture, raccourci, à propos), CurseForge (installation, dossier des instances), puis le Studio (dossier
 des contenus, mises à jour automatiques, Claude Code, comptes CurseForge, Modrinth et Hangar). Les colonnes sont
 équilibrées pour finir à la même hauteur. Seul le contenu défile : le titre **Paramètres** et son bouton de fermeture
@@ -19,20 +19,30 @@ Le rôle et le dépôt suivi. Deux onglets, **Récepteur** et **Publieur**, indi
 
 **En récepteur**, la ligne **Modpacks de** montre le dépôt dont la Bibliothèque affiche les modpacks. **Changer**
 permet d’en suivre un autre (voir
-[Suivre les modpacks d’un autre publieur](bibliotheque.md#suivre-les-modpacks-dun-autre-publieur)).
+[Suivre les modpacks d’un autre publieur](library.md#suivre-les-modpacks-dun-autre-publieur)).
 
 **En publieur**, la section montre :
 
 - **Dépôt GitHub des modpacks**, avec **Changer** pour en choisir un autre (le compte connecté doit pouvoir y
   publier) ;
 - **Compte GitHub** : le compte utilisé pour publier, et d’où vient la connexion (voir
-  [Connecter le compte GitHub](publieur.md#connecter-le-compte-github)) ;
+  [Connecter le compte GitHub](publisher.md#connecter-le-compte-github)) ;
 - **Aller au Studio**.
 
 Pour **passer en publieur**, cliquer sur l’onglet **Publieur** : le formulaire demande le dépôt et le compte GitHub
-(voir [Devenir publieur](publieur.md)). Pour **revenir en récepteur**, cliquer sur l’onglet **Récepteur** : l’onglet
+(voir [Devenir publieur](publisher.md)). Pour **revenir en récepteur**, cliquer sur l’onglet **Récepteur** : l’onglet
 Studio disparaît, la Bibliothèque s’affiche. Le dossier des contenus, la connexion GitHub et les releases ne sont pas
 touchés : repasser en publieur les retrouve.
+
+## Langue
+
+**Langue de l’interface** : anglais ou français. Le changement s’applique tout de suite, à la fenêtre, au menu de la
+zone de notification et à la ligne de commande (`mpm`), ainsi qu’à cette aide et aux réponses de Claude. Les dates
+suivent la langue (format britannique en anglais : jour/mois/année).
+
+La langue se choisit au premier lancement d’une nouvelle installation (voir
+[Installation et premier lancement](installation.md#le-premier-lancement)). Le contenu publié (noms, descriptions et
+notes des modpacks) n’est jamais traduit.
 
 ## Apparence
 
@@ -105,14 +115,14 @@ cours, quitter demande d’abord une confirmation.
 - **Mettre à jour les modpacks automatiquement** (activé par défaut) : une nouvelle version d’un modpack installé
   par l’application s’installe d’elle-même, fenêtre ouverte ou fermée, sauf pendant une partie lancée avec ce
   modpack. Désactivé, la mise à jour reste proposée par le bouton **Mettre à jour**. Voir
-  [Mise à jour automatique des modpacks](bibliotheque.md#mise-à-jour-automatique).
+  [Mise à jour automatique des modpacks](library.md#mise-à-jour-automatique).
   - **Vérifier les modpacks publiés** : intervalle entre deux vérifications, de chaque minute à toutes les 6 heures
     (toutes les 5 minutes par défaut). Il vaut même quand la mise à jour automatique est désactivée : les nouvelles
     versions apparaissent dans la Bibliothèque.
 - **Mettre l’application à jour automatiquement** (activé par défaut) : quand une nouvelle version est sortie,
   l’application l’installe d’elle-même au lancement, ou pendant qu’elle tourne en arrière-plan (fenêtre ouverte, elle
   attend sa fermeture), puis redémarre. Désactivé, la mise à jour reste proposée en haut de la fenêtre et s’installe
-  en un clic. Voir [Mises à jour de l’application](mises-a-jour.md#mise-à-jour-automatique).
+  en un clic. Voir [Mises à jour de l’application](app-updates.md#mise-à-jour-automatique).
   - **Vérifier les nouvelles versions de l’application** : intervalle entre deux vérifications, de chaque minute à
     toutes les 6 heures (toutes les 10 minutes par défaut). Le réveil du PC déclenche aussi une vérification.
 
@@ -175,14 +185,14 @@ Réservé aux publieurs. **Activer** crée la tâche planifiée de Windows qui f
 modpacks, les passages dont le tour est venu ; la section dit à quelles heures elle passe. Les heures se règlent dans
 le calendrier de chaque modpack, et la tâche les suit d’elle-même. **Réveiller le PC en veille** le sort de veille
 pour cela. **Enregistrer** change le réveil, **Retirer la tâche** la supprime. **Confier les échecs à Claude Code**
-fait analyser par Claude Code une mise à jour qui échoue aux tests. Voir [Mises à jour automatiques](automatique.md).
+fait analyser par Claude Code une mise à jour qui échoue aux tests. Voir [Mises à jour automatiques](automatic-updates.md).
 
 ## Claude Code et terminal
 
 Réservé aux publieurs. Indique si [Claude Code](https://claude.com/claude-code) est installé sur ce PC et s’il est
 connecté aux modpacks. **Connecter** (ou **Reconnecter**) inscrit l’application dans Claude Code : il peut alors
 créer, régler et publier les modpacks à la demande du publieur. La section rappelle aussi que les mêmes opérations
-existent dans un terminal (`mpm.cmd`). Voir [Claude Code et commandes](commandes.md).
+existent dans un terminal (`mpm.cmd`). Voir [Claude Code et commandes](commands.md).
 
 ## À propos
 
@@ -192,7 +202,7 @@ Le numéro de la version installée et sa date de publication.
   la fenêtre ; sinon, une notification confirme que l’application est à jour.
 - **Nouveautés** ouvre l’historique des versions de l’application.
 - **Documentation** ouvre cette aide.
-- **Signaler un problème** ouvre le formulaire de signalement (voir [Signaler un problème](signalement.md)).
+- **Signaler un problème** ouvre le formulaire de signalement (voir [Signaler un problème](reporting.md)).
 - **Dépôt GitHub** ouvre la page du projet dans le navigateur.
 
 ## La fenêtre
@@ -208,7 +218,7 @@ Le numéro de la version installée et sa date de publication.
   [Démarrage et mises à jour](#démarrage-et-mises-à-jour)). La quitter pendant une publication (ou une autre
   opération du Studio) demande d’abord une confirmation : **Continuer** la laisse se terminer, **Fermer quand même**
   l’interrompt, et ce qui n’était pas terminé sera repris à la publication suivante (voir
-  [Une opération à la fois](publication.md#une-opération-à-la-fois)).
+  [Une opération à la fois](publishing.md#une-opération-à-la-fois)).
 
 ## Raccourcis clavier
 

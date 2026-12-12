@@ -1,7 +1,7 @@
 // Recherche dans l'aide : chaque page est découpée en sections (une par titre), cherchées sans tenir compte des
 // accents ni des majuscules. Le corpus est petit : tout est fait en mémoire, à la première recherche.
-import { releaseHasChanges, stripComments, UNRELEASED } from '../../../shared/changelog';
-import { changelog, pages, releaseAnchor, type DocPage } from './content';
+import { releaseHasChanges, stripComments } from '../../../shared/changelog';
+import { docsContent, releaseAnchor, type DocPage } from './content';
 import { t } from '../lib/i18n';
 
 export interface SearchSection {
@@ -93,6 +93,7 @@ function docSections(page: DocPage): SearchSection[] {
 }
 
 function changelogSections(page: DocPage): SearchSection[] {
+  const { changelog, changelogLanguage } = docsContent();
   return changelog.releases
     .filter((release) => (release.version !== null || import.meta.env.DEV) && releaseHasChanges(release))
     .map((release) => ({
@@ -100,7 +101,7 @@ function changelogSections(page: DocPage): SearchSection[] {
       pageTitle: page.title,
       group: page.group,
       anchor: releaseAnchor(release),
-      heading: release.version ? t('common.versionNumber', { version: release.version }) : UNRELEASED,
+      heading: release.version ? t('common.versionNumber', { version: release.version }) : changelogLanguage.unreleased,
       text: markdownToText(
         [release.summary, ...release.sections.flatMap((section) => [section.title, ...section.items])].join('\n'),
       ),
@@ -114,10 +115,11 @@ interface IndexedSection {
   body: Folded;
 }
 
-let index: IndexedSection[] | null = null;
+/** Un index par langue de l'aide, construit à la première recherche dans cette langue. */
+const indexes = new Map<string, IndexedSection[]>();
 
 function buildIndex(): IndexedSection[] {
-  const sections = pages.flatMap((page) =>
+  const sections = docsContent().pages.flatMap((page) =>
     page.kind === 'doc' ? docSections(page) : page.kind === 'changelog' ? changelogSections(page) : [],
   );
   return sections.map((section) => ({
@@ -179,7 +181,12 @@ export function searchDocs(query: string, limit = 40): SearchHit[] {
   const phrase = normalize(query).replace(/\s+/g, ' ').trim();
   const terms = [...new Set(phrase.split(/[\s']+/).filter((term) => term.length >= 2 || /\d/.test(term)))];
   if (terms.length === 0) return [];
-  index ??= buildIndex();
+  const lang = docsContent().language;
+  let index = indexes.get(lang);
+  if (!index) {
+    index = buildIndex();
+    indexes.set(lang, index);
+  }
 
   const hits: SearchHit[] = [];
   for (const entry of index) {

@@ -2,10 +2,11 @@
 //
 //   npm run docs:check
 //
-// Le sommaire (docs/README.md) liste chaque page de docs/, chaque page commence par son titre, les liens mènent à
-// un fichier existant et à une ancre existante (calculée comme sur GitHub), le texte ne contient pas de HTML (que
-// l'application n'affiche pas), et l'historique des versions (CHANGELOG.fr.md et CHANGELOG.md) respecte son format,
-// les deux fichiers disant la même chose. Lancé par `npm run build`.
+// Le sommaire (docs/README.md en anglais, docs/fr/README.md en français) liste chaque page de son dossier, les deux
+// langues ont les mêmes pages, chaque page commence par son titre, les liens mènent à un fichier existant et à une
+// ancre existante (calculée comme sur GitHub), le texte ne contient pas de HTML (que l'application n'affiche pas), et
+// l'historique des versions (CHANGELOG.fr.md et CHANGELOG.md) respecte son format, les deux fichiers disant la même
+// chose. Lancé par `npm run build`.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
@@ -26,7 +27,6 @@ import {
 } from '../src/shared/docs';
 
 const root = process.cwd();
-const SUMMARY = 'docs/README.md';
 
 const c = {
   bold: (s: string) => `\x1b[1m${s}\x1b[0m`,
@@ -66,47 +66,74 @@ function anchorsOf(path: string): Set<string> {
   return anchors;
 }
 
-// Sommaire : chaque page listée existe, une seule fois.
-if (!exists(SUMMARY)) {
-  errors.push({ file: SUMMARY, message: 'sommaire introuvable.' });
-}
-const summary = exists(SUMMARY) ? parseSummary(read(SUMMARY)) : { title: '', intro: '', groups: [] };
-if (exists(SUMMARY) && !summary.title) errors.push({ file: SUMMARY, line: 1, message: 'titre (« # … ») manquant.' });
-if (exists(SUMMARY) && summary.groups.length === 0) {
-  errors.push({ file: SUMMARY, message: 'aucune rubrique (« ## … ») : l’aide n’aurait aucune page.' });
-}
+// L'aide existe en deux langues, avec les mêmes noms de fichiers : docs/ en anglais, docs/fr/ en français.
+const DOC_DIRS = ['docs', 'docs/fr'] as const;
 
 const pages = new Map<string, string>();
-for (const group of summary.groups) {
-  if (group.pages.length === 0) warnings.push({ file: SUMMARY, message: `rubrique « ${group.title} » sans page.` });
-  for (const page of group.pages) {
-    const target = resolveRepoPath(SUMMARY, splitHref(page.file).path);
-    if (!target || !target.toLowerCase().endsWith('.md') || !exists(target)) {
-      errors.push({ file: SUMMARY, message: `page « ${page.title} » introuvable : ${page.file}` });
-    } else if (pages.has(target)) {
-      errors.push({ file: SUMMARY, message: `page « ${page.title} » listée deux fois (${page.file}).` });
-    } else {
-      pages.set(target, page.title);
-      if (!page.description) warnings.push({ file: SUMMARY, message: `page « ${page.title} » sans description.` });
+const pagesByDir = new Map<string, string[]>();
+for (const dir of DOC_DIRS) {
+  const summaryPath = `${dir}/README.md`;
+  const listed: string[] = [];
+  pagesByDir.set(dir, listed);
+
+  // Sommaire : chaque page listée existe, une seule fois.
+  if (!exists(summaryPath)) {
+    errors.push({ file: summaryPath, message: 'sommaire introuvable.' });
+    continue;
+  }
+  const summary = parseSummary(read(summaryPath));
+  if (!summary.title) errors.push({ file: summaryPath, line: 1, message: 'titre (« # … ») manquant.' });
+  if (summary.groups.length === 0) {
+    errors.push({ file: summaryPath, message: 'aucune rubrique (« ## … ») : l’aide n’aurait aucune page.' });
+  }
+  for (const group of summary.groups) {
+    if (group.pages.length === 0)
+      warnings.push({ file: summaryPath, message: `rubrique « ${group.title} » sans page.` });
+    for (const page of group.pages) {
+      const target = resolveRepoPath(summaryPath, splitHref(page.file).path);
+      if (!target || !target.toLowerCase().endsWith('.md') || !exists(target)) {
+        errors.push({ file: summaryPath, message: `page « ${page.title} » introuvable : ${page.file}` });
+      } else if (pages.has(target)) {
+        errors.push({ file: summaryPath, message: `page « ${page.title} » listée deux fois (${page.file}).` });
+      } else {
+        pages.set(target, page.title);
+        listed.push(target);
+        if (!page.description)
+          warnings.push({ file: summaryPath, message: `page « ${page.title} » sans description.` });
+      }
+    }
+  }
+
+  // Chaque page du dossier figure au sommaire, sinon l'application ne l'afficherait pas.
+  for (const name of readdirSync(join(root, dir)).sort()) {
+    if (!name.toLowerCase().endsWith('.md') || name === 'README.md') continue;
+    if (!pages.has(`${dir}/${name}`)) {
+      errors.push({
+        file: `${dir}/${name}`,
+        message: `page absente du sommaire (${summaryPath}) : elle ne serait pas affichée dans l’application.`,
+      });
     }
   }
 }
 
-// Chaque page de docs/ figure au sommaire, sinon l'application ne l'afficherait pas.
-for (const name of exists('docs') ? readdirSync(join(root, 'docs')).sort() : []) {
-  if (!name.toLowerCase().endsWith('.md') || name === 'README.md') continue;
-  if (!pages.has(`docs/${name}`)) {
-    errors.push({
-      file: `docs/${name}`,
-      message: 'page absente du sommaire (docs/README.md) : elle ne serait pas affichée dans l’application.',
-    });
-  }
+// Les deux langues ont les mêmes pages (mêmes noms de fichiers), dans le même ordre : l'aide garde la page ouverte
+// quand on change de langue.
+const pageNames = (dir: string) =>
+  (pagesByDir.get(dir) ?? []).map((path) => (path.startsWith(`${dir}/`) ? path.slice(dir.length + 1) : path));
+const [english, french] = DOC_DIRS.map((dir) => pageNames(dir).map((name) => name.replace(/^(\.\.\/)+/, '')));
+const changelogName = (name: string) => /^CHANGELOG(\.fr)?\.md$/.test(name);
+const comparable = (names: string[]) => names.map((name) => (changelogName(name) ? 'CHANGELOG' : name)).join('\n');
+if (comparable(english) !== comparable(french)) {
+  errors.push({
+    file: 'docs/fr/README.md',
+    message: `le sommaire français ne liste pas les mêmes pages, dans le même ordre, que l’anglais (docs/README.md).`,
+  });
 }
 
 // Titres, HTML et liens de chaque fichier.
 // Le README du dépôt et ses traductions (README.fr.md…), en plus des pages de docs/.
 const readmes = readdirSync(root).filter((name) => /^README(\.[a-z-]+)?\.md$/i.test(name));
-const checked = [SUMMARY, ...pages.keys(), ...readmes].filter(exists);
+const checked = [...DOC_DIRS.map((dir) => `${dir}/README.md`), ...pages.keys(), ...readmes].filter(exists);
 let linkCount = 0;
 for (const file of checked) {
   const text = read(file);

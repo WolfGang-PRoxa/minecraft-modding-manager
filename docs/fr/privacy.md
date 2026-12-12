@@ -52,7 +52,7 @@ transmise à un autre système.
 ## Ce qui reste sur le PC
 
 - **Les réglages** et la **liste mise en cache**, dans `%APPDATA%\Modding Manager` (voir
-  [Fichiers et dossiers](fichiers.md)), et pour un publieur les serveurs, jeux et résultats des tests, dans
+  [Fichiers et dossiers](files.md)), et pour un publieur les serveurs, jeux et résultats des tests, dans
   `%LOCALAPPDATA%\Modding Manager`.
 - **La connexion GitHub** : le jeton est chiffré par Windows (DPAPI), avec une clé liée à la session Windows. Un
   autre compte Windows, ou une copie du fichier sur un autre PC, ne peut pas le relire. **Se déconnecter** le
@@ -112,8 +112,8 @@ dépôt public seront signés, après une approbation manuelle du mainteneur. La
 
 Un signalement devient une issue **publique** du dépôt de l’application. Il contient le texte saisi et, si elles
 sont jointes, les informations techniques affichées dans le formulaire avant l’envoi : versions de l’application et
-de Windows, rôle, dépôt suivi, état de CurseForge et modpacks installés. Elles ne contiennent ni chemin de dossier,
-ni nom de compte. Voir [Signaler un problème](signalement.md).
+de Windows, rôle, dépôt suivi, état de CurseForge, modpacks installés et langue de l’application. Elles ne contiennent ni chemin de dossier,
+ni nom de compte. Voir [Signaler un problème](reporting.md).
 
 Le mainteneur est prévenu par un service à lui, qui transmet le texte de l’issue (titre, description, derniers
 commentaires, nom du compte GitHub de son auteur) à une session Claude Code de son compte Anthropic, pour en évaluer

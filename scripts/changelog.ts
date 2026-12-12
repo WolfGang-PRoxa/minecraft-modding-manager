@@ -1,5 +1,6 @@
 // Suivi de l'historique des versions de l'application, tenu en deux langues qui disent la même chose :
-// CHANGELOG.fr.md (français, affiché par l'application et repris dans les notes de release) et CHANGELOG.md (anglais).
+// CHANGELOG.md (anglais) et CHANGELOG.fr.md (français), affichés par l'application selon sa langue et repris tous deux
+// dans les notes de release.
 //
 //   npm run changelog                       état : la section « Non publié » et les commits depuis la dernière
 //                                           version, mentionnés ou non dans chacun des deux fichiers
@@ -25,6 +26,7 @@ import {
   parseChangelog,
   referencedCommits,
   releaseHasChanges,
+  RELEASE_NOTES_HEADINGS,
   releaseNotesMarkdown,
   translateCategory,
   UNRELEASED,
@@ -468,8 +470,9 @@ function prepareVersion(version: string): void {
 }
 
 /**
- * Texte de la release GitHub : les nouveautés en français (que l'application relit, jusqu'au premier trait
- * horizontal), le mode d'emploi de l'installeur, puis les mêmes nouveautés en anglais.
+ * Texte de la release GitHub : les nouveautés en anglais, le mode d'emploi de l'installeur, puis « ## Français » et
+ * les mêmes en français. L'application relit la partie de sa langue, jusqu'au trait horizontal qui la termine (voir
+ * parseReleaseNotes).
  */
 function releaseNotes(version: string): void {
   const notes = new Map<ChangelogLanguage, string>();
@@ -485,16 +488,18 @@ function releaseNotes(version: string): void {
   const installer = `Modding-Manager-Setup-${version}.exe`;
   const history = (language: ChangelogLanguage) => `${APP_REPO_URL}/blob/${APP_TAG_PREFIX}${version}/${language.file}`;
   const body = [
+    notes.get(CHANGELOG_EN)!,
+    '---',
+    `Download **${installer}** below and run it. If Modding Manager (or Modpack Manager) is already installed, it offers this update itself at the top of its window.`,
+    'Windows may show "Windows protected your PC": click **More info**, then **Run anyway**.',
+    `[Full changelog](${history(CHANGELOG_EN)})`,
+    '---',
+    `## ${RELEASE_NOTES_HEADINGS.fr}`,
     notes.get(CHANGELOG_FR)!,
     '---',
     `Télécharge **${installer}** ci-dessous et lance-le. Si Modding Manager (ou Modpack Manager) est déjà installé, il propose lui-même cette mise à jour en haut de sa fenêtre.`,
     'Windows peut afficher « Windows a protégé votre ordinateur » : clique sur **Informations complémentaires**, puis **Exécuter quand même**.',
     `[Historique complet des versions](${history(CHANGELOG_FR)})`,
-    '---',
-    '## English',
-    notes.get(CHANGELOG_EN)!,
-    `Download **${installer}** below and run it. If Modding Manager (or Modpack Manager) is already installed, it offers this update itself at the top of its window. Windows may show "Windows protected your PC": click **More info**, then **Run anyway**.`,
-    `[Full changelog](${history(CHANGELOG_EN)})`,
   ].join('\n\n');
   if (args.sortie) {
     writeFileSync(join(root, args.sortie), `${body}\n`);

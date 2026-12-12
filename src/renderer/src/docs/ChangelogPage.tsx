@@ -13,10 +13,11 @@ import {
 } from 'lucide-react';
 import {
   CHANGELOG_CATEGORIES,
-  CHANGELOG_FR,
+  CHANGELOG_EN,
   parseReleaseNotes,
   releaseHasChanges,
-  UNRELEASED,
+  translateCategory,
+  type ChangelogCategory,
   type ChangelogRelease,
   type ChangelogSection,
 } from '../../../shared/changelog';
@@ -25,13 +26,15 @@ import { compareVersions } from '../../../shared/releases';
 import { Button } from '../components/Button';
 import { formatDate } from '../lib/format';
 import { useStore } from '../store';
-import { changelog, releaseAnchor, type DocLink } from './content';
+import { docsContent, releaseAnchor, type DocLink } from './content';
 import { DocMarkdown } from './DocMarkdown';
 import { useDocs } from './store';
 import { APP_NAME } from '../../../shared/config';
-import { t } from '../lib/i18n';
+import { language, t } from '../lib/i18n';
 
-const CATEGORY_STYLES: Record<string, { icon: LucideIcon; accent: string; chip: string }> = {
+type CategoryStyle = { icon: LucideIcon; accent: string; chip: string };
+
+const STYLES: Record<ChangelogCategory, CategoryStyle> = {
   Ajouts: { icon: Sparkles, accent: 'text-grass-300', chip: 'bg-grass-400/15 text-grass-300 ring-grass-400/30' },
   Améliorations: { icon: TrendingUp, accent: 'text-sky-300', chip: 'bg-sky-400/15 text-sky-300 ring-sky-400/30' },
   Corrections: { icon: Wrench, accent: 'text-amber-glow', chip: 'bg-amber-glow/15 text-amber-glow ring-amber-glow/35' },
@@ -44,7 +47,16 @@ const CATEGORY_STYLES: Record<string, { icon: LucideIcon; accent: string; chip: 
 };
 const OTHER_CATEGORY = { icon: Tag, accent: 'text-ink-200', chip: 'bg-tint/[0.06] text-ink-200 ring-tint/10' };
 
-const CHANGELOG_PATH = CHANGELOG_FR.file;
+/** Style de chaque rubrique, sous son titre français et anglais (« Ajouts », « Added »). */
+const CATEGORY_STYLES: Record<string, CategoryStyle> = Object.fromEntries(
+  CHANGELOG_CATEGORIES.flatMap((category) => [
+    [category, STYLES[category]],
+    [translateCategory(category, CHANGELOG_EN), STYLES[category]],
+  ]),
+);
+
+/** Fichier de l'historique affiché (CHANGELOG.md ou CHANGELOG.fr.md), d'où partent ses liens. */
+const changelogPath = () => docsContent().changelogLanguage.file;
 const releaseUrl = (version: string) => `${APP_REPO_URL}/releases/tag/app-v${version}`;
 const asList = (items: string[]) => items.map((item) => `- ${item.replace(/\n/g, '\n  ')}`).join('\n');
 
@@ -80,7 +92,7 @@ function Sections({
               </h3>
               <DocMarkdown
                 markdown={asList(section.items)}
-                path={CHANGELOG_PATH}
+                path={changelogPath()}
                 onLink={onLink}
                 className="changelog-items"
               />
@@ -123,7 +135,9 @@ function ReleaseEntry({
           {version ? t('common.versionNumber', { version }) : t('docs.nextVersion')}
         </h2>
         {release.date && <time className="text-sm text-ink-400">{formatDate(`${release.date}T12:00:00`)}</time>}
-        {version === null && <Pill className="bg-tint/[0.06] text-ink-300 ring-tint/10">{UNRELEASED}</Pill>}
+        {version === null && (
+          <Pill className="bg-tint/[0.06] text-ink-300 ring-tint/10">{docsContent().changelogLanguage.unreleased}</Pill>
+        )}
         {current && <Pill className="bg-grass-400/15 text-grass-300 ring-grass-400/30">{t('docs.version')}</Pill>}
         {fresh && <Pill className="bg-sky-400/15 text-sky-300 ring-sky-400/30">{t('docs.new')}</Pill>}
         {version && (
@@ -140,7 +154,7 @@ function ReleaseEntry({
         )}
       </header>
       {release.summary && (
-        <DocMarkdown markdown={release.summary} path={CHANGELOG_PATH} onLink={onLink} className="mt-2" />
+        <DocMarkdown markdown={release.summary} path={changelogPath()} onLink={onLink} className="mt-2" />
       )}
       <Sections sections={release.sections} filter={filter} onLink={onLink} />
     </section>
@@ -154,7 +168,7 @@ function AvailableUpdate({ onLink }: { onLink: (link: DocLink) => void }) {
   const installing = useStore((s) => s.busyId !== null);
   const install = useStore((s) => s.installAppUpdate);
   const notes = useMemo(
-    () => (update?.releases ?? []).map((release) => ({ release, notes: parseReleaseNotes(release.notes) })),
+    () => (update?.releases ?? []).map((release) => ({ release, notes: parseReleaseNotes(release.notes, language()) })),
     [update],
   );
   if (!update) return null;
@@ -190,7 +204,7 @@ function AvailableUpdate({ onLink }: { onLink: (link: DocLink) => void }) {
           {parsed.sections.length > 0 ? (
             <>
               {parsed.summary && (
-                <DocMarkdown markdown={parsed.summary} path={CHANGELOG_PATH} onLink={onLink} className="mt-2" />
+                <DocMarkdown markdown={parsed.summary} path={changelogPath()} onLink={onLink} className="mt-2" />
               )}
               <Sections sections={parsed.sections} filter={null} onLink={onLink} />
             </>
@@ -213,17 +227,18 @@ function AvailableUpdate({ onLink }: { onLink: (link: DocLink) => void }) {
   );
 }
 
-/** Page « Nouveautés » de l'aide : l'historique des versions de l'application (CHANGELOG.fr.md). */
+/** Page « Nouveautés » de l'aide : l'historique des versions de l'application (CHANGELOG.md, ou CHANGELOG.fr.md en français). */
 export function ChangelogPage({ title, onLink }: { title: string; onLink: (link: DocLink) => void }) {
   const appVersion = useStore((s) => s.appVersion);
   const updatedFrom = useDocs((s) => s.updatedFrom);
   const [filter, setFilter] = useState<string | null>(null);
 
   // « Non publié » n'est montré qu'en développement : c'est le brouillon de la prochaine version.
+  const { changelog, changelogLanguage } = docsContent();
   const releases = changelog.releases.filter(
     (release) => releaseHasChanges(release) && (release.version !== null || import.meta.env.DEV),
   );
-  const categories = CHANGELOG_CATEGORIES.filter((category) =>
+  const categories = changelogLanguage.categories.filter((category) =>
     releases.some((release) =>
       release.sections.some((section) => section.title === category && section.items.length > 0),
     ),

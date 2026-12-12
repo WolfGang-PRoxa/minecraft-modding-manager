@@ -10,7 +10,7 @@ leurs modpacks, mods, packs de ressources, shaders et plugins de serveur avec le
 (GitHub, CurseForge, Modrinth, Hangar).
 
 **[Télécharger la dernière version](https://github.com/WolfGang-PRoxa/minecraft-modding-manager/releases/latest)**
-· [Documentation](docs/README.md) · [Nouveautés](CHANGELOG.fr.md)
+· [Documentation](docs/fr/README.md) · [Nouveautés](CHANGELOG.fr.md)
 
 ## Fonctionnalités
 
@@ -32,7 +32,8 @@ leurs modpacks, mods, packs de ressources, shaders et plugins de serveur avec le
 - **Aide intégrée** (`F1`) : toute la documentation et l'historique des versions, avec une recherche.
 - **Signalement d'un problème** depuis l'application, transmis au mainteneur.
 
-L'application et sa documentation sont en français.
+L'application et sa documentation existent en anglais et en français : la langue se choisit au premier lancement
+(anglais par défaut, français proposé quand Windows est en français) et se change à tout moment dans les paramètres.
 
 ## Installation
 
@@ -43,11 +44,11 @@ L'application et sa documentation sont en français.
    [Politique de signature du code](#politique-de-signature-du-code)) : Windows affiche « Windows a protégé votre
    ordinateur ». Cliquer sur **Informations complémentaires**, puis **Exécuter quand même**. L'installeur ne se
    télécharge que depuis cette page.
-3. Au premier lancement, choisir **Récepteur** (le choix par défaut), pour recevoir les modpacks publiés sur ce dépôt.
+3. Au premier lancement, choisir la langue, puis **Récepteur** (le choix par défaut), pour recevoir les modpacks publiés sur ce dépôt.
 4. Dans la bibliothèque, cliquer sur **Installer** : le modpack apparaît dans CurseForge, onglet Minecraft.
 
 L'application s'installe pour le compte Windows en cours, sans droits d'administrateur. Le détail est dans
-[Installation et premier lancement](docs/installation.md) ; en cas de souci, voir le [Dépannage](docs/depannage.md).
+[Installation et premier lancement](docs/fr/installation.md) ; en cas de souci, voir le [Dépannage](docs/fr/troubleshooting.md).
 La désinstallation se fait depuis les paramètres de Windows (**Applications → Applications installées → Modding
 Manager → Désinstaller**).
 
@@ -57,7 +58,7 @@ L'application cherche elle-même ses nouvelles versions (toutes les 10 minutes p
 automatiquement pendant qu'elle tourne en arrière-plan ; fenêtre ouverte, la mise à jour est proposée en haut de la
 fenêtre, avec ses nouveautés. Les modpacks installés se mettent aussi à jour d'eux-mêmes, en gardant mondes et
 réglages. Les deux se désactivent dans **Paramètres → Démarrage et mises à jour**. Le détail est dans
-[Mises à jour](docs/mises-a-jour.md).
+[Mises à jour](docs/fr/app-updates.md).
 
 ## Emplacement des données
 
@@ -68,22 +69,24 @@ réglages. Les deux se désactivent dans **Paramètres → Démarrage et mises �
   `%LOCALAPPDATA%\Modding Manager`.
 - Modpacks installés : un dossier par profil dans le dossier `Instances` de CurseForge.
 
-La liste complète est dans [Fichiers et dossiers](docs/fichiers.md).
+La liste complète est dans [Fichiers et dossiers](docs/fr/files.md).
 
 ## Documentation
 
-La documentation est intégrée à l'application (bouton **Aide** de la barre de titre, ou `F1`) et se lit aussi ici :
+La documentation est intégrée à l'application (bouton **Aide** de la barre de titre, ou `F1`), dans la langue de
+l'application, et se lit aussi ici (aussi [en anglais](docs/README.md)) :
 
-- **Bien démarrer** : [Présentation](docs/presentation.md) · [Installation et premier lancement](docs/installation.md)
-- **Jouer** : [La bibliothèque](docs/bibliotheque.md) · [CurseForge](docs/curseforge.md)
-- **Publier** : [Devenir publieur](docs/publieur.md) · [Le Studio](docs/studio.md) ·
-  [Préparer une version](docs/versions.md) · [Publier et supprimer](docs/publication.md) ·
-  [Claude Code et commandes](docs/commandes.md)
-- **L'application** : [Paramètres](docs/parametres.md) · [Mises à jour](docs/mises-a-jour.md) ·
-  [Signaler un problème](docs/signalement.md) · [Nouveautés](CHANGELOG.fr.md)
-- **Référence** : [Dépannage](docs/depannage.md) · [Fichiers et dossiers](docs/fichiers.md) ·
-  [Confidentialité et sécurité](docs/confidentialite.md) · [Glossaire](docs/glossaire.md)
-- **Développement** : [architecture, commandes, suivi des changements](docs/developpement.md)
+- **Bien démarrer** : [Présentation](docs/fr/overview.md) · [Installation et premier lancement](docs/fr/installation.md)
+- **Jouer** : [La bibliothèque](docs/fr/library.md) · [CurseForge](docs/fr/curseforge.md)
+- **Publier** : [Devenir publieur](docs/fr/publisher.md) · [Le Studio](docs/fr/studio.md) ·
+  [Préparer une version](docs/fr/versions.md) · [Réglages des versions](docs/fr/version-settings.md) ·
+  [Publier et supprimer](docs/fr/publishing.md) · [Mises à jour automatiques](docs/fr/automatic-updates.md) ·
+  [Claude Code et commandes](docs/fr/commands.md)
+- **L'application** : [Paramètres](docs/fr/settings.md) · [Mises à jour](docs/fr/app-updates.md) ·
+  [Signaler un problème](docs/fr/reporting.md) · [Nouveautés](CHANGELOG.fr.md)
+- **Référence** : [Dépannage](docs/fr/troubleshooting.md) · [Fichiers et dossiers](docs/fr/files.md) ·
+  [Confidentialité et sécurité](docs/fr/privacy.md) · [Glossaire](docs/fr/glossary.md)
+- **Développement** : [architecture, commandes, suivi des changements](docs/fr/development.md)
 
 ## Développement
 
@@ -102,7 +105,7 @@ npm run build:win        # installeur local dans dist/
 ```
 
 L'organisation du code, les règles de la documentation, le suivi des changements et les moyens de tester sans
-risque sont décrits dans [docs/developpement.md](docs/developpement.md).
+risque sont décrits dans [docs/developpement.md](docs/fr/development.md).
 
 ### Publier une nouvelle version de l'application
 
@@ -120,8 +123,8 @@ risque sont décrits dans [docs/developpement.md](docs/developpement.md).
    ```
 
 GitHub Actions vérifie que la version figure dans l'historique, construit l'installeur, le fait signer une fois la
-signature en place (voir ci-dessous) et crée la release, avec les notes de la version tirées de `CHANGELOG.fr.md` et
-`CHANGELOG.md`. Les applications déjà
+signature en place (voir ci-dessous) et crée la release, avec les notes de la version tirées de `CHANGELOG.md` et
+`CHANGELOG.fr.md`. Les applications déjà
 installées proposent alors la nouvelle version en haut de leur fenêtre, avec ses nouveautés, et se mettent à jour en
 un clic.
 
@@ -197,6 +200,6 @@ formulaire. Le bouton « Offrir un café » ouvre seulement une page dans le nav
 
 Aucune autre information n'est transmise à un autre système. L'application ne change rien à la configuration du PC
 sans demande explicite (raccourci, tâche planifiée des mises à jour automatiques, connexion de Claude Code). Le
-détail est dans [Confidentialité et sécurité](docs/confidentialite.md).
+détail est dans [Confidentialité et sécurité](docs/fr/privacy.md).
 
 Licence : [MIT](LICENSE).

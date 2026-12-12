@@ -30,7 +30,7 @@ L’aperçu peut afficher ces avertissements :
 - un modpack **n’aura plus aucune version** : il disparaîtra de l’application des joueurs ;
 - une version contient des **fichiers exclus** dans les réglages du modpack : ils partiraient avec elle. Fermer
   l’aperçu et utiliser **Retirer du zip** sur la ligne de la version (voir
-  [Un zip qui contient des fichiers exclus](reglages.md#un-zip-qui-contient-des-fichiers-exclus)) ;
+  [Un zip qui contient des fichiers exclus](version-settings.md#un-zip-qui-contient-des-fichiers-exclus)) ;
 - une version **n’a pas été testée**, ou ses derniers tests ont échoué (voir
   [Tester un profil](studio.md#tester-un-profil)) ;
 - le dossier **ne contient aucun modpack** alors que GitHub en a : publier supprimerait tout. Vérifier que le dossier
@@ -48,7 +48,7 @@ Pour chaque version, le Studio crée une release GitHub :
 | Fichiers | `<id>-<N>.zip` (le contenu de l’instance), `modpack.json` (sa description) et, s’il y en a une, `cover.png` (ou `.jpg`, `.webp`) |
 
 La release n’est jamais marquée « Latest » sur GitHub : cette place revient à l’installeur de l’application. Le
-détail de `modpack.json` est dans [Fichiers et dossiers](fichiers.md#format-dune-release-de-modpack).
+détail de `modpack.json` est dans [Fichiers et dossiers](files.md#format-dune-release-de-modpack).
 
 Une release n’est jamais visible à moitié : elle est créée en brouillon, ses fichiers sont envoyés, puis elle est
 publiée d’un coup. Un fichier remplacé est d’abord envoyé sous un autre nom, puis échangé avec l’ancien. Un envoi
@@ -59,15 +59,15 @@ est signalé (« Brouillon abandonné sur GitHub ») et supprimé à la publicat
 
 Une version déjà publiée est mise à jour quand :
 
-| Changement                                                                                           | Ce qui est envoyé                        |
-| ---------------------------------------------------------------------------------------------------- | ---------------------------------------- |
-| Le contenu du zip a changé                                                                           | Le zip, puis `modpack.json`              |
-| Le zip manque ou est incomplet sur GitHub                                                            | Le zip, puis `modpack.json`              |
-| L’image a changé                                                                                     | L’image, puis `modpack.json`             |
-| Le nom ou la description a changé                                                                    | `modpack.json` et le titre de la release |
-| Les mods désactivés ou l’option des configurations ont changé ([réglages des versions](reglages.md)) | `modpack.json`                           |
-| Les notes ont changé                                                                                 | Le texte de la release                   |
-| Des fichiers en trop sont sur la release                                                             | Ils sont retirés                         |
+| Changement                                                                                                   | Ce qui est envoyé                        |
+| ------------------------------------------------------------------------------------------------------------ | ---------------------------------------- |
+| Le contenu du zip a changé                                                                                   | Le zip, puis `modpack.json`              |
+| Le zip manque ou est incomplet sur GitHub                                                                    | Le zip, puis `modpack.json`              |
+| L’image a changé                                                                                             | L’image, puis `modpack.json`             |
+| Le nom ou la description a changé                                                                            | `modpack.json` et le titre de la release |
+| Les mods désactivés ou l’option des configurations ont changé ([réglages des versions](version-settings.md)) | `modpack.json`                           |
+| Les notes ont changé                                                                                         | Le texte de la release                   |
+| Des fichiers en trop sont sur la release                                                                     | Ils sont retirés                         |
 
 Les versions publiées avant que l’application sache reconnaître un modpack à ses mods reçoivent aussi leur
 « empreinte des mods » : seul leur `modpack.json` est renvoyé.
@@ -156,7 +156,7 @@ Fermer la fenêtre pendant une publication, ou une autre opération du Studio, d
 ## Publier sur CurseForge
 
 Un modpack peut être publié sur GitHub, sur CurseForge, ou les deux. Il faut d’abord créer son projet une fois sur le
-site de CurseForge, et enregistrer le jeton d’auteur ([Compte CurseForge](parametres.md#compte-curseforge)).
+site de CurseForge, et enregistrer le jeton d’auteur ([Compte CurseForge](settings.md#compte-curseforge)).
 
 Sur la carte du modpack, la ligne **Publié sur…** dit où il est publié. **Publier aussi sur CurseForge** demande
 l’adresse de la page du projet (ou son numéro) et le lie au modpack. Pour un projet qui a déjà des versions, la

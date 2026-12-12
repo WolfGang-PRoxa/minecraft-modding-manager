@@ -6,7 +6,7 @@ Toutes les évolutions notables de Modding Manager (Modpack Manager jusqu’à l
 1.0.5), de la plus récente à la plus ancienne. L’application affiche le même historique dans **Aide → Nouveautés**.
 
 Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Pour tenir ce fichier à jour, voir
-[Suivi des changements](docs/developpement.md#suivi-des-changements).
+[Suivi des changements](docs/fr/development.md#suivi-des-changements).
 
 ## [Non publié]
 
@@ -229,7 +229,7 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Pour te
   ressources, les shaders et les plugins. La mise à jour reprend tout d’elle-même, sans rien demander : réglages,
   connexions, résultats des tests, modpacks installés, raccourci du bureau et épingles, et pour un publieur, les mises
   à jour automatiques et la connexion à Claude Code (voir
-  [Passage à la 2.0.0](docs/mises-a-jour.md#passage-à-la-200)). Son dépôt devient
+  [Passage à la 2.0.0](docs/fr/app-updates.md#passage-à-la-200)). Son dépôt devient
   `WolfGang-PRoxa/minecraft-modding-manager` (l’ancienne adresse redirige vers lui).
 - Paramètres : la fenêtre est plus large et range ses sections côte à côte, en deux colonnes, ou trois pour un
   publieur sur un grand écran. Il n’y a plus besoin de la faire défiler pour tout voir.
@@ -281,7 +281,7 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Pour te
   `WolfGang-PRoxa/minecraft-modpack-manager`. La mise à jour reprend tout d’elle-même : l’ancienne application est
   retirée, tes réglages, ta connexion GitHub et tes modpacks installés sont gardés, et tes raccourcis, tes épingles de
   la barre des tâches, la tâche planifiée et la connexion à Claude Code lancent la nouvelle (voir
-  [Passage à la 1.9.0](docs/mises-a-jour.md#passage-à-la-200)).
+  [Passage à la 1.9.0](docs/fr/app-updates.md#passage-à-la-200)).
 - La page **Confidentialité et sécurité** de l’aide liste tous les services que l’application contacte, et quand.
 
 ## [1.8.3] - 2026-10-19

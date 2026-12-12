@@ -5,7 +5,7 @@ import { t } from '../../shared/i18n';
 
 export const status = command({
   name: 'status',
-  summary: 'Overall status: contents folder, GitHub sign-in, modpacks, what is waiting to be organized or published.',
+  summary: 'Overall status: contents folder, GitHub sign-in, modpacks, what is waiting to be organised or published.',
   description: 'Call first. refresh reads GitHub again (otherwise the GitHub state may be “unchecked”).',
   params: z.object({ refresh: z.boolean().optional().describe('Read GitHub again.') }),
   kind: 'read',

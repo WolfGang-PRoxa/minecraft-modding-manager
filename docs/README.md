@@ -1,47 +1,48 @@
-# Documentation de Modding Manager
+# Modding Manager documentation
 
-Modding Manager installe en un clic, directement dans CurseForge, les modpacks Minecraft publiés sur GitHub, et
-les garde à jour. Ses auteurs les publient avec le Studio, dans la même application.
+Modding Manager installs Minecraft modpacks published on GitHub straight into CurseForge in one click, and keeps them
+up to date. Their authors publish them with the Studio, in the same app.
 
-Cette documentation est aussi intégrée à l’application : bouton **Aide** de la barre de titre, ou touche `F1`.
+This documentation is also built into the app: **Help** button in the title bar, or the `F1` key. It exists in English
+and in French, and follows the language chosen in the app.
 
-## Bien démarrer
+## Getting started
 
-- [Présentation](presentation.md) : ce que fait l’application, pour qui, et comment elle fonctionne.
-- [Installation et premier lancement](installation.md) : installer l’application, choisir son rôle, la désinstaller.
+- [Overview](overview.md): what the app does, who it is for, and how it works.
+- [Installation and first launch](installation.md): installing the app, choosing your role, uninstalling it.
 
-## Jouer
+## Playing
 
-- [La bibliothèque](bibliotheque.md) : parcourir les modpacks, les installer, les mettre à jour, changer de version.
-- [CurseForge](curseforge.md) : détection, dossier des instances, relance de CurseForge.
+- [The Library](library.md): browsing modpacks, installing them, updating them, switching versions.
+- [CurseForge](curseforge.md): detection, instances folder, restarting CurseForge.
 
-## Publier
+## Publishing
 
-- [Devenir publieur](publieur.md) : le dépôt GitHub des modpacks et le compte qui publie.
-- [Le Studio](studio.md) : le dossier des contenus et l’écran du Studio.
-- [Préparer une version](versions.md) : créer ou déposer un zip, le ranger, écrire ses notes, choisir l’image.
-- [Réglages des versions](reglages.md) : fichiers jamais publiés, mods désactivés chez les joueurs, configurations
-  gardées.
-- [Publier et supprimer](publication.md) : mettre les releases GitHub en accord avec le dossier.
-- [Mises à jour automatiques](automatique.md) : mettre à jour, tester et publier les modpacks seuls, à leur rythme.
-- [Claude Code et commandes](commandes.md) : confier la gestion des modpacks à Claude Code, ou les gérer depuis un
+- [Becoming a publisher](publisher.md): the GitHub repository of the modpacks and the account that publishes.
+- [The Studio](studio.md): the contents folder and the Studio screen.
+- [Preparing a version](versions.md): creating or dropping a zip, organising it, writing its notes, choosing the
+  image.
+- [Version settings](version-settings.md): files never published, mods disabled for players, kept configurations.
+- [Publishing and deleting](publishing.md): bringing the GitHub releases in line with the folder.
+- [Automatic updates](automatic-updates.md): updating, testing and publishing modpacks on their own, at their own
+  pace.
+- [Claude Code and commands](commands.md): handing modpack management over to Claude Code, or running it from a
   terminal.
 
-## L’application
+## The app
 
-- [Paramètres](parametres.md) : chaque réglage, la fenêtre et les raccourcis clavier.
-- [Mises à jour de l’application](mises-a-jour.md) : comment l’application se tient à jour.
-- [Signaler un problème](signalement.md) : décrire un problème ou proposer une idée.
-- [Nouveautés](../CHANGELOG.fr.md) : l’historique des versions de l’application.
+- [Settings](settings.md): every setting, the window and keyboard shortcuts.
+- [App updates](app-updates.md): how the app keeps itself up to date.
+- [Reporting a problem](reporting.md): describing a problem or suggesting an idea.
+- [What’s new](../CHANGELOG.md): the version history of the app.
 
-## Référence
+## Reference
 
-- [Dépannage](depannage.md) : les messages d’erreur, leur cause et leur solution.
-- [Fichiers et dossiers](fichiers.md) : où l’application range ses données, et le format des releases.
-- [Confidentialité et sécurité](confidentialite.md) : ce qui est envoyé, à qui, et comment c’est protégé.
-- [Glossaire](glossaire.md) : les termes employés dans l’application et dans cette documentation.
+- [Troubleshooting](troubleshooting.md): error messages, their cause and their solution.
+- [Files and folders](files.md): where the app keeps its data, and the format of releases.
+- [Privacy and security](privacy.md): what is sent, to whom, and how it is protected.
+- [Glossary](glossary.md): the terms used in the app and in this documentation.
 
-## Développement
+## Development
 
-- [Développement](developpement.md) : architecture, commandes, documentation, suivi des changements et publication
-  d’une version.
+- [Development](development.md): architecture, commands, documentation, change tracking and releasing a version.
