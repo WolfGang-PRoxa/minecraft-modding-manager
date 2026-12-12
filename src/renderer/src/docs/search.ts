@@ -2,6 +2,7 @@
 // accents ni des majuscules. Le corpus est petit : tout est fait en mémoire, à la première recherche.
 import { releaseHasChanges, stripComments, UNRELEASED } from '../../../shared/changelog';
 import { changelog, pages, releaseAnchor, type DocPage } from './content';
+import { t } from '../lib/i18n';
 
 export interface SearchSection {
   slug: string;
@@ -99,7 +100,7 @@ function changelogSections(page: DocPage): SearchSection[] {
       pageTitle: page.title,
       group: page.group,
       anchor: releaseAnchor(release),
-      heading: release.version ? `Version ${release.version}` : UNRELEASED,
+      heading: release.version ? t('common.versionNumber', { version: release.version }) : UNRELEASED,
       text: markdownToText(
         [release.summary, ...release.sections.flatMap((section) => [section.title, ...section.items])].join('\n'),
       ),

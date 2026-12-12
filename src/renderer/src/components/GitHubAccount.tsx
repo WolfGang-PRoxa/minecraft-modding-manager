@@ -2,14 +2,23 @@ import { useEffect, useState } from 'react';
 import { Copy, ExternalLink, KeyRound, LoaderCircle, LogIn, LogOut, UserRound } from 'lucide-react';
 import type { AuthApi, AuthStatus, CredentialSource, DeviceLogin } from '../../../shared/types';
 import { Button } from './Button';
+import { t } from '../lib/i18n';
 
 const TOKEN_URL = 'https://github.com/settings/personal-access-tokens/new';
 
 const SOURCES: Record<CredentialSource, string> = {
-  login: 'connexion faite dans l’application',
-  gh: 'session GitHub CLI de ce PC',
-  env: 'variable GITHUB_TOKEN',
-  dotenv: 'fichier .env',
+  get login() {
+    return t('github.signMadeApplication');
+  },
+  get gh() {
+    return t('github.pcSGithubCli');
+  },
+  get env() {
+    return t('github.githubTokenVariable');
+  },
+  get dotenv() {
+    return t('github.envFile');
+  },
 };
 
 const inputClass =
@@ -115,7 +124,7 @@ export function GitHubAccount({ api, openLink, onChange, promptLogin = false }: 
   if (!status) {
     return (
       <div className="flex items-center gap-3 text-sm text-ink-400">
-        <LoaderCircle size={16} className="animate-spin" /> Vérification de la connexion GitHub…
+        <LoaderCircle size={16} className="animate-spin" /> {t('github.checkingGithubConnection')}
       </div>
     );
   }
@@ -132,34 +141,32 @@ export function GitHubAccount({ api, openLink, onChange, promptLogin = false }: 
           {account ? (
             <>
               <p className="truncate text-sm font-semibold text-ink-100">{account.login}</p>
-              <p className="truncate text-xs text-ink-400">Connecté via la {SOURCES[account.source]}</p>
+              <p className="truncate text-xs text-ink-400">
+                {t('github.connectedVia', { value: SOURCES[account.source] })}
+              </p>
             </>
           ) : (
             <>
-              <p className="text-sm font-semibold text-ink-100">Pas connecté à GitHub</p>
-              <p className="text-xs text-ink-400">
-                {status.error ?? 'Connecte-toi pour prouver que tu peux publier sur ton dépôt.'}
-              </p>
+              <p className="text-sm font-semibold text-ink-100">{t('github.notConnectedGithub')}</p>
+              <p className="text-xs text-ink-400">{status.error ?? t('github.signProveCanPublish')}</p>
             </>
           )}
         </div>
         {account?.source === 'login' && (
           <Button size="sm" variant="ghost" icon={LogOut} disabled={busy} onClick={() => void logout()}>
-            Se déconnecter
+            {t('github.signOut')}
           </Button>
         )}
         {account && account.source !== 'login' && mode === 'idle' && !promptLogin && (
           <Button size="sm" variant="ghost" onClick={() => setMode('choose')}>
-            Utiliser un autre compte
+            {t('github.useAnotherAccount')}
           </Button>
         )}
       </div>
 
       {showLogin && mode === 'device' && device && (
         <div className="rounded-xl bg-grass-400/[0.07] px-5 py-4 ring-1 ring-inset ring-grass-400/25">
-          <p className="text-sm text-ink-200">
-            Sur la page GitHub qui vient de s’ouvrir, saisis ce code puis autorise l’application :
-          </p>
+          <p className="text-sm text-ink-200">{t('github.githubPageJustOpened')}</p>
           <div className="mt-3 flex flex-wrap items-center gap-3">
             <span className="rounded-lg bg-ink-950/70 px-4 py-2 font-mono text-2xl font-bold tracking-[0.2em] text-grass-300 select-text">
               {device.userCode}
@@ -169,18 +176,18 @@ export function GitHubAccount({ api, openLink, onChange, promptLogin = false }: 
               icon={Copy}
               onClick={() => void navigator.clipboard?.writeText(device.userCode).catch(() => {})}
             >
-              Copier
+              {t('github.copy')}
             </Button>
             <Button size="sm" variant="ghost" icon={ExternalLink} onClick={() => openLink(device.verificationUri)}>
-              Rouvrir la page
+              {t('github.reopenPage')}
             </Button>
           </div>
           <div className="mt-3 flex items-center justify-between gap-3">
             <p className="flex items-center gap-2 text-xs text-ink-400">
-              <LoaderCircle size={14} className="animate-spin" /> En attente de ta validation sur GitHub…
+              <LoaderCircle size={14} className="animate-spin" /> {t('github.waitingApprovalGithub')}
             </p>
             <Button size="sm" variant="ghost" onClick={() => void api.cancelDeviceLogin()}>
-              Annuler
+              {t('common.cancel')}
             </Button>
           </div>
         </div>
@@ -189,14 +196,14 @@ export function GitHubAccount({ api, openLink, onChange, promptLogin = false }: 
       {showLogin && mode !== 'device' && chooseMode === 'choose' && (
         <div className="flex flex-wrap items-center gap-2">
           <Button size="sm" variant="primary" icon={LogIn} disabled={busy} onClick={() => void startDevice()}>
-            Se connecter avec GitHub
+            {t('github.signGithub')}
           </Button>
           <Button size="sm" variant="ghost" icon={KeyRound} onClick={() => setMode('token')}>
-            Utiliser un jeton
+            {t('github.useToken')}
           </Button>
           {account && !promptLogin && (
             <Button size="sm" variant="ghost" onClick={() => setMode('idle')}>
-              Annuler
+              {t('common.cancel')}
             </Button>
           )}
         </div>
@@ -215,25 +222,25 @@ export function GitHubAccount({ api, openLink, onChange, promptLogin = false }: 
               type="password"
               value={token}
               onChange={(e) => setToken(e.target.value)}
-              placeholder="Coller un jeton GitHub (github_pat_…)"
+              placeholder={t('github.pasteGithubTokenGithub')}
               autoComplete="off"
               className={inputClass}
             />
             <Button type="submit" icon={KeyRound} disabled={!token.trim() || busy}>
-              Se connecter
+              {t('github.sign')}
             </Button>
           </form>
           <p className="mt-2 text-xs leading-relaxed text-ink-400">
-            Jeton « fine-grained » limité à ton dépôt, avec l’accès{' '}
-            <strong className="text-ink-300">Contents : Read and write</strong> (
+            {t('github.fineGrainedTokenLimited')}{' '}
+            <strong className="text-ink-300">{t('github.contentsReadWrite')}</strong> (
             <button
               type="button"
               className="font-semibold text-grass-300 hover:text-grass-400"
               onClick={() => openLink(TOKEN_URL)}
             >
-              en créer un
+              {t('github.createOne')}
             </button>
-            ). Il est chiffré par Windows sur ce PC.
+            {t('github.windowsEncryptsPc')}
             {account && !promptLogin && (
               <>
                 {' '}
@@ -242,7 +249,7 @@ export function GitHubAccount({ api, openLink, onChange, promptLogin = false }: 
                   className="font-semibold text-ink-300 hover:text-ink-100"
                   onClick={() => setMode('idle')}
                 >
-                  Annuler
+                  {t('common.cancel')}
                 </button>
               </>
             )}

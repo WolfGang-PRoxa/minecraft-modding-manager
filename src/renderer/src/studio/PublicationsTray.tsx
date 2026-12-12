@@ -9,13 +9,14 @@ import {
   usePublications,
   type Publication,
 } from './publications';
+import { t } from '../lib/i18n';
 
 /** Où en est une publication sur GitHub : l'étape en cours et l'envoi de son fichier. */
 function githubStep(publication: Publication): { text: string; bytes: string | null; ratio: number | null } {
   const progress = publication.progress;
-  if (!progress) return { text: 'Dernière vérification de GitHub…', bytes: null, ratio: null };
+  if (!progress) return { text: t('studio.publication.lastCheckGithub'), bytes: null, ratio: null };
   const index = progress.steps.findIndex((step) => step.status === 'running');
-  if (index < 0) return { text: 'Fin de la publication…', bytes: null, ratio: null };
+  if (index < 0) return { text: t('studio.publication.finishingPublication'), bytes: null, ratio: null };
   const step = progress.steps[index];
   const current = progress.current;
   const text = `${KINDS[step.kind].step} · ${step.label} (${index + 1}/${progress.steps.length})`;
@@ -33,7 +34,7 @@ function PublicationCard({ publication }: { publication: Publication }) {
   const deleting = publication.kind === 'delete';
   const { text, bytes, ratio } = github
     ? githubStep(publication)
-    : { text: publication.step ?? 'Préparation…', bytes: null, ratio: null };
+    : { text: publication.step ?? t('studio.publication.preparing'), bytes: null, ratio: null };
 
   return (
     <div
@@ -48,12 +49,16 @@ function PublicationCard({ publication }: { publication: Publication }) {
         )}
         <div className="min-w-0 flex-1">
           <p className="font-semibold text-ink-100">
-            {deleting ? 'Suppression' : `${github ? 'Publication' : 'Envoi'} sur ${TARGET_NAMES[publication.target]}`}
+            {deleting
+              ? t('studio.publication.deletion')
+              : `${github ? t('studio.publication.publication') : t('studio.publication.upload')} sur ${TARGET_NAMES[publication.target]}`}
             <span className="font-normal text-ink-300"> · {publication.subject}</span>
           </p>
           <p className="mt-1 flex items-center gap-2 text-sm text-ink-300">
             <Spinner size={14} className="shrink-0 text-grass-300" />
-            <span className="min-w-0 truncate tabular-nums">{publication.stopping ? 'Arrêt…' : text}</span>
+            <span className="min-w-0 truncate tabular-nums">
+              {publication.stopping ? t('studio.publication.stopping') : text}
+            </span>
           </p>
           {ratio !== null && (
             <div className="mt-2">
@@ -64,7 +69,7 @@ function PublicationCard({ publication }: { publication: Publication }) {
           {github && (
             <div className="mt-2 flex gap-4 text-sm font-semibold">
               <button type="button" onClick={() => follow(true)} className="text-grass-300 hover:text-grass-400">
-                Détails
+                {t('common.details')}
               </button>
               <button
                 type="button"
@@ -72,7 +77,7 @@ function PublicationCard({ publication }: { publication: Publication }) {
                 onClick={stopGitHubPublication}
                 className="text-red-300 hover:text-red-400 disabled:opacity-45"
               >
-                Arrêter
+                {t('studio.publication.stop')}
               </button>
             </div>
           )}
@@ -96,13 +101,19 @@ export function PublicationsTray() {
  * Pied d'une fenêtre de publication ou de suppression : prévient qu'un autre envoi ou une suppression est en cours
  * (le moteur en fait un à la fois). `verb` : ce qui attend (« publie », « supprime »).
  */
-export function PublicationBusyNote({ busy, verb = 'publie' }: { busy: Publication | null; verb?: string }) {
+export function PublicationBusyNote({
+  busy,
+  verb = t('studio.publication.publishVerb'),
+}: {
+  busy: Publication | null;
+  verb?: string;
+}) {
   if (!busy) return <div className="flex-1" />;
   return (
     <p className="flex-1 text-sm text-amber-glow">
       {busy.kind === 'delete'
-        ? `Une suppression est en cours : ${verb} une fois qu’elle est terminée.`
-        : `Un envoi sur ${TARGET_NAMES[busy.target]} est en cours : ${verb} une fois qu’il est terminé.`}
+        ? t('studio.publication.deletionProgressOnceFinished', { verb })
+        : t('studio.publication.uploadProgressOnceFinished', { value: TARGET_NAMES[busy.target], verb })}
     </p>
   );
 }

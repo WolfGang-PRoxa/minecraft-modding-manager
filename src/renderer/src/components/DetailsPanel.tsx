@@ -9,6 +9,7 @@ import { Button, IconButton } from './Button';
 import { Cover } from './Cover';
 import { InstallButton } from './InstallButton';
 import { Notes } from './Notes';
+import { t } from '../lib/i18n';
 
 function InfoCell({ label, value }: { label: string; value: string | null }) {
   return (
@@ -48,12 +49,12 @@ function VersionRow({
           <span className="font-display font-semibold text-ink-100">v{version.version}</span>
           {isLatest && (
             <span className="rounded-md bg-grass-400/15 px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-grass-300 uppercase">
-              Dernière
+              {t('library.details.latest')}
             </span>
           )}
           {version.prerelease && (
             <span className="rounded-md bg-sky-400/15 px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-sky-300 uppercase">
-              Bêta
+              {t('library.details.beta')}
             </span>
           )}
           {present.length > 0 && (
@@ -61,7 +62,7 @@ function VersionRow({
               title={present.map(describePresence).join('\n')}
               className="rounded-md bg-curseforge/15 px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-curseforge uppercase"
             >
-              Version sur CurseForge
+              {t('library.details.versionCurseforge')}
             </span>
           )}
         </div>
@@ -121,7 +122,7 @@ export function DetailsPanel() {
           <div className="absolute inset-0 bg-linear-to-t from-ink-900 via-ink-900/40 to-transparent" />
           <IconButton
             icon={X}
-            label="Fermer"
+            label={t('common.close')}
             onClick={() => select(null)}
             className="absolute top-4 right-4 bg-ink-950/60 text-ink-100 backdrop-blur-md"
           />
@@ -138,7 +139,7 @@ export function DetailsPanel() {
             <InstallButton version={version} latest={modpack.latest} />
             {folder && (
               <Button icon={FolderOpen} onClick={() => void window.api.openPath(folder)}>
-                Ouvrir le dossier
+                {t('common.openFolder')}
               </Button>
             )}
             <Button
@@ -151,44 +152,47 @@ export function DetailsPanel() {
           </div>
 
           <div className="mt-6 grid grid-cols-3 gap-2.5">
-            <InfoCell label="Version" value={version.version} />
+            <InfoCell label={t('common.version')} value={version.version} />
             <InfoCell label="Minecraft" value={version.minecraftVersion} />
             <InfoCell label="Mod loader" value={formatLoader(version.modLoader)} />
             <InfoCell label="Mods" value={version.modCount !== null ? String(version.modCount) : null} />
-            <InfoCell label="Taille" value={formatBytes(version.archiveSize)} />
-            <InfoCell label="Publiée" value={formatRelative(version.publishedAt)} />
+            <InfoCell label={t('library.details.size')} value={formatBytes(version.archiveSize)} />
+            <InfoCell label={t('library.details.published')} value={formatRelative(version.publishedAt)} />
           </div>
 
           {(mine.length > 0 || unlisted) && (
             <div className="mt-4 space-y-2 text-xs text-ink-400">
               {mine.map((p) => (
                 <p key={`${p.profilePath}|${p.version}`}>
-                  <span className="font-semibold text-ink-200">La v{p.version} est dans ton CurseForge</span> : profil «{' '}
-                  {p.profileName} »,{' '}
+                  <span className="font-semibold text-ink-200">
+                    {t('library.details.vCurseforge', { version: p.version })}
+                  </span>{' '}
+                  {t('library.details.profile', { profileName: p.profileName })}{' '}
                   {p.source === 'mods'
-                    ? 'reconnu à ses mods. L’application n’y touche pas : « Installer » crée un profil à part.'
-                    : 'installé par l’application.'}
+                    ? t('library.details.recognisedModsApplicationDoes')
+                    : t('library.details.installedApplication')}
                   <br />
                   <span className="font-mono text-ink-300 select-text">{p.profilePath}</span>
                 </p>
               ))}
               {unlisted && (
                 <p>
-                  Installé dans <span className="font-mono text-ink-300 select-text">{unlisted.instancePath}</span>
+                  {t('library.details.installed')}{' '}
+                  <span className="font-mono text-ink-300 select-text">{unlisted.instancePath}</span>
                 </p>
               )}
             </div>
           )}
 
           <h3 className="mt-8 mb-3 text-xs font-semibold tracking-widest text-ink-400 uppercase">
-            Notes de la v{version.version}
+            {t('library.details.notesV', { version: version.version })}
           </h3>
           <Notes markdown={version.notes} />
 
           {modpack.versions.length > 1 && (
             <>
               <h3 className="mt-10 mb-3 flex items-center gap-2 text-xs font-semibold tracking-widest text-ink-400 uppercase">
-                <History size={14} /> Historique des versions
+                <History size={14} /> {t('library.details.versionHistory')}
               </h3>
               <div className="space-y-1">
                 {modpack.versions.map((v) => (

@@ -1,6 +1,7 @@
 import { useEffect, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from 'react';
 import { LoaderCircle, X } from 'lucide-react';
 import { IconButton } from '../components/Button';
+import { t } from '../lib/i18n';
 
 interface ModalProps {
   title: string;
@@ -46,7 +47,7 @@ export function Modal({
             <h2 className="font-display text-2xl font-bold tracking-tight">{title}</h2>
             {subtitle && <div className="mt-1 text-sm text-ink-400">{subtitle}</div>}
           </div>
-          {closable && <IconButton icon={X} label="Fermer" onClick={onClose} className="-mt-1 -mr-2" />}
+          {closable && <IconButton icon={X} label={t('common.close')} onClick={onClose} className="-mt-1 -mr-2" />}
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto px-8 pb-6">{children}</div>
         {footer && (

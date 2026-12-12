@@ -19,6 +19,7 @@ import {
   type WindowPlacement,
   type WindowRect,
 } from '../../../shared/windowPlacement';
+import { t } from '../lib/i18n';
 
 const HANDLES = ['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw'] as const;
 type Handle = (typeof HANDLES)[number];
@@ -162,16 +163,16 @@ function ScreenMap({
             }}
           >
             <span className="absolute bottom-1 left-2 text-[10px] text-ink-400">
-              Écran {d.index}
-              {d.primary ? ' (principal)' : ''} · {d.bounds.width}×{d.bounds.height}
+              {t('settings.window.screen', { index: d.index })}
+              {d.primary ? t('settings.window.primary') : ''} · {d.bounds.width}×{d.bounds.height}
             </span>
           </div>
         ))}
         <div
           role="slider"
           tabIndex={0}
-          aria-label="Fenêtre de l’application : flèches pour la déplacer, Alt et flèches pour la redimensionner"
-          aria-valuetext={`${rect.width} × ${rect.height} en ${rect.x}, ${rect.y}`}
+          aria-label={t('settings.window.applicationWindowArrowsMove')}
+          aria-valuetext={t('settings.window.text', { width: rect.width, height: rect.height, x: rect.x, y: rect.y })}
           onPointerDown={startDrag}
           onKeyDown={onKey}
           className="absolute cursor-move rounded border-2 border-grass-400 bg-grass-400/20 shadow-lg outline-none focus-visible:bg-grass-400/30"
@@ -275,7 +276,7 @@ export function WindowPlacementSection() {
     const next = desk ? clampRect(bounds, desk) : roundRect(bounds);
     setRect(next);
     await updateSettings({ window: { mode: 'custom', bounds: next } });
-    pushToast({ kind: 'success', title: 'Taille et position de la fenêtre actuelle enregistrées' });
+    pushToast({ kind: 'success', title: t('settings.window.sizePositionCurrentWindow') });
   }
 
   const option = (mode: WindowPlacement['mode'], label: string, hint: string) => (
@@ -298,33 +299,31 @@ export function WindowPlacementSection() {
 
   return (
     <div>
-      <p className="mb-3 text-xs text-ink-400">
-        Au lancement, et quand on la rouvre alors qu’elle tournait en arrière-plan.
-      </p>
+      <p className="mb-3 text-xs text-ink-400">{t('settings.window.launchWhenReopenedWhile')}</p>
       <div className="grid gap-1.5 sm:grid-cols-2">
-        {option('maximized', 'Grande fenêtre', 'Agrandie sur l’écran principal (par défaut).')}
-        {option('custom', 'Taille et position choisies', 'Exactement à l’emplacement choisi ci-dessous.')}
+        {option('maximized', t('settings.window.largeWindow'), t('settings.window.maximisedPrimaryScreenDefault'))}
+        {option('custom', t('settings.window.chosenSizePosition'), t('settings.window.exactlyPlaceChosenBelow'))}
       </div>
       {custom && (
         <div className="mt-4 space-y-3">
-          <p className="text-xs text-ink-400">
-            Déplacer le cadre vert pour choisir la position, tirer ses bords ou ses coins pour choisir la taille. En
-            pixels Windows, mise à l’échelle comprise. Si l’emplacement n’est plus visible (écran débranché), la fenêtre
-            s’ouvre en grand.
-          </p>
+          <p className="text-xs text-ink-400">{t('settings.window.dragGreenFrameChoose')}</p>
           {displays ? (
             <ScreenMap displays={displays} rect={rect} onChange={setRect} onCommit={save} />
           ) : (
             <div className="h-40 animate-pulse rounded-xl bg-ink-950/50" />
           )}
           <div className="grid grid-cols-4 gap-2">
-            <NumberField label="Largeur" value={rect.width} onChange={(v) => setField('width', v)} />
-            <NumberField label="Hauteur" value={rect.height} onChange={(v) => setField('height', v)} />
-            <NumberField label="Position X" value={rect.x} onChange={(v) => setField('x', v)} />
-            <NumberField label="Position Y" value={rect.y} onChange={(v) => setField('y', v)} />
+            <NumberField label={t('settings.window.width')} value={rect.width} onChange={(v) => setField('width', v)} />
+            <NumberField
+              label={t('settings.window.height')}
+              value={rect.height}
+              onChange={(v) => setField('height', v)}
+            />
+            <NumberField label={t('settings.window.positionX')} value={rect.x} onChange={(v) => setField('x', v)} />
+            <NumberField label={t('settings.window.positionY')} value={rect.y} onChange={(v) => setField('y', v)} />
           </div>
           <Button size="sm" icon={AppWindow} onClick={() => void takeCurrent()}>
-            Reprendre la fenêtre actuelle
+            {t('settings.window.useCurrentWindow')}
           </Button>
         </div>
       )}

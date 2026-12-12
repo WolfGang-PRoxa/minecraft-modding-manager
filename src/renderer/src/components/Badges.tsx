@@ -6,6 +6,7 @@ import type { Modpack, ModpackVersion } from '../../../shared/types';
 import { formatBytes, formatLoader } from '../lib/format';
 import { packStatus } from '../lib/status';
 import { useStore } from '../store';
+import { t } from '../lib/i18n';
 
 export function MetaChip({ icon: Icon, children }: { icon: LucideIcon; children: ReactNode }) {
   return (
@@ -20,7 +21,11 @@ export function VersionMeta({ version, withSize = true }: { version: ModpackVers
   const loader = formatLoader(version.modLoader);
   return (
     <div className="flex flex-wrap gap-2">
-      {version.minecraftVersion && <MetaChip icon={Blocks}>Minecraft {version.minecraftVersion}</MetaChip>}
+      {version.minecraftVersion && (
+        <MetaChip icon={Blocks}>
+          {t('common.minecraftVersion', { minecraftVersion: version.minecraftVersion })}
+        </MetaChip>
+      )}
       {loader && <MetaChip icon={Cpu}>{loader}</MetaChip>}
       {version.modCount !== null && (
         <MetaChip icon={Package}>
@@ -69,8 +74,9 @@ function Badge({
 
 /** « v2 : profil « Mon pack », reconnu à ses mods » : d'où vient une version trouvée dans CurseForge. */
 export function describePresence(present: PresentVersion): string {
-  const origin = present.source === 'mods' ? 'reconnu à ses mods' : 'installé par l’application';
-  return `v${present.version} : profil « ${present.profileName} », ${origin}`;
+  const origin =
+    present.source === 'mods' ? t('library.badges.recognisedMods') : t('library.badges.installedApplication');
+  return t('library.badges.vProfile', { version: present.version, profileName: present.profileName, origin });
 }
 
 /**
@@ -99,17 +105,19 @@ export function PackBadges({
     <div className={`flex gap-1.5 ${onCover ? 'flex-col items-start' : 'flex-wrap items-center'}`}>
       {mine.length > 0 && (
         <Badge tone={hasLatest ? 'grass' : 'sky'} solid={onCover} title={mine.map(describePresence).join('\n')}>
-          {several ? 'Versions' : 'Version'} sur CurseForge : {formatPresentVersions(mine)}
+          {t(several ? 'library.badges.versionsOnCurseForge' : 'library.badges.versionOnCurseForge', {
+            versions: formatPresentVersions(mine),
+          })}
         </Badge>
       )}
       {unlisted && (
         <Badge tone="sky" solid={onCover}>
-          v{status.installed.version} installée
+          {t('library.badges.vInstalled', { version: status.installed.version })}
         </Badge>
       )}
       {status.kind === 'update' && (
         <Badge tone="amber" solid={onCover}>
-          Mise à jour disponible
+          {t('library.badges.updateAvailable')}
         </Badge>
       )}
     </div>

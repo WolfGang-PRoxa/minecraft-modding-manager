@@ -11,7 +11,7 @@ import { TitleBar } from './components/TitleBar';
 import { Toasts } from './components/Toasts';
 import { UpdateBar } from './components/UpdateBar';
 import { SetupView } from './components/Usage';
-import { useLanguage } from './lib/i18n';
+import { t, useLanguage } from './lib/i18n';
 import { DocsCenter } from './docs/DocsCenter';
 import { useDocs } from './docs/store';
 import { PublicationsTray } from './studio/PublicationsTray';
@@ -26,7 +26,7 @@ function Library() {
   const loading = useStore((s) => s.loading);
 
   if (loading && !catalog) return <LoadingView />;
-  if (!catalog) return <ErrorView message="Réessaie dans un instant." />;
+  if (!catalog) return <ErrorView message={t('library.tryAgainMoment')} />;
   if (catalog.modpacks.length === 0 && catalog.contents.length === 0) {
     return catalog.error ? <ErrorView message={catalog.error} /> : <EmptyView />;
   }
@@ -45,7 +45,7 @@ function Library() {
       {others.length > 0 && (
         <section className="px-8 pt-12 pb-16">
           <div className="mb-6 flex items-baseline gap-3">
-            <h2 className="font-display text-2xl font-bold tracking-tight">Autres modpacks</h2>
+            <h2 className="font-display text-2xl font-bold tracking-tight">{t('library.otherModpacks')}</h2>
             <span className="text-sm text-ink-400">{others.length}</span>
           </div>
           <div className="grid grid-cols-[repeat(auto-fill,minmax(320px,1fr))] gap-6">

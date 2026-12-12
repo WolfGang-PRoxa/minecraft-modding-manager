@@ -8,6 +8,7 @@ import { Pill } from './PackCard';
 import { openLink, useStudio } from './store';
 import { runPublication, useRunningPublication } from './publications';
 import { PublicationBusyNote } from './PublicationsTray';
+import { t } from '../lib/i18n';
 
 export interface HangarVersions {
   versions: HangarVersionView[] | null;
@@ -53,8 +54,9 @@ export function HangarVersionStatus({
   const sent = found.filter((v) => !!v);
   const missing = versions.filter((_, i) => !found[i]);
   const pill = sent.length ? (
-    <Pill className={LIVE} title={`Hangar : canal ${sent[0]!.channel}`}>
-      Publiée sur Hangar{versions.length > 1 && missing.length ? ` (${sent.length}/${versions.length})` : ''}
+    <Pill className={LIVE} title={t('studio.hangar.hangarChannel', { channel: sent[0]!.channel })}>
+      {t('studio.hangar.publishedHangar')}
+      {versions.length > 1 && missing.length ? ` (${sent.length}/${versions.length})` : ''}
     </Pill>
   ) : null;
   if (!missing.length) return pill;
@@ -62,7 +64,7 @@ export function HangarVersionStatus({
     return (
       pill ??
       (versions.some((v) => pack.hangar!.versions.includes(v.version)) ? (
-        <span className="text-xs text-ink-500">Hangar…</span>
+        <span className="text-xs text-ink-500">{t('studio.hangar.hangar')}</span>
       ) : null)
     );
   // Hangar se publie une version à la fois.
@@ -77,7 +79,7 @@ export function HangarVersionStatus({
         className="text-sky-300"
         onClick={() => openDialog({ kind: 'hangar-publish', folder: pack.folder, version: missing[0].version })}
       >
-        Publier sur Hangar
+        {t('studio.hangar.publishHangar')}
       </Button>
     </>
   );
@@ -93,7 +95,7 @@ export function HangarLine({ pack, hangar }: { pack: PackView; hangar: HangarVer
       {pack.hangar ? (
         <>
           <span>
-            Sur{' '}
+            {t('studio.hangar.text')}{' '}
             <button
               type="button"
               className="font-semibold text-sky-300 hover:underline"
@@ -104,21 +106,21 @@ export function HangarLine({ pack, hangar }: { pack: PackView; hangar: HangarVer
           </span>
           {hangar.versions ? (
             <span className="text-ink-400">
-              · {count ? `${count} version${count > 1 ? 's' : ''}` : 'aucune version encore'}
+              · {count ? t('common.versions', { count }) : t('studio.hangar.noVersionYet')}
             </span>
           ) : hangar.error ? (
             <span className="text-ink-500" title={hangar.error}>
-              · versions illisibles
+              {t('studio.hangar.versionsUnreadable')}
             </span>
           ) : (
-            <span className="text-ink-500">· versions…</span>
+            <span className="text-ink-500">{t('studio.hangar.versions')}</span>
           )}
           <button
             type="button"
             className="text-xs font-semibold text-grass-300 hover:text-grass-400"
             onClick={() => openDialog({ kind: 'hangar', folder: pack.folder })}
           >
-            Réglages
+            {t('studio.hangar.settings')}
           </button>
         </>
       ) : (
@@ -127,7 +129,7 @@ export function HangarLine({ pack, hangar }: { pack: PackView; hangar: HangarVer
           className="text-xs font-semibold text-grass-300 hover:text-grass-400"
           onClick={() => openDialog({ kind: 'hangar', folder: pack.folder })}
         >
-          Publier aussi sur Hangar
+          {t('studio.hangar.alsoPublishHangar')}
         </button>
       )}
     </p>
@@ -153,8 +155,9 @@ export function HangarDialog({ folder }: { folder: string }) {
     setBusy(true);
     try {
       const result = await window.studio.linkHangar(folder, ref);
-      if (!result.ok) return pushToast({ kind: 'error', title: 'Lien impossible', message: result.error });
-      pushToast({ kind: 'success', title: `Lié au projet Hangar « ${result.slug} »` });
+      if (!result.ok)
+        return pushToast({ kind: 'error', title: t('studio.hangar.couldNotLink'), message: result.error });
+      pushToast({ kind: 'success', title: t('studio.hangar.linkedHangarProject2', { slug: result.slug }) });
       close();
     } finally {
       setBusy(false);
@@ -164,11 +167,11 @@ export function HangarDialog({ folder }: { folder: string }) {
 
   return (
     <Modal
-      title="Publication sur Hangar"
+      title={t('studio.hangar.publishingHangar')}
       subtitle={
         pack.hangar
-          ? `« ${pack.name} » est lié à son projet Hangar.`
-          : 'Lie ce plugin au projet que tu as créé sur Hangar (hangar.papermc.io).'
+          ? t('studio.hangar.linkedHangarProject', { name: pack.name })
+          : t('studio.hangar.linkPluginProjectCreated')
       }
       onClose={close}
       closable={!busy}
@@ -181,15 +184,15 @@ export function HangarDialog({ folder }: { folder: string }) {
               onClick={() =>
                 void run(
                   window.studio.updatePublishTargets(folder, { unlinkHangar: true }),
-                  'Lien avec Hangar retiré',
+                  t('studio.hangar.linkHangarRemoved'),
                 ).then((ok) => ok && close())
               }
             >
-              Retirer le lien
+              {t('studio.hangar.removeLink')}
             </Button>
             <div className="flex-1" />
             <Button variant="primary" onClick={close}>
-              Fermer
+              {t('common.close')}
             </Button>
           </>
         ) : undefined
@@ -198,22 +201,19 @@ export function HangarDialog({ folder }: { folder: string }) {
       {pack.hangar ? (
         <div className="space-y-3 text-sm text-ink-300">
           <p>
-            Projet{' '}
+            {t('studio.hangar.project')}{' '}
             <span className="font-mono text-ink-100 select-text">
               {pack.hangar.owner}/{pack.hangar.slug}
             </span>
-            . Ses versions sont reconnues à leur nom, qui est la version du plugin.
+            {t('studio.hangar.versionsRecognisedTheirName')}
           </p>
           <Button size="sm" variant="ghost" icon={ExternalLink} onClick={() => openLink(pack.hangar!.url)}>
-            Ouvrir la page du projet
+            {t('studio.hangar.openProjectPage')}
           </Button>
         </div>
       ) : (
         <div className="space-y-4">
-          <Field
-            label="Projet Hangar"
-            hint="L’adresse de sa page (hangar.papermc.io/<auteur>/<projet>) ou son nom. Le projet se crée une fois sur le site."
-          >
+          <Field label={t('studio.hangar.hangarProject')} hint={t('studio.hangar.addressPageHangarPapermc')}>
             <TextInput
               value={ref}
               onChange={(e) => setRef(e.target.value)}
@@ -223,10 +223,10 @@ export function HangarDialog({ folder }: { folder: string }) {
           </Field>
           <div className="flex justify-end gap-3">
             <Button variant="ghost" onClick={() => openLink('https://hangar.papermc.io/new')}>
-              Créer un projet sur Hangar
+              {t('studio.hangar.createProjectHangar')}
             </Button>
             <Button variant="primary" icon={Link2} disabled={busy || !ref.trim()} onClick={() => void link()}>
-              {busy ? 'Recherche…' : 'Lier'}
+              {busy ? t('studio.hangar.searching') : t('studio.hangar.link')}
             </Button>
           </div>
         </div>
@@ -251,50 +251,54 @@ export function PublishHangarDialog({ folder, version }: { folder: string; versi
     close();
     void runPublication({
       target: 'hangar',
-      subject: `${pack!.name}, version ${version}`,
+      subject: t('studio.hangar.version', { name: pack!.name, version }),
       run: () => window.studio.publishHangar(folder, version, releaseType),
-      onSuccess: () => pushToast({ kind: 'success', title: `${pack!.name} : version ${version} publiée sur Hangar` }),
+      onSuccess: () =>
+        pushToast({ kind: 'success', title: t('studio.hangar.versionPublishedHangar', { name: pack!.name, version }) }),
     });
   }
 
   return (
     <Modal
-      title={`Publier la version ${version} sur Hangar`}
-      subtitle="Le jar est envoyé sur le projet du plugin, pour Paper. Une version envoyée se retire depuis le site."
+      title={t('studio.hangar.publishVersionHangar', { version })}
+      subtitle={t('studio.hangar.jarSentPluginS')}
       onClose={close}
       footer={
         <>
           <PublicationBusyNote busy={busy} />
           <Button variant="ghost" onClick={close}>
-            Annuler
+            {t('common.cancel')}
           </Button>
           <Button variant="primary" icon={Upload} disabled={!!busy} onClick={publish}>
-            Publier sur Hangar
+            {t('studio.hangar.publishHangar')}
           </Button>
         </>
       }
     >
       <div className="space-y-4 text-sm">
         <p className="text-ink-300">
-          Fichier : <span className="font-mono text-ink-100">{view.files.map((f) => f.fileName).join(', ')}</span>
+          {t('studio.hangar.file')}{' '}
+          <span className="font-mono text-ink-100">{view.files.map((f) => f.fileName).join(', ')}</span>
         </p>
         <p className="text-ink-300">
-          Paper, Minecraft <span className="text-ink-100">{minecraft.join(', ') || '— à préciser'}</span>
+          Paper, Minecraft <span className="text-ink-100">{minecraft.join(', ') || t('studio.hangar.specified')}</span>
         </p>
         <div>
-          <p className="mb-1.5 text-xs font-semibold tracking-widest text-ink-400 uppercase">Notes de version</p>
+          <p className="mb-1.5 text-xs font-semibold tracking-widest text-ink-400 uppercase">
+            {t('studio.hangar.releaseNotes')}
+          </p>
           {view.notes ? (
             <pre className="max-h-40 overflow-auto rounded-xl bg-ink-950/60 p-3 font-sans text-[13px] whitespace-pre-wrap text-ink-200 select-text">
               {view.notes}
             </pre>
           ) : (
-            <p className="text-amber-glow">
-              Pas encore de notes : « Version {version} » sera affiché. Ajoute-les d’abord pour tes joueurs.
-            </p>
+            <p className="text-amber-glow">{t('studio.hangar.noNotesYetVersion', { version })}</p>
           )}
         </div>
         <div className="flex items-center gap-3">
-          <span className="text-xs font-semibold tracking-widest text-ink-400 uppercase">Canal</span>
+          <span className="text-xs font-semibold tracking-widest text-ink-400 uppercase">
+            {t('studio.hangar.channel')}
+          </span>
           {(['release', 'beta'] as const).map((type) => (
             <label key={type} className="flex cursor-pointer items-center gap-1.5 text-ink-200">
               <input

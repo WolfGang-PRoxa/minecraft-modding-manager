@@ -7,13 +7,12 @@ import { Modal, Spinner } from './Modal';
 import { runDeletion, useRunningPublication } from './publications';
 import { PublicationBusyNote } from './PublicationsTray';
 import { useStudio, type DeleteTarget } from './store';
+import { t } from '../lib/i18n';
 
 const ONLINE: RemoteStatus[] = ['published', 'update'];
 
-const TRASH_AND_GITHUB = 'Mise à la corbeille et retrait de GitHub…';
-const TRASH_ONLY = 'Mise à la corbeille…';
-
-const plural = (n: number, singular: string, pluralForm = `${singular}s`) => (n > 1 ? pluralForm : singular);
+const trashAndGitHub = () => t('studio.delete.trashAndGitHub');
+const trashOnly = () => t('studio.delete.trashOnly');
 
 interface Description {
   title: string;
@@ -37,24 +36,27 @@ function describe(target: DeleteTarget, overview: StudioOverview): Description |
     return {
       title:
         several || target.orphan
-          ? `Retirer « ${target.name} » de GitHub ?`
-          : `Retirer la v${target.versions[0]} de GitHub ?`,
+          ? t('studio.delete.removeGithub2', { name: target.name })
+          : t('studio.delete.removeVGithub', { value: target.versions[0] }),
       subtitle: several || target.orphan ? target.versions.map((v) => `v${v}`).join(', ') : target.name,
-      subject: several || target.orphan ? `« ${target.name} »` : `v${target.versions[0]} de ${target.name}`,
-      step: 'Retrait de GitHub…',
+      subject:
+        several || target.orphan
+          ? `« ${target.name} »`
+          : t('studio.delete.v2', { value: target.versions[0], name: target.name }),
+      step: t('studio.delete.removingGithub'),
       points: [
-        `${several ? 'Les releases sont supprimées' : 'La release est supprimée'} de GitHub tout de suite, avec ${several ? 'leurs tags' : 'son tag'}, sans attendre la prochaine publication.`,
-        target.orphan
-          ? 'Rien ne change sur ton PC : le dossier de ce modpack n’existe déjà plus.'
-          : 'Rien ne change sur ton PC : son zip n’est déjà plus dans le dossier.',
+        t(several ? 'studio.delete.releasesDeletedNow' : 'studio.delete.releaseDeletedNow'),
+        target.orphan ? t('studio.delete.nothingChangesPcModpack') : t('studio.delete.nothingChangesPcZip'),
       ],
-      warning: target.orphan ? `« ${target.name} » disparaîtra de l’application des joueurs.` : null,
-      confirm: 'Retirer de GitHub',
+      warning: target.orphan ? t('studio.delete.willDisappearPlayersApplication', { name: target.name }) : null,
+      confirm: t('studio.delete.removeGithub'),
       run: () => window.studio.deleteReleases(target.tags),
       success: (done) => ({
         title:
-          several || target.orphan ? `« ${target.name} » retiré de GitHub` : `v${target.versions[0]} retirée de GitHub`,
-        message: `${done} ${plural(done, 'release supprimée', 'releases supprimées')}.`,
+          several || target.orphan
+            ? t('studio.delete.removedGithub', { name: target.name })
+            : t('studio.delete.vRemovedGithub', { value: target.versions[0] }),
+        message: t('studio.delete.releasesDeleted', { count: done }),
       }),
     };
   }
@@ -68,29 +70,29 @@ function describe(target: DeleteTarget, overview: StudioOverview): Description |
     const versions = pack.type !== 'modpack' ? pack.contentVersions : pack.versions;
     const online = versions.filter((v) => ONLINE.includes(v.remote)).length + releasesLeft;
     return {
-      title: `Supprimer « ${pack.name} » ?`,
-      subtitle: `${versions.length} ${plural(versions.length, 'version')} dans le dossier ${pack.folder}`,
+      title: t('studio.delete.delete2', { name: pack.name }),
+      subtitle: t('studio.delete.versionsInFolder', { count: versions.length, folder: pack.folder }),
       subject: `« ${pack.name} »`,
-      step: online > 0 ? TRASH_AND_GITHUB : TRASH_ONLY,
+      step: online > 0 ? trashAndGitHub() : trashOnly(),
       points: [
         online > 0
           ? pack.type !== 'modpack'
-            ? `${online > 1 ? `Ses ${online} versions en ligne sont retirées` : 'Sa version en ligne est retirée'} de GitHub (releases et tags). Ses fichiers sur CurseForge ne sont pas touchés.`
-            : `${online > 1 ? `Ses ${online} versions en ligne sont retirées` : 'Sa version en ligne est retirée'} de GitHub (releases et tags) : le modpack disparaît de l’application des joueurs. Ceux qui l’ont installé gardent leur profil CurseForge.`
-          : 'Il n’a aucune version sur GitHub : seul son dossier est supprimé.',
+            ? t('studio.delete.onlineVersionsContent', { count: online })
+            : t('studio.delete.onlineVersionsModpack', { count: online })
+          : t('studio.delete.hasNoVersionGithub'),
         pack.type !== 'modpack'
-          ? `Son dossier ${pack.folder} (${mod ? 'jars' : 'zips'}, image, notes de version) part à la corbeille : tu peux l’y récupérer. Le dossier lié n’est pas touché.`
-          : `Son dossier ${pack.folder} (zips, image, notes de version) part à la corbeille : tu peux l’y récupérer.`,
+          ? t('studio.delete.folderImageReleaseNotes', { folder: pack.folder, value: mod ? 'jars' : 'zips' })
+          : t('studio.delete.folderZipsImageRelease', { folder: pack.folder }),
       ],
       warning: null,
-      confirm: `Supprimer le ${CONTENT_KINDS[pack.type].label}`,
+      confirm: t('studio.delete.delete', { label: CONTENT_KINDS[pack.type].label }),
       run: () => window.studio.deletePack(pack.folder),
       success: (done) => ({
-        title: `« ${pack.name} » supprimé`,
+        title: t('studio.delete.deleted', { name: pack.name }),
         message:
           done > 0
-            ? `${done} ${plural(done, 'release retirée', 'releases retirées')} de GitHub, dossier mis à la corbeille.`
-            : 'Dossier mis à la corbeille.',
+            ? t('studio.delete.releasesRemovedFolderTrashed', { count: done })
+            : t('studio.delete.folderMovedRecycleBin'),
       }),
     };
   }
@@ -100,30 +102,30 @@ function describe(target: DeleteTarget, overview: StudioOverview): Description |
     if (!modVersion) return null;
     const online = ONLINE.includes(modVersion.remote);
     const files = modVersion.files.map((f) => f.fileName).join(', ');
+    const label =
+      pack.type === 'mod' ? t('studio.delete.modVersion', { version: modVersion.version }) : `v${modVersion.version}`;
     return {
-      title: `Supprimer la ${pack.type === 'mod' ? 'version ' : 'v'}${modVersion.version} ?`,
+      title: t('studio.delete.deleteQuestion', { label }),
       subtitle: pack.name,
-      subject: `${pack.type === 'mod' ? 'version ' : 'v'}${modVersion.version} de ${pack.name}`,
-      step: online || modVersion.remote === 'unknown' ? TRASH_AND_GITHUB : TRASH_ONLY,
+      subject: t('studio.delete.labelOf', { label, name: pack.name }),
+      step: online || modVersion.remote === 'unknown' ? trashAndGitHub() : trashOnly(),
       points: [
         online
-          ? 'Sa release est retirée de GitHub tout de suite, avec son tag.'
+          ? t('studio.delete.releaseRemovedGithubStraight2')
           : modVersion.remote === 'unknown'
-            ? 'Si elle est publiée sur GitHub, sa release est retirée aussi.'
-            : 'Elle n’est pas sur GitHub : seuls ses fichiers sont supprimés.',
+            ? t('studio.delete.ifPublishedGithubRelease')
+            : t('studio.delete.notGithubOnlyFiles'),
         pack.type === 'mod'
-          ? `${files} part à la corbeille. Le dossier lié la propose de nouveau à l’import.`
-          : `${files} part à la corbeille : tu peux l’y récupérer (il serait alors republié). Son numéro n’est jamais réutilisé.`,
-        ...(modVersion.curseforgeFileId
-          ? ['Son fichier sur CurseForge n’est pas touché : il ne se retire que depuis le site.']
-          : []),
+          ? t('studio.delete.goesRecycleBinLinked', { files })
+          : t('studio.delete.goesRecycleBinCan', { files }),
+        ...(modVersion.curseforgeFileId ? [t('studio.delete.fileCurseforgeNotTouched')] : []),
       ],
       warning: null,
-      confirm: `Supprimer la ${pack.type === 'mod' ? 'version ' : 'v'}${modVersion.version}`,
+      confirm: t('studio.delete.deleteLabel', { label }),
       run: () => window.studio.deleteModVersion(pack.folder, modVersion.version),
       success: (done) => ({
-        title: `${pack.type === 'mod' ? 'Version ' : 'v'}${modVersion.version} supprimée`,
-        message: done > 0 ? 'Release retirée de GitHub, fichiers mis à la corbeille.' : 'Fichiers mis à la corbeille.',
+        title: t('studio.delete.labelDeleted', { label }),
+        message: done > 0 ? t('studio.delete.releaseRemovedGithubFiles') : t('studio.delete.filesMovedRecycleBin'),
       }),
     };
   }
@@ -135,30 +137,30 @@ function describe(target: DeleteTarget, overview: StudioOverview): Description |
   const others = pack.versions.filter((v) => v !== version && ONLINE.includes(v.remote));
   let warning: string | null = null;
   if (online && others.length === 0 && releasesLeft === 0) {
-    warning = `« ${pack.name} » n’aura plus aucune version en ligne : il disparaîtra de l’application des joueurs.`;
+    warning = t('studio.delete.willNoLongerHave', { name: pack.name });
   } else if (online && others.length > 0 && others[0].number < version.number) {
-    warning = `La v${others[0].number} redevient la dernière version proposée aux joueurs.`;
+    warning = t('studio.delete.vBecomesLatestVersion', { number: others[0].number });
   }
   return {
-    title: `Supprimer la v${version.number} ?`,
+    title: t('studio.delete.deleteV2', { number: version.number }),
     subtitle: pack.name,
-    subject: `v${version.number} de ${pack.name}`,
-    step: online || version.remote === 'unknown' ? TRASH_AND_GITHUB : TRASH_ONLY,
+    subject: t('studio.delete.v', { number: version.number, name: pack.name }),
+    step: online || version.remote === 'unknown' ? trashAndGitHub() : trashOnly(),
     points: [
       online
-        ? 'Sa release est retirée de GitHub tout de suite, avec son tag : les joueurs ne la voient plus. Ceux qui l’ont installée gardent leur profil CurseForge.'
+        ? t('studio.delete.releaseRemovedGithubStraight')
         : version.remote === 'unknown'
-          ? 'Si elle est publiée sur GitHub, sa release est retirée aussi.'
-          : 'Elle n’est pas sur GitHub : seul son zip est supprimé.',
-      `Le zip ${version.fileName} part à la corbeille : tu peux l’y récupérer (il serait alors republié).`,
-      `Le numéro ${version.number} n’est jamais réutilisé : la prochaine version sera la v${pack.nextVersion}.`,
+          ? t('studio.delete.ifPublishedGithubRelease')
+          : t('studio.delete.notGithubOnlyZip'),
+      t('studio.delete.zipGoesRecycleBin', { fileName: version.fileName }),
+      t('studio.delete.numberNeverReusedNext', { number: version.number, nextVersion: pack.nextVersion }),
     ],
     warning,
-    confirm: `Supprimer la v${version.number}`,
+    confirm: t('studio.delete.deleteV', { number: version.number }),
     run: () => window.studio.deleteVersion(pack.folder, version.number),
     success: (done) => ({
-      title: `v${version.number} supprimée`,
-      message: done > 0 ? 'Release retirée de GitHub, zip mis à la corbeille.' : 'Zip mis à la corbeille.',
+      title: t('studio.delete.vDeleted', { number: version.number }),
+      message: done > 0 ? t('studio.delete.releaseRemovedGithubZip') : t('studio.delete.zipMovedRecycleBin'),
     }),
   };
 }
@@ -166,11 +168,13 @@ function describe(target: DeleteTarget, overview: StudioOverview): Description |
 /** Pourquoi la suppression est impossible pour l'instant : elle se fait aussi sur GitHub. */
 function blocker(overview: StudioOverview): string | null {
   const { github, settings } = overview;
-  if (settings.role !== 'publisher') return 'Passe en mode publieur (Paramètres → Utilisation) pour supprimer.';
-  if (github.state === 'no-token')
-    return 'Connecte ton compte GitHub dans les paramètres : la suppression se fait aussi sur GitHub.';
-  if (github.state === 'error') return `GitHub est injoignable : ${github.error ?? 'vérifie ta connexion internet.'}`;
-  if (github.canPush === false) return `Ce compte GitHub ne peut pas modifier ${github.repo}.`;
+  if (settings.role !== 'publisher') return t('studio.delete.switchPublisherModeSettings');
+  if (github.state === 'no-token') return t('studio.delete.connectGithubAccountSettings');
+  if (github.state === 'error')
+    return t('studio.delete.githubCannotReached', {
+      value: github.error ?? t('studio.delete.checkInternetConnection'),
+    });
+  if (github.canPush === false) return t('studio.delete.githubAccountCannotModify', { repo: github.repo });
   return null;
 }
 
@@ -202,7 +206,7 @@ export function DeleteDialog({ target }: { target: DeleteTarget }) {
         <>
           <PublicationBusyNote busy={busy} verb="supprime" />
           <Button variant="ghost" onClick={close}>
-            Annuler
+            {t('common.cancel')}
           </Button>
           <Button
             variant="danger"
@@ -211,7 +215,7 @@ export function DeleteDialog({ target }: { target: DeleteTarget }) {
             onClick={confirm}
           >
             {waiting && <Spinner />}
-            {waiting ? 'Vérification de GitHub…' : description.confirm}
+            {waiting ? t('studio.delete.checkingGithub') : description.confirm}
           </Button>
         </>
       }

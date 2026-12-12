@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { CircleCheck, CircleX, Info, X } from 'lucide-react';
 import { useStore } from '../store';
+import { t } from '../lib/i18n';
 
 export interface ToastItem {
   id: number;
@@ -69,7 +70,7 @@ export function ToastList({
             <button
               type="button"
               onClick={() => dismiss(toast.id)}
-              aria-label="Fermer"
+              aria-label={t('common.close')}
               className="-mt-1 -mr-1 inline-flex size-7 shrink-0 items-center justify-center rounded-lg text-ink-400 hover:bg-tint/10 hover:text-ink-100"
             >
               <X size={15} />

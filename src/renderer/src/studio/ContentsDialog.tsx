@@ -16,6 +16,7 @@ import { formatBytes } from '../lib/format';
 import { baseName, buildTree, byName, fileIcon, findFolder } from './fileTree';
 import { Modal, Spinner } from './Modal';
 import { errorMessage, openLink, useStudio } from './store';
+import { t } from '../lib/i18n';
 
 /** Résultats affichés au plus pour une recherche dans les fichiers. */
 const MAX_MATCHES = 400;
@@ -75,8 +76,8 @@ function ListRow({
       <Icon size={15} className={`shrink-0 ${active ? '' : 'text-ink-500'}`} />
       <span className={`min-w-0 flex-1 truncate ${mono ? 'font-mono text-xs' : ''}`}>{label}</span>
       {excluded && (
-        <Tag tone="amber" title={`Exclu des prochaines versions par « ${excluded} » (réglages du modpack)`}>
-          Exclu
+        <Tag tone="amber" title={t('studio.contents.excludedNextVersionsModpack', { excluded })}>
+          {t('studio.contents.excluded')}
         </Tag>
       )}
       <span className="shrink-0 text-xs text-ink-400 tabular-nums">{detail}</span>
@@ -118,17 +119,14 @@ function ModsList({ mods, query, settings }: { mods: ZipMod[]; query: string; se
               {mod.name
                 ? [mod.author, mod.fileName].filter(Boolean).join(' · ')
                 : named
-                  ? 'Ajouté à la main : CurseForge ne le connaît pas'
+                  ? t('studio.contents.addedHandCurseforgeDoes')
                   : ''}
             </p>
           </div>
-          {mod.disabled && <Tag>Désactivé</Tag>}
+          {mod.disabled && <Tag>{t('studio.contents.disabled')}</Tag>}
           {disabledForPlayers(mod, settings) && (
-            <Tag
-              tone="sky"
-              title="Installé désactivé chez les joueurs (réglages du modpack) : ils peuvent l’activer dans CurseForge."
-            >
-              Désactivé chez les joueurs
+            <Tag tone="sky" title={t('studio.contents.installedDisabledPlayersModpack')}>
+              {t('studio.contents.disabledPlayers')}
             </Tag>
           )}
           <span className="w-16 shrink-0 text-right text-xs text-ink-400 tabular-nums">{formatBytes(mod.size)}</span>
@@ -136,7 +134,7 @@ function ModsList({ mods, query, settings }: { mods: ZipMod[]; query: string; se
             <IconButton
               icon={ExternalLink}
               size={15}
-              label="Page CurseForge du mod"
+              label={t('studio.contents.modSCurseforgePage')}
               onClick={() => openLink(mod.url!)}
             />
           ) : (
@@ -146,7 +144,7 @@ function ModsList({ mods, query, settings }: { mods: ZipMod[]; query: string; se
       ))}
       {shown.length === 0 && (
         <p className="px-4 py-6 text-sm text-ink-400">
-          {q ? 'Aucun mod ne correspond.' : 'Aucun mod dans le dossier mods.'}
+          {q ? t('studio.contents.noModMatches') : t('studio.contents.noModModsFolder')}
         </p>
       )}
     </div>
@@ -172,7 +170,7 @@ function Preview({ folder, fileName, file }: { folder: string; fileName: string;
   if (!file) {
     return (
       <div className={`flex min-w-0 flex-1 items-center justify-center px-8 text-center text-sm text-ink-400 ${panel}`}>
-        Choisis un fichier pour afficher son contenu.
+        {t('studio.contents.chooseFileShowContent')}
       </div>
     );
   }
@@ -194,11 +192,11 @@ function Preview({ folder, fileName, file }: { folder: string; fileName: string;
     body = (
       <>
         <pre className="min-h-0 flex-1 overflow-auto px-4 py-3 font-mono text-xs leading-relaxed whitespace-pre text-ink-200 select-text">
-          {result.text || '(fichier vide)'}
+          {result.text || t('studio.contents.emptyFile')}
         </pre>
         {result.truncated && (
           <p className="border-t border-tint/[0.06] px-4 py-2 text-xs text-ink-400">
-            Fichier long : seul son début est affiché.
+            {t('studio.contents.longFileOnlyBeginning')}
           </p>
         )}
       </>
@@ -214,10 +212,10 @@ function Preview({ folder, fileName, file }: { folder: string; fileName: string;
         />
       </div>
     );
-  } else if (result.kind === 'too-large') body = message('Image trop lourde pour l’aperçu (plus de 4 Mo).');
+  } else if (result.kind === 'too-large') body = message(t('studio.contents.imageTooLargePreview'));
   else
     body = message(
-      /\.jar$/i.test(file.path) ? 'Archive Java (mod) : pas d’aperçu.' : 'Fichier binaire : pas d’aperçu.',
+      /\.jar$/i.test(file.path) ? t('studio.contents.javaArchiveModNo') : t('studio.contents.binaryFileNoPreview'),
     );
 
   return (
@@ -264,11 +262,11 @@ function FilesBrowser({
         <div className="flex min-h-11 flex-wrap items-center gap-1 border-b border-tint/[0.06] px-3 py-2 text-xs">
           {matches ? (
             <span className="px-1 text-ink-300">
-              {matches.length} fichier{matches.length > 1 ? 's' : ''} trouvé{matches.length > 1 ? 's' : ''}
-              {matches.length > MAX_MATCHES && ` (les ${MAX_MATCHES} premiers affichés)`}
+              {t('studio.contents.filesFound', { count: matches.length })}
+              {matches.length > MAX_MATCHES && t('studio.contents.firstShown', { MAX_MATCHES })}
             </span>
           ) : (
-            [contents.root || 'Instance', ...crumbs].map((part, i) => (
+            [contents.root || t('studio.contents.instance'), ...crumbs].map((part, i) => (
               <span key={i} className="flex items-center gap-1">
                 {i > 0 && <ChevronRight size={12} className="text-ink-500" />}
                 <button
@@ -304,7 +302,7 @@ function FilesBrowser({
                     key={`d:${child.path}`}
                     icon={Folder}
                     label={child.name}
-                    detail={`${child.count} fichier${child.count > 1 ? 's' : ''} · ${formatBytes(child.size)}`}
+                    detail={`${t('common.files', { count: child.count })} · ${formatBytes(child.size)}`}
                     excluded={isExcluded(child.path)}
                     onClick={() => setCwd(child.path)}
                   />
@@ -321,7 +319,9 @@ function FilesBrowser({
                   />
                 )),
               ]}
-          {matches?.length === 0 && <p className="px-4 py-6 text-sm text-ink-400">Aucun fichier ne correspond.</p>}
+          {matches?.length === 0 && (
+            <p className="px-4 py-6 text-sm text-ink-400">{t('studio.contents.noFileMatches')}</p>
+          )}
         </div>
       </div>
       <Preview folder={folder} fileName={fileName} file={selected} />
@@ -360,18 +360,18 @@ export function ContentsDialog({ folder, fileName, label }: { folder: string; fi
   const total = contents?.files.reduce((sum, file) => sum + file.size, 0) ?? 0;
   const tabs: Array<{ id: Tab; label: string; count: number }> = contents
     ? [
-        { id: 'mods', label: 'Mods', count: contents.mods.length },
-        { id: 'files', label: 'Fichiers', count: contents.files.length },
+        { id: 'mods', label: t('studio.contents.mods'), count: contents.mods.length },
+        { id: 'files', label: t('studio.contents.files'), count: contents.files.length },
       ]
     : [];
 
   return (
     <Modal
-      title={`Contenu de ${label}`}
+      title={t('studio.contents.contents2', { label })}
       subtitle={
         <span className="select-text">
           {packName} · {fileName}
-          {contents && ` · ${formatBytes(total)} une fois installé`}
+          {contents && t('studio.contents.onceInstalled', { total: formatBytes(total) })}
         </span>
       }
       onClose={close}
@@ -384,14 +384,14 @@ export function ContentsDialog({ folder, fileName, label }: { folder: string; fi
           </p>
         ) : !contents ? (
           <div className="flex flex-1 items-center justify-center gap-3 text-ink-300">
-            <Spinner className="text-grass-300" /> Lecture du zip…
+            <Spinner className="text-grass-300" /> {t('studio.contents.readingZip')}
           </div>
         ) : (
           <>
             <div className="flex flex-wrap items-center gap-3">
               <nav
                 className="flex rounded-xl bg-tint/[0.04] p-1 ring-1 ring-inset ring-tint/[0.06]"
-                aria-label="Contenu"
+                aria-label={t('studio.contents.contents')}
               >
                 {tabs.map((t) => (
                   <button
@@ -417,7 +417,7 @@ export function ContentsDialog({ folder, fileName, label }: { folder: string; fi
                 <input
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder={tab === 'mods' ? 'Chercher un mod' : 'Chercher un fichier'}
+                  placeholder={tab === 'mods' ? t('studio.contents.searchMod') : t('studio.contents.searchFile')}
                   className="min-w-0 flex-1 bg-transparent text-sm text-ink-100 outline-none placeholder:text-ink-500"
                 />
               </label>

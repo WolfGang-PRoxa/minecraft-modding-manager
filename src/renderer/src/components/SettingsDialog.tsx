@@ -37,9 +37,15 @@ import { WindowPlacementSection } from './WindowPlacement';
 import { APP_NAME } from '../../../shared/config';
 
 const SOURCE_LABELS = {
-  settings: 'Choisi manuellement',
-  curseforge: 'Détecté automatiquement depuis CurseForge',
-  default: 'Emplacement par défaut de CurseForge',
+  get settings() {
+    return t('settings.chosenManually');
+  },
+  get curseforge() {
+    return t('settings.detectedAutomaticallyCurseforge');
+  },
+  get default() {
+    return t('settings.curseforgeSDefaultLocation');
+  },
 };
 
 /** Largeur à partir de laquelle les paramètres du publieur tiennent sur trois colonnes (`2xl` de Tailwind). */
@@ -123,13 +129,13 @@ export function SettingsDialog() {
   );
 
   const usage = (
-    <Section key="usage" title="Utilisation">
+    <Section key="usage" title={t('settings.usage')}>
       <PlayerUsageSection />
     </Section>
   );
 
   const appearanceSection = (
-    <Section key="appearance" title="Apparence">
+    <Section key="appearance" title={t('settings.appearance')}>
       <AppearanceSection />
     </Section>
   );
@@ -140,41 +146,36 @@ export function SettingsDialog() {
         <div className="flex items-center justify-between gap-4">
           <div>
             <p className="text-sm text-ink-200">
-              CurseForge est installé
-              {curseForge.flavor === 'overwolf' ? ' (version Overwolf)' : ' (application autonome)'}.
+              {t('settings.curseforgeInstalled')}
+              {curseForge.flavor === 'overwolf' ? t('settings.overwolfVersion') : t('settings.standaloneApplication')}.
             </p>
-            <p className="mt-0.5 text-xs text-ink-400">
-              Un modpack installé pendant que CurseForge était ouvert n’y apparaît pas ? Relance-le : il relit ses
-              profils.
-            </p>
+            <p className="mt-0.5 text-xs text-ink-400">{t('settings.modpackInstalledWhileCurseforge')}</p>
           </div>
           <Button size="sm" icon={RotateCcw} onClick={() => void restartCurseForge()}>
-            Relancer CurseForge
+            {t('settings.restartCurseforge')}
           </Button>
         </div>
       ) : (
         <div className="flex items-center justify-between gap-4 rounded-xl bg-amber-glow/10 p-4 ring-1 ring-inset ring-amber-glow/30">
-          <p className="text-sm text-ink-100">CurseForge n’a pas été trouvé sur ce PC. Il est nécessaire pour jouer.</p>
+          <p className="text-sm text-ink-100">{t('settings.curseforgeWasNotFound')}</p>
           <Button
             size="sm"
             variant="primary"
             icon={ExternalLink}
             onClick={() => void window.api.openExternal(CURSEFORGE_DOWNLOAD_URL)}
           >
-            Télécharger
+            {t('common.download')}
           </Button>
         </div>
       )}
 
       <div className="mt-5 flex items-center justify-between gap-6">
         <div>
-          <div className="text-sm font-medium text-ink-100">Ouvrir CurseForge après une installation</div>
-          <div className="mt-0.5 text-xs text-ink-400">
-            Le modpack y apparaît. S’il était déjà ouvert, l’application propose de le relancer.
-          </div>
+          <div className="text-sm font-medium text-ink-100">{t('settings.openCurseforgeAfterInstallation')}</div>
+          <div className="mt-0.5 text-xs text-ink-400">{t('settings.modpackShowsUpThere')}</div>
         </div>
         <Toggle
-          label="Ouvrir CurseForge après une installation"
+          label={t('settings.openCurseforgeAfterInstallation')}
           checked={settings.openCurseForgeAfterInstall}
           onChange={(value) => void updateSettings({ openCurseForgeAfterInstall: value })}
         />
@@ -183,7 +184,7 @@ export function SettingsDialog() {
   );
 
   const instances = (
-    <Section key="instances" title="Dossier des instances">
+    <Section key="instances" title={t('settings.instancesFolder')}>
       {curseForge && (
         <>
           <div className="rounded-xl bg-ink-950/60 px-4 py-3 font-mono text-[13px] break-all text-ink-100 ring-1 ring-inset ring-tint/[0.06] select-text">
@@ -191,13 +192,13 @@ export function SettingsDialog() {
           </div>
           <p className="mt-2 text-xs text-ink-400">
             {SOURCE_LABELS[curseForge.instancesDirSource]}
-            {!curseForge.instancesDirExists && ' · le dossier sera créé à la première installation'}
+            {!curseForge.instancesDirExists && t('settings.folderWillCreatedFirst')}
           </p>
         </>
       )}
       <div className="mt-4 flex flex-wrap gap-2">
         <Button size="sm" icon={FolderCog} onClick={() => void pickInstancesDir()}>
-          Modifier…
+          {t('settings.change')}
         </Button>
         {curseForge?.instancesDirExists && (
           <Button
@@ -206,7 +207,7 @@ export function SettingsDialog() {
             icon={FolderOpen}
             onClick={() => void window.api.openPath(curseForge.instancesDir)}
           >
-            Ouvrir
+            {t('common.open')}
           </Button>
         )}
         {settings.instancesDir && (
@@ -216,49 +217,45 @@ export function SettingsDialog() {
             icon={RotateCcw}
             onClick={() => void updateSettings({ instancesDir: null })}
           >
-            Détection automatique
+            {t('settings.automaticDetection')}
           </Button>
         )}
       </div>
-      <p className="mt-3 text-xs leading-relaxed text-ink-400">
-        À modifier seulement si tu as changé le dossier d’installation dans les paramètres Minecraft de CurseForge.
-      </p>
+      <p className="mt-3 text-xs leading-relaxed text-ink-400">{t('settings.onlyChangeIfChanged')}</p>
     </Section>
   );
 
   const shortcutSection = (
-    <Section key="shortcut" title="Raccourci">
+    <Section key="shortcut" title={t('settings.shortcut')}>
       <p className="text-sm text-ink-200">
-        {shortcut?.onDesktop
-          ? `${APP_NAME} a un raccourci sur ton bureau.`
-          : 'Pas de raccourci sur ton bureau pour l’instant.'}
+        {shortcut?.onDesktop ? t('settings.hasShortcutDesktop', { APP_NAME }) : t('settings.noShortcutDesktopYet')}
       </p>
       <div className="mt-4 flex flex-wrap gap-2">
         <Button size="sm" icon={Monitor} onClick={() => void createShortcut('desktop')}>
-          {shortcut?.onDesktop ? 'Recréer sur le bureau' : 'Ajouter au bureau'}
+          {shortcut?.onDesktop ? t('settings.recreateDesktop') : t('settings.addDesktop')}
         </Button>
         <Button size="sm" variant="ghost" icon={FolderOpen} onClick={() => void createShortcut('choose')}>
-          Autre emplacement…
+          {t('settings.otherLocation')}
         </Button>
       </div>
     </Section>
   );
 
   const windowSection = (
-    <Section key="window" title="Fenêtre à l’ouverture">
+    <Section key="window" title={t('settings.windowOpening')}>
       <WindowPlacementSection />
     </Section>
   );
 
   const startup = (
-    <Section key="startup" title="Démarrage et mises à jour">
+    <Section key="startup" title={t('settings.startupUpdates')}>
       <div className="flex items-center justify-between gap-6">
         <div>
-          <div className="text-sm font-medium text-ink-100">Lancer avec Windows</div>
-          <div className="mt-0.5 text-xs text-ink-400">Au démarrage du PC, l’application se lance d’elle-même.</div>
+          <div className="text-sm font-medium text-ink-100">{t('settings.launchWindows')}</div>
+          <div className="mt-0.5 text-xs text-ink-400">{t('settings.whenPcStartsApplication')}</div>
         </div>
         <Toggle
-          label="Lancer avec Windows"
+          label={t('settings.launchWindows')}
           checked={settings.launchAtStartup}
           onChange={(value) => void updateSettings({ launchAtStartup: value })}
         />
@@ -267,63 +264,53 @@ export function SettingsDialog() {
         className={`mt-4 ml-4 flex items-center justify-between gap-6 border-l border-tint/10 pl-4 ${settings.launchAtStartup ? '' : 'opacity-50'}`}
       >
         <div>
-          <div className="text-sm font-medium text-ink-100">Ouvrir la fenêtre au démarrage</div>
-          <div className="mt-0.5 text-xs text-ink-400">
-            Réduite dans la barre des tâches. Sinon, l’application démarre en arrière-plan : seule son icône apparaît en
-            bas à droite de l’écran, et un clic l’ouvre aussitôt.
-          </div>
+          <div className="text-sm font-medium text-ink-100">{t('settings.openWindowStartup')}</div>
+          <div className="mt-0.5 text-xs text-ink-400">{t('settings.minimisedTaskbarOtherwiseApplication')}</div>
         </div>
         <Toggle
           size="sm"
-          label="Ouvrir la fenêtre au démarrage"
+          label={t('settings.openWindowStartup')}
           disabled={!settings.launchAtStartup}
           checked={settings.launchMode === 'window'}
           onChange={(value) => void updateSettings({ launchMode: value ? 'window' : 'background' })}
         />
       </div>
       <p className="mt-4 text-xs leading-relaxed text-ink-400">
-        Fermer la fenêtre laisse l’application tourner en arrière-plan, prête à se rouvrir. Pour la quitter : clic droit
-        sur son icône en bas à droite de l’écran (zone de notification), puis{' '}
-        <strong className="font-semibold text-ink-300">Quitter</strong>.
+        {t('settings.closingWindowLeavesApplication')}{' '}
+        <strong className="font-semibold text-ink-300">{t('settings.quit')}</strong>.
       </p>
       <div className="mt-5 flex items-center justify-between gap-6">
         <div>
-          <div className="text-sm font-medium text-ink-100">Mettre à jour les modpacks automatiquement</div>
-          <div className="mt-0.5 text-xs text-ink-400">
-            Quand une nouvelle version d’un modpack installé est publiée, elle s’installe d’elle-même, même fenêtre
-            fermée. Jamais pendant une partie lancée avec ce modpack : la mise à jour attend que le jeu soit fermé.
-          </div>
+          <div className="text-sm font-medium text-ink-100">{t('settings.updateModpacksAutomatically')}</div>
+          <div className="mt-0.5 text-xs text-ink-400">{t('settings.whenNewVersionInstalled')}</div>
         </div>
         <Toggle
-          label="Mettre à jour les modpacks automatiquement"
+          label={t('settings.updateModpacksAutomatically')}
           checked={settings.autoUpdatePacks}
           onChange={(value) => void updateSettings({ autoUpdatePacks: value })}
         />
       </div>
       <div className="mt-3 ml-4 border-l border-tint/10 pl-4">
         <CheckInterval
-          label="Vérifier les modpacks publiés"
+          label={t('settings.checkPublishedModpacks')}
           minutes={settings.packCheckMinutes}
           onChange={(packCheckMinutes) => void updateSettings({ packCheckMinutes })}
         />
       </div>
       <div className="mt-5 flex items-center justify-between gap-6">
         <div>
-          <div className="text-sm font-medium text-ink-100">Mettre l’application à jour automatiquement</div>
-          <div className="mt-0.5 text-xs text-ink-400">
-            Une nouvelle version s’installe d’elle-même au lancement, ou pendant que l’application tourne en
-            arrière-plan (et au réveil du PC). Fenêtre ouverte, elle attend que tu la refermes.
-          </div>
+          <div className="text-sm font-medium text-ink-100">{t('settings.updateApplicationAutomatically')}</div>
+          <div className="mt-0.5 text-xs text-ink-400">{t('settings.newVersionInstallsItself2')}</div>
         </div>
         <Toggle
-          label="Mettre l’application à jour automatiquement"
+          label={t('settings.updateApplicationAutomatically')}
           checked={settings.autoUpdate}
           onChange={(value) => void updateSettings({ autoUpdate: value })}
         />
       </div>
       <div className="mt-3 ml-4 border-l border-tint/10 pl-4">
         <CheckInterval
-          label="Vérifier les nouvelles versions de l’application"
+          label={t('settings.checkNewVersionsApplication')}
           minutes={settings.appCheckMinutes}
           onChange={(appCheckMinutes) => void updateSettings({ appCheckMinutes })}
         />
@@ -332,30 +319,35 @@ export function SettingsDialog() {
   );
 
   const about = (
-    <Section key="about" title="À propos">
+    <Section key="about" title={t('settings.about')}>
       <p className="text-sm text-ink-200">
         {APP_NAME} v{appVersion}
-        {releasedOn && <span className="text-ink-400"> · publiée le {formatDate(`${releasedOn}T12:00:00`)}</span>}
+        {releasedOn && (
+          <span className="text-ink-400">
+            {' '}
+            {t('settings.released', { date: formatDate(`${releasedOn}T12:00:00`) })}
+          </span>
+        )}
       </p>
       <p className="mt-1 text-xs leading-relaxed text-ink-400">
         {update
-          ? `La version ${update.version} est disponible : elle est proposée en haut de la fenêtre.`
+          ? t('settings.versionAvailableOfferedTop', { version: update.version })
           : settings.autoUpdate
-            ? 'Une nouvelle version s’installe d’elle-même au lancement ou en arrière-plan, ou en un clic dès qu’elle est proposée en haut de la fenêtre.'
-            : 'Une nouvelle version est proposée en haut de la fenêtre dès qu’elle sort, et s’installe en un clic.'}
+            ? t('settings.newVersionInstallsItself')
+            : t('settings.newVersionOfferedTop')}
       </p>
       <div className="mt-4 flex flex-wrap gap-2">
         <Button size="sm" icon={RefreshCw} disabled={checking} onClick={() => void checkAppUpdate()}>
-          Rechercher une mise à jour
+          {t('settings.checkUpdates')}
         </Button>
         <Button size="sm" variant="ghost" icon={Sparkles} onClick={() => openDocs(CHANGELOG_PAGE)}>
-          Nouveautés
+          {t('common.whatsNew')}
         </Button>
         <Button size="sm" variant="ghost" icon={BookOpen} onClick={() => openDocs(HOME)}>
-          Documentation
+          {t('settings.documentation')}
         </Button>
         <Button size="sm" variant="ghost" icon={Bug} onClick={() => openReport(true)}>
-          Signaler un problème
+          {t('common.reportProblem')}
         </Button>
         <Button
           size="sm"
@@ -363,39 +355,39 @@ export function SettingsDialog() {
           icon={ExternalLink}
           onClick={() => void window.api.openExternal(APP_REPO_URL)}
         >
-          Dépôt GitHub
+          {t('settings.githubRepository')}
         </Button>
       </div>
     </Section>
   );
 
   const workspace = (
-    <Section key="workspace" title="Dossier des contenus">
+    <Section key="workspace" title={t('settings.contentFolder')}>
       <WorkspaceFolderSetting />
     </Section>
   );
   const curseForgeAccount = (
-    <Section key="curseforge-account" title="Compte CurseForge">
+    <Section key="curseforge-account" title={t('settings.curseforgeAccount')}>
       <CurseForgeAccountSetting />
     </Section>
   );
   const modrinthAccount = (
-    <Section key="modrinth-account" title="Compte Modrinth">
+    <Section key="modrinth-account" title={t('settings.modrinthAccount')}>
       <ModrinthAccountSetting />
     </Section>
   );
   const hangarAccount = (
-    <Section key="hangar-account" title="Compte Hangar">
+    <Section key="hangar-account" title={t('settings.hangarAccount')}>
       <HangarAccountSetting />
     </Section>
   );
   const maintenance = (
-    <Section key="maintenance" id={MAINTENANCE_SETTINGS_ID} title="Mises à jour automatiques">
+    <Section key="maintenance" id={MAINTENANCE_SETTINGS_ID} title={t('settings.automaticUpdates')}>
       <MaintenanceSetting />
     </Section>
   );
   const claude = (
-    <Section key="claude" title="Claude Code et terminal">
+    <Section key="claude" title={t('settings.claudeCodeTerminal')}>
       <ClaudeCodeSetting />
     </Section>
   );
@@ -442,12 +434,12 @@ export function SettingsDialog() {
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="Paramètres"
+        aria-label={t('common.settings')}
         className={`animate-rise relative flex max-h-[calc(100vh-3rem)] w-full flex-col overflow-hidden rounded-3xl bg-ink-850 pb-6 shadow-2xl ring-1 ring-tint/10 ${threeColumns ? 'max-w-[100rem]' : 'max-w-6xl'}`}
       >
         <div className="flex shrink-0 items-center justify-between px-8 pt-8 pb-6">
-          <h2 className="font-display text-2xl font-bold tracking-tight">Paramètres</h2>
-          <IconButton icon={X} label="Fermer" onClick={() => setOpen(false)} />
+          <h2 className="font-display text-2xl font-bold tracking-tight">{t('common.settings')}</h2>
+          <IconButton icon={X} label={t('common.close')} onClick={() => setOpen(false)} />
         </div>
 
         <div className="mr-1.5 min-h-0 overflow-y-auto pr-[1.625rem] pl-8">

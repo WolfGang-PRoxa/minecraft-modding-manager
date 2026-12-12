@@ -22,7 +22,7 @@ import type { ToastItem as Toast } from './components/Toasts';
 import { changelog, CHANGELOG_PAGE } from './docs/content';
 import { showDocs, useDocs } from './docs/store';
 import { APP_NAME } from '../../shared/config';
-import { applyLanguage } from './lib/i18n';
+import { applyLanguage, t } from './lib/i18n';
 import type { AppearanceSettings } from '../../shared/appearance';
 
 interface State {
@@ -179,10 +179,10 @@ export const useStore = create<State>((set, get) => ({
       const notes = findRelease(changelog, appVersion);
       get().pushToast({
         kind: 'success',
-        title: 'Application mise à jour',
-        message: `Tu utilises maintenant la version ${appVersion}.`,
+        title: t('app.applicationUpdated'),
+        message: t('app.nowUsingVersion', { appVersion }),
         ...(notes && releaseHasChanges(notes)
-          ? { action: { label: 'Voir les nouveautés', run: () => showDocs(CHANGELOG_PAGE) }, sticky: true }
+          ? { action: { label: t('app.seeWhatSNew'), run: () => showDocs(CHANGELOG_PAGE) }, sticky: true }
           : {}),
       });
     }
@@ -193,8 +193,8 @@ export const useStore = create<State>((set, get) => ({
     if (launch.autoUpdate && update) {
       get().pushToast({
         kind: 'info',
-        title: 'Mise à jour automatique',
-        message: `Installation de la version ${update.version}…`,
+        title: t('app.automaticUpdate'),
+        message: t('app.installingVersion', { version: update.version }),
       });
       await get().installAppUpdate();
     }
@@ -208,7 +208,7 @@ export const useStore = create<State>((set, get) => ({
       if (seq !== catalogSeq) return;
       set({ catalog, present: presentIn(catalog, get().installed, get().profiles) });
       if (force && catalog.error)
-        get().pushToast({ kind: 'error', title: 'Actualisation impossible', message: catalog.error });
+        get().pushToast({ kind: 'error', title: t('app.couldNotRefresh'), message: catalog.error });
     } finally {
       if (seq === catalogSeq) set({ loading: false, refreshing: false });
     }
@@ -254,8 +254,8 @@ export const useStore = create<State>((set, get) => ({
     restartingCurseForge = true;
     get().pushToast({
       kind: 'info',
-      title: 'Relance de CurseForge…',
-      message: 'Il se ferme puis se rouvre avec tous ses profils.',
+      title: t('app.restartingCurseforge'),
+      message: t('app.closesThenReopensAll'),
     });
     try {
       const result = await window.api.restartCurseForge();
@@ -263,13 +263,13 @@ export const useStore = create<State>((set, get) => ({
         result.ok
           ? {
               kind: 'success',
-              title: 'CurseForge relancé',
-              message: 'Les modpacks installés sont dans l’onglet Minecraft.',
+              title: t('app.curseforgeRestarted'),
+              message: t('app.installedModpacksMinecraftTab'),
             }
-          : { kind: 'error', title: 'CurseForge n’a pas été relancé', message: result.error },
+          : { kind: 'error', title: t('app.curseforgeWasNotRestarted'), message: result.error },
       );
     } catch (err) {
-      get().pushToast({ kind: 'error', title: 'CurseForge n’a pas été relancé', message: String(err) });
+      get().pushToast({ kind: 'error', title: t('app.curseforgeWasNotRestarted'), message: String(err) });
     } finally {
       restartingCurseForge = false;
     }
@@ -280,8 +280,8 @@ export const useStore = create<State>((set, get) => ({
     if (!ok) {
       get().pushToast({
         kind: 'error',
-        title: 'CurseForge introuvable',
-        message: 'Installe l’application CurseForge pour jouer aux modpacks.',
+        title: t('app.curseforgeNotFound'),
+        message: t('app.installCurseforgeApplicationPlay'),
       });
     }
   },
@@ -327,12 +327,12 @@ export const useStore = create<State>((set, get) => ({
       const onDesktop = result.path.toLowerCase() === get().shortcut?.desktopPath.toLowerCase();
       get().pushToast({
         kind: 'success',
-        title: 'Raccourci créé',
-        message: onDesktop ? `${APP_NAME} est maintenant sur ton bureau.` : result.path,
+        title: t('app.shortcutCreated'),
+        message: onDesktop ? t('app.nowDesktop', { APP_NAME }) : result.path,
       });
       set({ settings: await window.api.getSettings(), shortcut: await window.api.getShortcutStatus() });
     } else if (!result.cancelled) {
-      get().pushToast({ kind: 'error', title: 'Raccourci non créé', message: result.error });
+      get().pushToast({ kind: 'error', title: t('app.shortcutNotCreated'), message: result.error });
     }
   },
 
@@ -345,7 +345,7 @@ export const useStore = create<State>((set, get) => ({
       set({ settingsOpen: false });
       get().setView(result.settings.role === 'publisher' ? 'studio' : 'library');
     }
-    if (result.warning) get().pushToast({ kind: 'info', title: 'Dépôt privé', message: result.warning });
+    if (result.warning) get().pushToast({ kind: 'info', title: t('app.privateRepository'), message: result.warning });
     if (!previous || !sameRepo(previous.repo, result.settings.repo)) await get().refresh(true);
   },
 
@@ -370,13 +370,13 @@ export const useStore = create<State>((set, get) => ({
     if (result.ok) return;
     set({ appUpdateProgress: null });
     if (result.reason === 'busy') {
-      get().pushToast({ kind: 'info', title: 'Mise à jour reportée', message: result.error });
+      get().pushToast({ kind: 'info', title: t('app.updatePostponed'), message: result.error });
     } else if (result.reason === 'failed') {
       get().pushToast({
         kind: 'error',
-        title: 'Mise à jour impossible',
+        title: t('app.updateFailed'),
         message: result.error,
-        action: { label: 'Télécharger depuis GitHub', run: () => void window.api.openExternal(update.releaseUrl) },
+        action: { label: t('app.downloadGithub'), run: () => void window.api.openExternal(update.releaseUrl) },
       });
     }
   },
@@ -404,8 +404,8 @@ export const useStore = create<State>((set, get) => ({
     } else {
       get().pushToast({
         kind: 'success',
-        title: 'Application à jour',
-        message: `La version ${get().appVersion} est la plus récente.`,
+        title: t('app.applicationUpDate'),
+        message: t('app.versionLatest', { appVersion: get().appVersion }),
       });
     }
   },
@@ -430,20 +430,17 @@ useStore.subscribe((state, previous) => {
 function announceInstall(version: ModpackVersion, result: InstallResult, auto: boolean): void {
   const { pushToast, restartCurseForge, launchCurseForge } = useStore.getState();
   if (result.ok) {
-    const title = result.updated ? `${version.name} est à jour` : `${version.name} est installé`;
+    const title = result.updated ? t('app.upDate', { name: version.name }) : t('app.installed', { name: version.name });
     const n = result.keptConfigs;
-    const kept =
-      n > 0
-        ? ` ${n} fichier${n > 1 ? 's' : ''} de configuration que tu avais modifié${n > 1 ? 's ont' : ' a'} été gardé${n > 1 ? 's' : ''}.`
-        : '';
-    const done = auto ? `Version ${version.version} installée automatiquement. ` : '';
+    const kept = n > 0 ? ` ${t('app.keptConfigs', { count: n })}` : '';
+    const done = auto ? t('app.versionInstalledAutomatically', { version: version.version }) : '';
     if (result.curseForgeRunning) {
       // CurseForge ne relit ses profils qu'au démarrage : ouvert pendant l'installation, il peut ne pas voir celui-ci.
       pushToast({
         kind: 'success',
         title,
-        message: `${done}CurseForge était déjà ouvert : s’il n’affiche pas encore ${auto ? 'la nouvelle version' : 'ce modpack'}, relance-le.${kept}`,
-        action: { label: 'Relancer CurseForge', run: () => void restartCurseForge() },
+        message: `${done}${t(auto ? 'app.curseForgeWasOpenVersion' : 'app.curseForgeWasOpenModpack')}${kept}`,
+        action: { label: t('app.restartCurseforge'), run: () => void restartCurseForge() },
         sticky: true,
       });
     } else if (auto) {
@@ -454,22 +451,25 @@ function announceInstall(version: ModpackVersion, result: InstallResult, auto: b
         title,
         message: `${
           result.curseForgeLaunched
-            ? 'CurseForge est ouvert : lance le profil depuis l’onglet Minecraft.'
-            : 'Le profil est disponible dans CurseForge, onglet Minecraft.'
+            ? t('app.curseforgeOpenLaunchProfile')
+            : t('app.profileAvailableCurseforgeMinecraft')
         }${kept}`,
         action: result.curseForgeLaunched
           ? undefined
-          : { label: 'Ouvrir CurseForge', run: () => void launchCurseForge() },
+          : { label: t('common.openCurseForge'), run: () => void launchCurseForge() },
       });
     }
   } else if (result.cancelled) {
-    pushToast({ kind: 'info', title: auto ? `Mise à jour de ${version.name} annulée` : 'Installation annulée' });
+    pushToast({
+      kind: 'info',
+      title: auto ? t('app.updateCancelled', { name: version.name }) : t('app.installationCancelled'),
+    });
   } else {
     pushToast({
       kind: 'error',
       title: auto
-        ? `Mise à jour automatique de ${version.name} impossible`
-        : `Échec de l’installation de ${version.name}`,
+        ? t('app.automaticUpdateFailed', { name: version.name })
+        : t('app.installationFailed', { name: version.name }),
       message: result.error,
     });
   }

@@ -4,6 +4,7 @@ import type { RangerOrders, RangerPackPlan, RangerPlan } from '../../../shared/s
 import { Button, IconButton } from '../components/Button';
 import { Modal, Spinner } from './Modal';
 import { errorMessage, useStudio } from './store';
+import { t } from '../lib/i18n';
 
 function PackPlan({ plan, onMove }: { plan: RangerPackPlan; onMove: (from: number, to: number) => void }) {
   const newOnes = plan.renames.filter((r) => r.kind === 'new');
@@ -27,14 +28,14 @@ function PackPlan({ plan, onMove }: { plan: RangerPackPlan; onMove: (from: numbe
                   <div className="flex shrink-0">
                     <IconButton
                       icon={ArrowUp}
-                      label="Plus ancien"
+                      label={t('studio.ranger.oldest')}
                       size={16}
                       disabled={index === 0}
                       onClick={() => onMove(index, index - 1)}
                     />
                     <IconButton
                       icon={ArrowDown}
-                      label="Plus récent"
+                      label={t('studio.ranger.newest')}
                       size={16}
                       disabled={index === newOnes.length - 1}
                       onClick={() => onMove(index, index + 1)}
@@ -42,7 +43,7 @@ function PackPlan({ plan, onMove }: { plan: RangerPackPlan; onMove: (from: numbe
                   </div>
                 ) : (
                   <span className="w-[72px] shrink-0 text-right text-[11px] leading-tight text-ink-500">
-                    au nom du dossier
+                    {t('studio.ranger.folderName')}
                   </span>
                 )}
               </div>
@@ -81,7 +82,7 @@ export function RangerDialog() {
       .getRangerPlan(orders)
       .then((next) => !cancelled && setPlan(next))
       .catch((err: unknown) =>
-        pushToast({ kind: 'error', title: 'Lecture du dossier impossible', message: errorMessage(err) }),
+        pushToast({ kind: 'error', title: t('studio.couldNotReadFolder'), message: errorMessage(err) }),
       );
     return () => {
       cancelled = true;
@@ -102,15 +103,15 @@ export function RangerDialog() {
         const n = result.renamed ?? 0;
         pushToast({
           kind: 'success',
-          title: `${n} fichier${n > 1 ? 's' : ''} renommé${n > 1 ? 's' : ''}`,
-          message: 'Les nouvelles versions sont prêtes : ajoute leurs notes puis publie.',
+          title: t('studio.ranger.filesRenamed', { count: n }),
+          message: t('studio.ranger.newVersionsReadyAdd'),
         });
         close();
       } else {
-        pushToast({ kind: 'error', title: 'Rangement interrompu', message: result.error });
+        pushToast({ kind: 'error', title: t('studio.ranger.organisingInterrupted'), message: result.error });
       }
     } catch (err) {
-      pushToast({ kind: 'error', title: 'Rangement interrompu', message: errorMessage(err) });
+      pushToast({ kind: 'error', title: t('studio.ranger.organisingInterrupted'), message: errorMessage(err) });
     } finally {
       setApplying(false);
       void refresh();
@@ -120,23 +121,20 @@ export function RangerDialog() {
   const total = plan?.total ?? 0;
   return (
     <Modal
-      title="Ranger les zips"
-      subtitle="Chaque nouveau zip reçoit le numéro de version suivant, du plus ancien au plus récent."
+      title={t('studio.ranger.organiseZips')}
+      subtitle={t('studio.ranger.eachNewZipReceives')}
       onClose={close}
       width="max-w-3xl"
       closable={!applying}
       footer={
         <>
-          <p className="flex-1 text-xs leading-relaxed text-ink-400">
-            Un numéro n’est jamais réutilisé : si tu supprimes un zip, sa version disparaîtra de GitHub à la prochaine
-            publication.
-          </p>
+          <p className="flex-1 text-xs leading-relaxed text-ink-400">{t('studio.ranger.numberNeverReusedIf')}</p>
           <Button variant="ghost" onClick={close} disabled={applying}>
-            {total ? 'Annuler' : 'Fermer'}
+            {total ? t('common.cancel') : t('common.close')}
           </Button>
           {total > 0 && (
             <Button variant="primary" onClick={() => void apply()} disabled={applying}>
-              {applying ? 'Rangement…' : `Renommer ${total} fichier${total > 1 ? 's' : ''}`}
+              {applying ? t('studio.ranger.organising') : t('studio.ranger.renameFiles', { count: total })}
             </Button>
           )}
         </>
@@ -144,12 +142,12 @@ export function RangerDialog() {
     >
       {!plan ? (
         <div className="flex items-center gap-3 py-6 text-ink-300">
-          <Spinner /> Lecture du dossier…
+          <Spinner /> {t('studio.ranger.readingFolder')}
         </div>
       ) : plan.packs.length === 0 ? (
         <div className="flex items-center gap-3 rounded-2xl bg-grass-400/10 px-5 py-4 ring-1 ring-inset ring-grass-400/30">
           <CircleCheck size={22} className="shrink-0 text-grass-400" />
-          <p className="font-medium text-ink-100">Tout est déjà rangé.</p>
+          <p className="font-medium text-ink-100">{t('studio.ranger.everythingAlreadyOrganised')}</p>
         </div>
       ) : (
         <div className="space-y-6">

@@ -21,6 +21,7 @@ import { Modal, TextInput } from '../studio/Modal';
 import { useStore } from '../store';
 import { Button } from './Button';
 import { Toggle } from './Toggle';
+import { t } from '../lib/i18n';
 
 function Label({ children }: { children: ReactNode }) {
   return <span className="mb-2 block text-xs font-semibold tracking-widest text-ink-400 uppercase">{children}</span>;
@@ -118,7 +119,7 @@ export function AppearanceSection() {
   const copyOf = (theme: Theme): Theme => ({
     ...theme,
     id: newThemeId(),
-    name: `${theme.name} (copie)`.slice(0, MAX_THEME_NAME),
+    name: t('appearance.copy', { name: theme.name }).slice(0, MAX_THEME_NAME),
   });
 
   const save = (theme: Theme) => {
@@ -140,7 +141,7 @@ export function AppearanceSection() {
   return (
     <div className="space-y-6">
       <div>
-        <Label>Style</Label>
+        <Label>{t('appearance.style')}</Label>
         <div className="grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-3">
           {[...PRESET_THEMES, ...appearance.customThemes].map((theme) => (
             <ThemeSwatch
@@ -153,11 +154,11 @@ export function AppearanceSection() {
           {!full && (
             <button
               type="button"
-              onClick={() => setEditing({ theme: { ...copyOf(current), name: 'Mon style' }, isNew: true })}
+              onClick={() => setEditing({ theme: { ...copyOf(current), name: t('appearance.myStyle') }, isNew: true })}
               className="flex min-h-28 flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-tint/15 text-sm font-medium text-ink-300 transition hover:bg-tint/[0.04] hover:text-ink-100"
             >
               <Plus size={18} />
-              Nouveau style
+              {t('appearance.newStyle')}
             </button>
           )}
         </div>
@@ -165,7 +166,7 @@ export function AppearanceSection() {
           {custom ? (
             <>
               <Button size="sm" icon={Pencil} onClick={() => setEditing({ theme: current, isNew: false })}>
-                Modifier
+                {t('common.edit')}
               </Button>
               {!full && (
                 <Button
@@ -174,7 +175,7 @@ export function AppearanceSection() {
                   icon={Copy}
                   onClick={() => setEditing({ theme: copyOf(current), isNew: true })}
                 >
-                  Dupliquer
+                  {t('appearance.duplicate')}
                 </Button>
               )}
               <Button
@@ -183,7 +184,7 @@ export function AppearanceSection() {
                 icon={Trash2}
                 onClick={() => (confirmDelete ? remove() : setConfirmDelete(true))}
               >
-                {confirmDelete ? 'Supprimer définitivement' : 'Supprimer'}
+                {confirmDelete ? t('appearance.deletePermanently') : t('common.delete')}
               </Button>
             </>
           ) : (
@@ -194,28 +195,26 @@ export function AppearanceSection() {
                 icon={Palette}
                 onClick={() => setEditing({ theme: copyOf(current), isNew: true })}
               >
-                Personnaliser « {current.name} »
+                {t('appearance.customise', { name: current.name })}
               </Button>
             )
           )}
         </div>
-        <p className="mt-3 text-xs leading-relaxed text-ink-400">
-          Un style personnalisé part d’un style existant : ses couleurs, l’arrondi des angles, la police des titres, les
-          animations et les effets de flou se règlent à volonté.
-        </p>
+        <p className="mt-3 text-xs leading-relaxed text-ink-400">{t('appearance.customStyleStartsExisting')}</p>
       </div>
 
       <div>
-        <Label>Taille de l’interface</Label>
+        <Label>{t('appearance.interfaceSize')}</Label>
         <Segmented
-          label="Taille de l’interface"
+          label={t('appearance.interfaceSize')}
           value={appearance.scale}
           options={SCALE_STEPS.map((step) => ({ value: step, label: `${Math.round(step * 100)} %` }))}
           onChange={(scale) => void updateAppearance({ scale })}
         />
         <p className="mt-2 text-xs leading-relaxed text-ink-400">
-          Aussi au clavier, partout dans l’application : <Kbd>Ctrl</Kbd> + <Kbd>+</Kbd> pour agrandir, <Kbd>Ctrl</Kbd> +{' '}
-          <Kbd>-</Kbd> pour réduire, <Kbd>Ctrl</Kbd> + <Kbd>0</Kbd> pour revenir à 100 %.
+          {t('appearance.alsoKeyboardAnywhereApplication')} <Kbd>Ctrl</Kbd> + <Kbd>+</Kbd> {t('appearance.enlarge')}{' '}
+          <Kbd>Ctrl</Kbd> + <Kbd>-</Kbd> {t('appearance.shrink')} <Kbd>Ctrl</Kbd> + <Kbd>0</Kbd>{' '}
+          {t('appearance.goBack100')}
         </p>
       </div>
 
@@ -235,9 +234,33 @@ function Kbd({ children }: { children: ReactNode }) {
 }
 
 const COLOR_FIELDS: { key: keyof ThemeColors; label: string; hint: string }[] = [
-  { key: 'background', label: 'Fond', hint: 'La fenêtre, les champs ; les cartes et les surfaces en sont tirées.' },
-  { key: 'text', label: 'Texte', hint: 'Le texte principal ; les textes secondaires vont du fond vers lui.' },
-  { key: 'accent', label: 'Accent', hint: 'Boutons principaux, liens, interrupteurs et sélection.' },
+  {
+    key: 'background',
+    get label() {
+      return t('appearance.background');
+    },
+    get hint() {
+      return t('appearance.windowFieldsCardsSurfaces');
+    },
+  },
+  {
+    key: 'text',
+    get label() {
+      return t('appearance.text2');
+    },
+    get hint() {
+      return t('appearance.mainTextSecondaryTexts');
+    },
+  },
+  {
+    key: 'accent',
+    get label() {
+      return t('appearance.accent');
+    },
+    get hint() {
+      return t('appearance.mainButtonsLinksSwitches');
+    },
+  },
 ];
 
 function ColorField({
@@ -271,7 +294,7 @@ function ColorField({
         <div className="text-xs text-ink-400">{hint}</div>
       </div>
       <TextInput
-        aria-label={`${label} (code hexadécimal)`}
+        aria-label={t('appearance.hexCode', { label })}
         value={draft}
         maxLength={7}
         spellCheck={false}
@@ -308,18 +331,18 @@ function ThemeEditor({
 
   return (
     <Modal
-      title={isNew ? 'Nouveau style' : 'Modifier le style'}
-      subtitle="L’aperçu montre le style tel qu’il s’affichera dans l’application."
+      title={isNew ? t('appearance.newStyle') : t('appearance.editStyle')}
+      subtitle={t('appearance.previewShowsStyleWill')}
       onClose={onCancel}
       width="max-w-5xl"
       footer={
         <>
-          <span className="mr-auto text-xs text-ink-400">Enregistré, le style est aussitôt appliqué.</span>
+          <span className="mr-auto text-xs text-ink-400">{t('appearance.onceSavedStyleApplied')}</span>
           <Button variant="ghost" onClick={onCancel}>
-            Annuler
+            {t('common.cancel')}
           </Button>
           <Button variant="primary" icon={Check} disabled={!name} onClick={() => onSave({ ...theme, name })}>
-            Enregistrer
+            {t('common.save')}
           </Button>
         </>
       }
@@ -327,17 +350,17 @@ function ThemeEditor({
       <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <div className="space-y-6">
           <div>
-            <Label>Nom</Label>
+            <Label>{t('appearance.name')}</Label>
             <TextInput
               value={theme.name}
               maxLength={MAX_THEME_NAME}
               onChange={(e) => set({ name: e.target.value })}
-              placeholder="Mon style"
+              placeholder={t('appearance.myStyle')}
             />
           </div>
 
           <div>
-            <Label>Couleurs</Label>
+            <Label>{t('appearance.colours')}</Label>
             <div className="space-y-3">
               {COLOR_FIELDS.map((field) => (
                 <ColorField
@@ -352,26 +375,26 @@ function ThemeEditor({
             {lowContrast && (
               <p className="mt-3 flex gap-2 rounded-xl bg-amber-glow/10 px-3.5 py-2.5 text-xs leading-relaxed text-amber-glow ring-1 ring-inset ring-amber-glow/25">
                 <TriangleAlert size={15} className="mt-px shrink-0" />
-                Le texte et le fond sont proches : l’application risque d’être difficile à lire.
+                {t('appearance.textBackgroundCloseApplication')}
               </p>
             )}
           </div>
 
           <div className="space-y-4">
-            <Label>Aspect</Label>
+            <Label>{t('appearance.look')}</Label>
             <div>
-              <div className="mb-2 text-sm text-ink-200">Angles</div>
+              <div className="mb-2 text-sm text-ink-200">{t('appearance.corners')}</div>
               <Segmented<Corners>
-                label="Angles"
+                label={t('appearance.corners')}
                 value={theme.corners}
                 options={(Object.keys(CORNER_LABELS) as Corners[]).map((c) => ({ value: c, label: CORNER_LABELS[c] }))}
                 onChange={(corners) => set({ corners })}
               />
             </div>
             <div>
-              <div className="mb-2 text-sm text-ink-200">Police des titres</div>
+              <div className="mb-2 text-sm text-ink-200">{t('appearance.headingFont')}</div>
               <Segmented<DisplayFont>
-                label="Police des titres"
+                label={t('appearance.headingFont')}
                 value={theme.displayFont}
                 options={(Object.keys(FONT_LABELS) as DisplayFont[]).map((f) => ({ value: f, label: FONT_LABELS[f] }))}
                 onChange={(displayFont) => set({ displayFont })}
@@ -379,19 +402,21 @@ function ThemeEditor({
             </div>
             <div className="flex items-center justify-between gap-4">
               <div>
-                <div className="text-sm text-ink-200">Animations</div>
-                <div className="text-xs text-ink-400">Apparitions, transitions et survols animés.</div>
+                <div className="text-sm text-ink-200">{t('appearance.animations')}</div>
+                <div className="text-xs text-ink-400">{t('appearance.animatedAppearancesTransitionsHovers')}</div>
               </div>
-              <Toggle label="Animations" checked={theme.animations} onChange={(animations) => set({ animations })} />
+              <Toggle
+                label={t('appearance.animations')}
+                checked={theme.animations}
+                onChange={(animations) => set({ animations })}
+              />
             </div>
             <div className="flex items-center justify-between gap-4">
               <div>
-                <div className="text-sm text-ink-200">Effets de flou</div>
-                <div className="text-xs text-ink-400">
-                  Arrière-plan flouté derrière les fenêtres, lueurs décoratives.
-                </div>
+                <div className="text-sm text-ink-200">{t('appearance.blurEffects')}</div>
+                <div className="text-xs text-ink-400">{t('appearance.blurredBackgroundBehindDialogs')}</div>
               </div>
-              <Toggle label="Effets de flou" checked={theme.blur} onChange={(blur) => set({ blur })} />
+              <Toggle label={t('appearance.blurEffects')} checked={theme.blur} onChange={(blur) => set({ blur })} />
             </div>
           </div>
         </div>
@@ -412,51 +437,56 @@ function ThemePreview({ theme }: { theme: Theme }) {
       className="self-start overflow-hidden rounded-3xl bg-ink-900 text-ink-100 ring-1 ring-tint/10"
     >
       <div className="flex items-center gap-3 border-b border-tint/[0.06] bg-ink-950 px-5 py-3">
-        <span className="font-display text-sm font-bold">{theme.name.trim() || 'Mon style'}</span>
-        <span className="ml-auto rounded-md bg-tint/[0.06] px-2 py-0.5 text-[11px] text-ink-300">Bibliothèque</span>
+        <span className="font-display text-sm font-bold">{theme.name.trim() || t('appearance.myStyle')}</span>
+        <span className="ml-auto rounded-md bg-tint/[0.06] px-2 py-0.5 text-[11px] text-ink-300">
+          {t('common.library')}
+        </span>
       </div>
       <div className="space-y-4 p-5">
         <div className="rounded-2xl bg-ink-850 p-4 ring-1 ring-inset ring-tint/[0.06]">
-          <div className="text-xs font-semibold tracking-widest text-grass-400 uppercase">Modpack à la une</div>
-          <div className="mt-1 font-display text-2xl font-bold tracking-tight">Aventure en Create</div>
-          <p className="mt-1 text-sm text-ink-300">Version 12 · Forge 1.20.1 · 154 mods</p>
+          <div className="text-xs font-semibold tracking-widest text-grass-400 uppercase">
+            {t('appearance.featuredModpack')}
+          </div>
+          <div className="mt-1 font-display text-2xl font-bold tracking-tight">{t('appearance.createAdventure')}</div>
+          <p className="mt-1 text-sm text-ink-300">{t('appearance.version12Forge1')}</p>
           <div className="mt-3 flex flex-wrap gap-2">
             <span className="rounded-lg bg-tint/[0.06] px-2.5 py-1 text-xs text-ink-200 ring-1 ring-inset ring-tint/[0.06]">
-              Horreur
+              {t('appearance.horror')}
             </span>
             <span className="rounded-lg bg-grass-950 px-2.5 py-1 text-xs text-grass-300 ring-1 ring-inset ring-grass-400/30">
-              Installé
+              {t('appearance.installed')}
             </span>
           </div>
           <div className="mt-4 flex flex-wrap gap-2">
             <Button variant="primary" size="sm">
-              Installer
+              {t('appearance.install')}
             </Button>
-            <Button size="sm">Détails</Button>
+            <Button size="sm">{t('common.details')}</Button>
             <Button variant="ghost" size="sm">
-              Notes
+              {t('appearance.notes')}
             </Button>
           </div>
         </div>
         <div className="rounded-2xl bg-ink-800/50 p-4 ring-1 ring-inset ring-tint/[0.06]">
           <div className="flex items-center justify-between gap-4">
             <div>
-              <div className="text-sm font-medium">Ouvrir CurseForge après une installation</div>
+              <div className="text-sm font-medium">{t('appearance.openCurseforgeAfterInstallation')}</div>
               <div className="text-xs text-ink-400">
-                Comme dans les <span className="text-grass-300 underline underline-offset-2">paramètres</span>.
+                {t('appearance.text')}{' '}
+                <span className="text-grass-300 underline underline-offset-2">{t('appearance.settings')}</span>.
               </div>
             </div>
-            <Toggle label="Exemple" checked={on} onChange={setOn} />
+            <Toggle label={t('appearance.example')} checked={on} onChange={setOn} />
           </div>
           <div className="mt-3 rounded-xl bg-ink-950/60 px-3.5 py-2.5 font-mono text-xs text-ink-200 ring-1 ring-inset ring-tint/[0.06]">
-            C:\Users\joueur\curseforge\minecraft\Instances
+            {t('appearance.cUsersPlayerCurseforge')}
           </div>
         </div>
         <p className="rounded-xl bg-amber-glow/10 px-3.5 py-2.5 text-xs text-amber-glow ring-1 ring-inset ring-amber-glow/25">
-          Une mise à jour de l’application est disponible.
+          {t('appearance.applicationUpdateAvailable')}
         </p>
         <p className="rounded-xl bg-red-500/10 px-3.5 py-2.5 text-xs text-red-300 ring-1 ring-inset ring-red-400/25">
-          Le téléchargement a échoué : réessaie dans un instant.
+          {t('appearance.downloadFailedTryAgain')}
         </p>
       </div>
     </div>

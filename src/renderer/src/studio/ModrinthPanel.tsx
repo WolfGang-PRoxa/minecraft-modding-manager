@@ -11,6 +11,7 @@ import { publishEach, runPublication, useRunningPublication } from './publicatio
 import { PublishNotes } from './ModCard';
 import { releaseVersion } from '../../../shared/releases';
 import { PublicationBusyNote } from './PublicationsTray';
+import { t } from '../lib/i18n';
 
 export interface ModrinthVersions {
   versions: ModrinthVersionView[] | null;
@@ -64,8 +65,11 @@ export function ModrinthVersionStatus({
   if (sent.length) {
     const other = sent.find((v) => v.status !== 'listed');
     pill = (
-      <Pill className={other ? OTHER : LIVE} title={sent.map((v) => `Modrinth : ${v.name} (${v.status})`).join('\n')}>
-        {other ? `Modrinth : ${other.status}` : 'Publiée sur Modrinth'}
+      <Pill
+        className={other ? OTHER : LIVE}
+        title={sent.map((v) => t('studio.modrinth.modrinth3', { name: v.name, status: v.status })).join('\n')}
+      >
+        {other ? t('studio.modrinth.modrinth2', { status: other.status }) : t('studio.modrinth.publishedModrinth')}
         {versions.length > 1 && missing.length ? ` (${sent.length}/${versions.length})` : ''}
       </Pill>
     );
@@ -74,7 +78,9 @@ export function ModrinthVersionStatus({
   if (!modrinth.versions)
     return (
       pill ??
-      (versions.some((v) => v.modrinthVersionId) ? <span className="text-xs text-ink-500">Modrinth…</span> : null)
+      (versions.some((v) => v.modrinthVersionId) ? (
+        <span className="text-xs text-ink-500">{t('studio.modrinth.modrinth')}</span>
+      ) : null)
     );
   if (!latest || pack.errors.length) return pill;
   return (
@@ -95,8 +101,8 @@ export function ModrinthVersionStatus({
         }
       >
         {sent.length
-          ? `Publier ${missing.length > 1 ? `les ${missing.length} autres` : 'l’autre'} sur Modrinth`
-          : 'Publier sur Modrinth'}
+          ? t('studio.modrinth.publishOthers', { count: missing.length })
+          : t('studio.modrinth.publishModrinth')}
       </Button>
     </>
   );
@@ -112,7 +118,7 @@ export function ModrinthLine({ pack, modrinth }: { pack: PackView; modrinth: Mod
       {pack.modrinth ? (
         <>
           <span>
-            Sur{' '}
+            {t('studio.hangar.text')}{' '}
             <button
               type="button"
               className="font-semibold text-modrinth hover:underline"
@@ -123,21 +129,21 @@ export function ModrinthLine({ pack, modrinth }: { pack: PackView; modrinth: Mod
           </span>
           {modrinth.versions ? (
             <span className="text-ink-400">
-              · {count ? `${count} version${count > 1 ? 's' : ''}` : 'aucune version encore'}
+              · {count ? t('common.versions', { count }) : t('studio.hangar.noVersionYet')}
             </span>
           ) : modrinth.error ? (
             <span className="text-ink-500" title={modrinth.error}>
-              · versions illisibles
+              {t('studio.hangar.versionsUnreadable')}
             </span>
           ) : (
-            <span className="text-ink-500">· versions…</span>
+            <span className="text-ink-500">{t('studio.hangar.versions')}</span>
           )}
           <button
             type="button"
             className="text-xs font-semibold text-grass-300 hover:text-grass-400"
             onClick={() => openDialog({ kind: 'modrinth', folder: pack.folder })}
           >
-            Réglages
+            {t('studio.hangar.settings')}
           </button>
         </>
       ) : (
@@ -146,7 +152,7 @@ export function ModrinthLine({ pack, modrinth }: { pack: PackView; modrinth: Mod
           className="text-xs font-semibold text-grass-300 hover:text-grass-400"
           onClick={() => openDialog({ kind: 'modrinth', folder: pack.folder })}
         >
-          Publier aussi sur Modrinth
+          {t('studio.modrinth.alsoPublishModrinth')}
         </button>
       )}
     </p>
@@ -172,8 +178,9 @@ export function ModrinthDialog({ folder }: { folder: string }) {
     setBusy(true);
     try {
       const result = await window.studio.linkModrinth(folder, ref);
-      if (!result.ok) return pushToast({ kind: 'error', title: 'Lien impossible', message: result.error });
-      pushToast({ kind: 'success', title: `Lié au projet Modrinth « ${result.slug} »` });
+      if (!result.ok)
+        return pushToast({ kind: 'error', title: t('studio.hangar.couldNotLink'), message: result.error });
+      pushToast({ kind: 'success', title: t('studio.modrinth.linkedModrinthProject2', { slug: result.slug }) });
       close();
     } finally {
       setBusy(false);
@@ -183,11 +190,11 @@ export function ModrinthDialog({ folder }: { folder: string }) {
 
   return (
     <Modal
-      title="Publication sur Modrinth"
+      title={t('studio.modrinth.publishingModrinth')}
       subtitle={
         pack.modrinth
-          ? `« ${pack.name} » est lié à son projet Modrinth.`
-          : `Lie ce ${CONTENT_KINDS[pack.type].label} au projet que tu as créé sur Modrinth.`
+          ? t('studio.modrinth.linkedModrinthProject', { name: pack.name })
+          : t('studio.modrinth.linkProjectCreatedModrinth', { label: CONTENT_KINDS[pack.type].label })
       }
       onClose={close}
       closable={!busy}
@@ -200,15 +207,15 @@ export function ModrinthDialog({ folder }: { folder: string }) {
               onClick={() =>
                 void run(
                   window.studio.updatePublishTargets(folder, { unlinkModrinth: true }),
-                  'Lien avec Modrinth retiré',
+                  t('studio.modrinth.linkModrinthRemoved'),
                 ).then((ok) => ok && close())
               }
             >
-              Retirer le lien
+              {t('studio.hangar.removeLink')}
             </Button>
             <div className="flex-1" />
             <Button variant="primary" onClick={close}>
-              Fermer
+              {t('common.close')}
             </Button>
           </>
         ) : undefined
@@ -217,19 +224,19 @@ export function ModrinthDialog({ folder }: { folder: string }) {
       {pack.modrinth ? (
         <div className="space-y-3 text-sm text-ink-300">
           <p>
-            Projet <span className="font-mono text-ink-100 select-text">{pack.modrinth.slug}</span> (
-            {pack.modrinth.projectId}). Les versions déjà mises en ligne depuis le site sont reconnues au nom de leurs
-            fichiers.
+            {t('studio.hangar.project')}{' '}
+            <span className="font-mono text-ink-100 select-text">{pack.modrinth.slug}</span>{' '}
+            {t('studio.modrinth.versionsAlreadyPutOnline', { projectId: pack.modrinth.projectId })}
           </p>
           <Button size="sm" variant="ghost" icon={ExternalLink} onClick={() => openLink(pack.modrinth!.url)}>
-            Ouvrir la page du projet
+            {t('studio.hangar.openProjectPage')}
           </Button>
         </div>
       ) : (
         <div className="space-y-4">
           <Field
-            label="Projet Modrinth"
-            hint={`L’adresse de sa page (modrinth.com/${CONTENT_KINDS[pack.type].modrinth}/…), son slug ou son identifiant. Le projet se crée une fois sur le site.`}
+            label={t('studio.modrinth.modrinthProject')}
+            hint={t('studio.modrinth.addressPageModrinthCom', { modrinth: CONTENT_KINDS[pack.type].modrinth })}
           >
             <TextInput
               value={ref}
@@ -240,10 +247,10 @@ export function ModrinthDialog({ folder }: { folder: string }) {
           </Field>
           <div className="flex justify-end gap-3">
             <Button variant="ghost" onClick={() => openLink('https://modrinth.com/dashboard/projects')}>
-              Créer un projet sur Modrinth
+              {t('studio.modrinth.createProjectModrinth')}
             </Button>
             <Button variant="primary" icon={Link2} disabled={busy || !ref.trim()} onClick={() => void link()}>
-              {busy ? 'Recherche…' : 'Lier'}
+              {busy ? t('studio.hangar.searching') : t('studio.hangar.link')}
             </Button>
           </div>
         </div>
@@ -274,10 +281,10 @@ export function PublishModrinthDialog({
   const numbered = CONTENT_KINDS[pack.type].versioning === 'number';
   const dependencies = [...new Set(views.flatMap((v) => v.files.flatMap((f) => f.dependencies)))];
   const label = group
-    ? `version ${releaseVersion(version)} (${views.length} versions)`
+    ? t('studio.modrinth.versionVersions', { releaseVersion: releaseVersion(version), count: views.length })
     : numbered
       ? `v${version}`
-      : `version ${version}`;
+      : t('studio.delete.modVersion', { version });
   const notes = [...new Set(views.map((v) => v.notes))];
 
   function publish() {
@@ -290,9 +297,9 @@ export function PublishModrinthDialog({
       onSuccess: (result) =>
         pushToast({
           kind: 'success',
-          title: `${pack!.name} : ${label} publiée${group ? 's' : ''} sur Modrinth`,
+          title: t(group ? 'studio.modrinth.publishedGroup' : 'studio.modrinth.published', { name: pack!.name, label }),
           message: result.unknownDependencies.length
-            ? `Dépendances introuvables sur Modrinth, à ajouter depuis le site : ${result.unknownDependencies.join(', ')}.`
+            ? t('studio.modrinth.dependenciesNotFoundModrinth', { join: result.unknownDependencies.join(', ') })
             : undefined,
           sticky: result.unknownDependencies.length > 0,
         }),
@@ -301,21 +308,17 @@ export function PublishModrinthDialog({
 
   return (
     <Modal
-      title={`Publier la ${label} sur Modrinth`}
-      subtitle={
-        group
-          ? 'Chaque version devient une version Modrinth avec son jar, envoyées l’une après l’autre, visibles tout de suite si le projet est approuvé. Une version envoyée se retire depuis le site.'
-          : 'Ses jars sont envoyés sur le projet du mod, visibles tout de suite si le projet est approuvé. Une version envoyée se retire depuis le site.'
-      }
+      title={t('studio.modrinth.publishModrinth2', { label })}
+      subtitle={group ? t('studio.modrinth.eachVersionBecomesModrinth') : t('studio.modrinth.jarsSentModS')}
       onClose={close}
       footer={
         <>
           <PublicationBusyNote busy={busy} />
           <Button variant="ghost" onClick={close}>
-            Annuler
+            {t('common.cancel')}
           </Button>
           <Button variant="primary" icon={Upload} disabled={!!busy} onClick={publish}>
-            Publier sur Modrinth
+            {t('studio.modrinth.publishModrinth')}
           </Button>
         </>
       }
@@ -333,18 +336,19 @@ export function PublishModrinthDialog({
                 }
               >
                 <p className="text-ink-300">
-                  Nom :{' '}
+                  {t('studio.modrinth.name')}{' '}
                   <span className="text-ink-100">
                     {numbered ? `${pack.name} v${view.version}` : `${pack.name} ${view.version}`}
                   </span>{' '}
-                  · numéro <span className="font-mono text-ink-100">{view.version}</span>
+                  {t('studio.modrinth.number')} <span className="font-mono text-ink-100">{view.version}</span>
                 </p>
                 <p className={group ? 'mt-1 text-xs text-ink-400' : 'text-ink-300'}>
-                  Fichiers :{' '}
+                  {t('studio.modrinth.files')}{' '}
                   <span className="font-mono text-ink-100">{view.files.map((f) => f.fileName).join(', ')}</span>
                 </p>
                 <p className={group ? 'mt-0.5 text-xs text-ink-400' : 'text-ink-300'}>
-                  Minecraft <span className="text-ink-100">{minecraft.join(', ') || '?'}</span> · chargeurs{' '}
+                  Minecraft <span className="text-ink-100">{minecraft.join(', ') || '?'}</span>{' '}
+                  {t('studio.modrinth.loaders')}{' '}
                   <span className="text-ink-100">{loaders.join(', ') || 'minecraft'}</span>
                 </p>
               </div>
@@ -352,12 +356,14 @@ export function PublishModrinthDialog({
           })}
         </div>
         <p className="text-ink-300">
-          Dépendances obligatoires :{' '}
+          {t('studio.modrinth.requiredDependencies')}{' '}
           <span className="text-ink-100">{dependencies.length ? dependencies.join(', ') : 'aucune'}</span>
         </p>
         <PublishNotes notes={notes} version={group ? releaseVersion(version) : version} />
         <div className="flex items-center gap-3">
-          <span className="text-xs font-semibold tracking-widest text-ink-400 uppercase">Type</span>
+          <span className="text-xs font-semibold tracking-widest text-ink-400 uppercase">
+            {t('studio.modrinth.type')}
+          </span>
           {(['release', 'beta', 'alpha'] as const).map((type) => (
             <label key={type} className="flex cursor-pointer items-center gap-1.5 text-ink-200">
               <input
@@ -366,7 +372,11 @@ export function PublishModrinthDialog({
                 checked={releaseType === type}
                 onChange={() => setReleaseType(type)}
               />
-              {type === 'release' ? 'Version stable' : type === 'beta' ? 'Bêta' : 'Alpha'}
+              {type === 'release'
+                ? t('studio.modrinth.release')
+                : type === 'beta'
+                  ? t('studio.modrinth.beta')
+                  : t('studio.modrinth.alpha')}
             </label>
           ))}
         </div>

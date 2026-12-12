@@ -12,14 +12,43 @@ import { Modal, Spinner } from '../studio/Modal';
 import { Button } from './Button';
 import { Cover } from './Cover';
 import { Notes } from './Notes';
+import { t } from '../lib/i18n';
 
 const SECTIONS: Array<{ kind: ContentRelease['kind']; title: string; icon: LucideIcon }> = [
-  { kind: 'mod', title: 'Mods', icon: Blocks },
-  { kind: 'resourcepack', title: 'Packs de ressources', icon: Image },
-  { kind: 'shader', title: 'Shaders', icon: Sun },
+  {
+    kind: 'mod',
+    get title() {
+      return t('library.content.mods');
+    },
+    icon: Blocks,
+  },
+  {
+    kind: 'resourcepack',
+    get title() {
+      return t('library.content.resourcePacks');
+    },
+    icon: Image,
+  },
+  {
+    kind: 'shader',
+    get title() {
+      return t('library.content.shaders');
+    },
+    icon: Sun,
+  },
 ];
 
-const BADGES: Record<string, string> = { mod: 'Mod', resourcepack: 'Pack de ressources', shader: 'Shader' };
+const BADGES: Record<string, string> = {
+  get mod() {
+    return t('library.content.mod');
+  },
+  get resourcepack() {
+    return t('library.content.resourcePack');
+  },
+  get shader() {
+    return t('library.content.shader');
+  },
+};
 
 function versionLabel(release: ContentRelease): string {
   return release.kind === 'mod' ? release.version : `v${release.version}`;
@@ -68,11 +97,13 @@ function ContentCard({ item, index, onOpen }: { item: ContentItem; index: number
         </div>
         {latest.description && <p className="mt-0.5 line-clamp-2 text-sm text-ink-300">{latest.description}</p>}
         <p className="mt-1.5 text-xs text-ink-400">
-          {[releaseMeta(latest), `publié ${formatRelative(latest.publishedAt)}`].filter(Boolean).join(' · ')}
+          {[releaseMeta(latest), t('library.content.published', { publishedAt: formatRelative(latest.publishedAt) })]
+            .filter(Boolean)
+            .join(' · ')}
         </p>
         {extras.size > 0 && (
           <p className="mt-1.5 inline-flex items-center gap-1 text-xs font-semibold text-grass-300">
-            <Check size={12} strokeWidth={3} /> Dans {extras.size} profil{extras.size > 1 ? 's' : ''}
+            <Check size={12} strokeWidth={3} /> {t('library.content.inProfiles', { count: extras.size })}
           </p>
         )}
       </div>
@@ -140,9 +171,9 @@ function ProfileRow({
         pushToast({
           kind: 'success',
           title: success,
-          message: release.kind === 'mod' ? 'Il sera chargé au prochain lancement du profil.' : undefined,
+          message: release.kind === 'mod' ? t('library.content.willLoadedNextTime') : undefined,
         });
-      else pushToast({ kind: 'error', title: 'Opération impossible', message: result.error });
+      else pushToast({ kind: 'error', title: t('common.operationFailed'), message: result.error });
     } finally {
       setBusy(false);
       await refreshLocal();
@@ -160,7 +191,10 @@ function ProfileRow({
           {extra && (
             <span className="text-grass-300">
               {' '}
-              · {release.kind === 'mod' ? extra.version : `v${extra.version}`} ajoutée
+              ·{' '}
+              {t('library.content.versionAdded', {
+                version: release.kind === 'mod' ? extra.version : `v${extra.version}`,
+              })}
             </span>
           )}
           {problem && <span className="text-amber-glow"> · {problem}</span>}
@@ -178,11 +212,11 @@ function ProfileRow({
               onClick={() =>
                 void run(
                   () => window.api.removeExtra(profile.path, release.kind, release.id),
-                  `Retiré de ${profile.name}`,
+                  t('library.content.removed', { name: profile.name }),
                 )
               }
             >
-              Retirer
+              {t('library.content.remove')}
             </Button>
           )}
           {!same && !problem && (
@@ -193,11 +227,14 @@ function ProfileRow({
               onClick={() =>
                 void run(
                   () => window.api.installExtra(profile.path, release.kind, release.id, release.version),
-                  `${release.name} ${extra ? 'mis à jour' : 'ajouté'} dans ${profile.name}`,
+                  t(extra ? 'library.content.updatedIn' : 'library.content.addedTo', {
+                    name: release.name,
+                    profile: profile.name,
+                  }),
                 )
               }
             >
-              {extra ? 'Installer cette version' : 'Ajouter'}
+              {extra ? t('library.content.installVersion') : t('library.content.add')}
             </Button>
           )}
         </div>
@@ -236,7 +273,7 @@ function ContentDialog({ item, onClose }: { item: ContentItem; onClose: () => vo
             <p className="mt-1.5 text-ink-400">{releaseMeta(release)}</p>
             {item.versions.length > 1 && (
               <label className="mt-3 flex items-center gap-2 text-ink-300">
-                Version
+                {t('common.version')}
                 <select
                   value={version}
                   onChange={(e) => setVersion(e.target.value)}
@@ -245,7 +282,7 @@ function ContentDialog({ item, onClose }: { item: ContentItem; onClose: () => vo
                   {item.versions.map((v) => (
                     <option key={v.version} value={v.version}>
                       {versionLabel(v)}
-                      {v === item.latest ? ' (la plus récente)' : ''}
+                      {v === item.latest ? t('library.content.latest') : ''}
                     </option>
                   ))}
                 </select>
@@ -255,9 +292,11 @@ function ContentDialog({ item, onClose }: { item: ContentItem; onClose: () => vo
         </div>
 
         <div>
-          <p className="mb-2 text-xs font-semibold tracking-widest text-ink-400 uppercase">Ajouter à un profil</p>
+          <p className="mb-2 text-xs font-semibold tracking-widest text-ink-400 uppercase">
+            {t('library.content.addProfile')}
+          </p>
           {item.kind === 'shader' && (
-            <p className="mb-2 text-xs text-ink-400">Un shader ne s’affiche qu’avec Iris ou OptiFine dans le profil.</p>
+            <p className="mb-2 text-xs text-ink-400">{t('library.content.shaderOnlyShowsIris')}</p>
           )}
           {ours.length ? (
             <ul className="divide-y divide-tint/[0.05]">
@@ -272,15 +311,14 @@ function ContentDialog({ item, onClose }: { item: ContentItem; onClose: () => vo
             </ul>
           ) : (
             <p className="rounded-xl bg-tint/[0.04] px-4 py-3 text-sm text-ink-300">
-              Aucun profil installé par l’application. Installe d’abord un modpack : les ajouts ne vont que dans les
-              profils qu’elle a installés, où ils sont gardés à chaque mise à jour du modpack.
+              {t('library.content.noProfileInstalledApplication')}
             </p>
           )}
         </div>
 
         <div>
           <p className="mb-2 text-xs font-semibold tracking-widest text-ink-400 uppercase">
-            Notes de la {versionLabel(release)}
+            {t('library.content.notes', { versionLabel: versionLabel(release) })}
           </p>
           <Notes markdown={release.notes} />
         </div>

@@ -6,6 +6,7 @@ import type { MaintenanceRecord, MaintenanceStatus, PackUpdates } from '../../..
 import { needsTask } from '../../../shared/updateSchedule';
 import { useStore } from '../store';
 import { useStudio } from './store';
+import { t } from '../lib/i18n';
 
 interface MaintenanceState {
   status: (MaintenanceStatus & { claude: boolean }) | null;
@@ -25,13 +26,13 @@ const toast = (toast: Parameters<ReturnType<typeof useStore.getState>['pushToast
 function announce(record: MaintenanceRecord): void {
   const title = `${record.name} : ${
     {
-      'up-to-date': 'à jour',
-      manual: 'mises à jour à faire dans CurseForge',
-      ready: 'mise à jour prête, à valider',
-      failed: 'échec',
-      created: 'version créée',
-      published: 'version publiée',
-      skipped: 'passage remis à plus tard',
+      'up-to-date': t('studio.maintenance.upDate'),
+      manual: t('studio.maintenance.updatesMakeCurseforge'),
+      ready: t('studio.maintenance.updateReadyApprove'),
+      failed: t('studio.maintenance.failed'),
+      created: t('studio.maintenance.versionCreated'),
+      published: t('studio.maintenance.versionPublished'),
+      skipped: t('studio.maintenance.runPostponed'),
     }[record.outcome]
   }`;
   toast({ kind: record.outcome === 'failed' ? 'error' : 'success', title, message: record.message });
@@ -62,7 +63,7 @@ export const useMaintenance = create<MaintenanceState>((set, get) => ({
     set({ running: folder, step: null });
     try {
       const result = await window.studio.runMaintenance([folder]);
-      if (!result.ok) toast({ kind: 'error', title: 'Passage impossible', message: result.error });
+      if (!result.ok) toast({ kind: 'error', title: t('studio.maintenance.runFailed'), message: result.error });
       else result.records.forEach(announce);
     } finally {
       set({ running: null, step: null });
@@ -74,7 +75,7 @@ export const useMaintenance = create<MaintenanceState>((set, get) => ({
     set({ running: folder, step: null });
     try {
       const result = await window.studio.validateUpdate(folder, publish);
-      if (!result.ok) toast({ kind: 'error', title: 'Validation impossible', message: result.error });
+      if (!result.ok) toast({ kind: 'error', title: t('studio.maintenance.approvalFailed'), message: result.error });
       else announce(result.record);
       return result.ok;
     } finally {
@@ -85,7 +86,7 @@ export const useMaintenance = create<MaintenanceState>((set, get) => ({
 
   async discard(folder) {
     const result = await window.studio.discardUpdate(folder);
-    if (!result.ok) toast({ kind: 'error', title: 'Abandon impossible', message: result.error });
+    if (!result.ok) toast({ kind: 'error', title: t('studio.maintenance.discardFailed'), message: result.error });
     await refreshAll();
     return result.ok;
   },

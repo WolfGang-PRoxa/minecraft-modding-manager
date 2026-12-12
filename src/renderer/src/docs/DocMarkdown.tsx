@@ -6,23 +6,49 @@ import remarkGfm from 'remark-gfm';
 import type { Blockquote, Root, RootContent } from 'mdast';
 import { frenchSpacing, type Heading } from '../../../shared/docs';
 import { resolveLink, type DocLink } from './content';
+import { t } from '../lib/i18n';
 
 const CALLOUTS = {
-  note: { label: 'Remarque', icon: Info, tone: 'bg-sky-400/[0.07] ring-sky-400/25', accent: 'text-sky-300' },
-  tip: { label: 'Astuce', icon: Lightbulb, tone: 'bg-grass-400/[0.07] ring-grass-400/25', accent: 'text-grass-300' },
+  note: {
+    get label() {
+      return t('docs.note');
+    },
+    icon: Info,
+    tone: 'bg-sky-400/[0.07] ring-sky-400/25',
+    accent: 'text-sky-300',
+  },
+  tip: {
+    get label() {
+      return t('docs.tip');
+    },
+    icon: Lightbulb,
+    tone: 'bg-grass-400/[0.07] ring-grass-400/25',
+    accent: 'text-grass-300',
+  },
   important: {
-    label: 'Important',
+    get label() {
+      return t('docs.important');
+    },
     icon: MessageSquareWarning,
     tone: 'bg-violet-400/[0.08] ring-violet-400/25',
     accent: 'text-violet-300',
   },
   warning: {
-    label: 'Attention',
+    get label() {
+      return t('docs.warning');
+    },
     icon: CircleAlert,
     tone: 'bg-amber-glow/[0.08] ring-amber-glow/30',
     accent: 'text-amber-glow',
   },
-  caution: { label: 'Prudence', icon: OctagonAlert, tone: 'bg-red-500/[0.08] ring-red-400/30', accent: 'text-red-300' },
+  caution: {
+    get label() {
+      return t('docs.caution');
+    },
+    icon: OctagonAlert,
+    tone: 'bg-red-500/[0.08] ring-red-400/30',
+    accent: 'text-red-300',
+  },
 } satisfies Record<string, { label: string; icon: LucideIcon; tone: string; accent: string }>;
 
 type CalloutKind = keyof typeof CALLOUTS;
@@ -103,7 +129,7 @@ export function DocMarkdown({ markdown, path, headings = NO_HEADINGS, onLink, cl
             {id && (
               <a
                 href={`#${id}`}
-                aria-label="Lien vers cette section"
+                aria-label={t('docs.linkSection')}
                 onClick={(e) => {
                   e.preventDefault();
                   onLink(resolveLink(path, `#${id}`));

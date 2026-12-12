@@ -2,6 +2,7 @@
 // enregistré peu après le dernier mouvement, pas à chaque cran franchi pendant le glissement.
 import { useEffect, useRef, useState } from 'react';
 import { CHECK_MINUTE_STEPS, formatCheckInterval, formatEvery, nearestCheckStep } from '../../../shared/autoUpdate';
+import { t } from '../lib/i18n';
 
 const SAVE_DELAY_MS = 400;
 
@@ -61,8 +62,8 @@ export function CheckInterval({
         className="mt-2 w-full cursor-pointer accent-grass-500 disabled:cursor-not-allowed"
       />
       <div className="mt-0.5 flex justify-between text-[11px] text-ink-500">
-        <span>1 minute</span>
-        <span>6 heures</span>
+        <span>{t('settings.interval.1Minute')}</span>
+        <span>{t('settings.interval.6Hours')}</span>
       </div>
     </div>
   );

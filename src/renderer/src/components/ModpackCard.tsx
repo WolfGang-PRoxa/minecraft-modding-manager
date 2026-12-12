@@ -6,6 +6,7 @@ import { PackBadges, VersionMeta } from './Badges';
 import { IconButton } from './Button';
 import { Cover } from './Cover';
 import { InstallButton } from './InstallButton';
+import { t } from '../lib/i18n';
 
 export function ModpackCard({ modpack, index }: { modpack: Modpack; index: number }) {
   const select = useStore((s) => s.select);
@@ -36,7 +37,9 @@ export function ModpackCard({ modpack, index }: { modpack: Modpack; index: numbe
       <div className="flex flex-1 flex-col gap-4 p-5 pt-3">
         <div>
           <h3 className="font-display text-xl font-semibold tracking-tight text-ink-100">{latest.name}</h3>
-          <p className="mt-0.5 text-xs text-ink-400">Publié {formatRelative(latest.publishedAt)}</p>
+          <p className="mt-0.5 text-xs text-ink-400">
+            {t('library.published', { publishedAt: formatRelative(latest.publishedAt) })}
+          </p>
           {latest.description && <p className="mt-2 line-clamp-2 text-sm text-ink-300">{latest.description}</p>}
         </div>
         <VersionMeta version={latest} withSize={false} />
@@ -44,7 +47,7 @@ export function ModpackCard({ modpack, index }: { modpack: Modpack; index: numbe
           <InstallButton version={latest} latest={latest} className="flex-1" />
           <IconButton
             icon={Info}
-            label="Détails"
+            label={t('common.details')}
             onClick={() => select(modpack.id)}
             className="size-11! rounded-xl bg-tint/[0.05]"
           />

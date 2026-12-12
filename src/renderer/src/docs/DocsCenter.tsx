@@ -37,6 +37,7 @@ import { DocMarkdown } from './DocMarkdown';
 import { searchDocs, type SearchHit } from './search';
 import { useDocs } from './store';
 import { APP_NAME } from '../../../shared/config';
+import { t } from '../lib/i18n';
 
 /** Hauteur réservée à la barre du haut de la page, pour qu'une ancre ne s'y cache pas. */
 const TOP_OFFSET = 96;
@@ -51,7 +52,11 @@ function tocFor(page: DocPage): TocEntry[] {
   if (page.kind === 'changelog') {
     return changelog.releases
       .filter((release) => release.version !== null && releaseHasChanges(release))
-      .map((release) => ({ id: releaseAnchor(release), text: `Version ${release.version}`, depth: 2 }));
+      .map((release) => ({
+        id: releaseAnchor(release),
+        text: t('common.versionNumber', { version: release.version ?? '' }),
+        depth: 2,
+      }));
   }
   return page.headings.filter((heading) => heading.depth === 2 || heading.depth === 3);
 }
@@ -102,7 +107,7 @@ function Sidebar({ searchRef }: { searchRef: RefObject<HTMLInputElement | null> 
   const changelogBadge = update ? (
     <span className="rounded-md bg-sky-400/15 px-1.5 py-0.5 text-[10px] font-bold text-sky-300">{update}</span>
   ) : updatedFrom ? (
-    <span className="size-2 rounded-full bg-sky-300" title="Nouveautés depuis ta dernière version" />
+    <span className="size-2 rounded-full bg-sky-300" title={t('docs.whatSNewSince')} />
   ) : null;
 
   return (
@@ -110,7 +115,7 @@ function Sidebar({ searchRef }: { searchRef: RefObject<HTMLInputElement | null> 
       <div className="px-4 pt-5 pb-3">
         <div className="mb-4 flex items-center gap-2.5 px-1">
           <BookOpen size={18} className="text-grass-300" />
-          <span className="font-display text-lg font-semibold tracking-tight text-ink-100">Aide</span>
+          <span className="font-display text-lg font-semibold tracking-tight text-ink-100">{t('docs.help')}</span>
         </div>
         <label className="flex h-10 items-center gap-2 rounded-xl bg-ink-950/70 px-3 ring-1 ring-inset ring-tint/10 focus-within:ring-grass-400/60">
           <Search size={15} className="shrink-0 text-ink-500" />
@@ -123,8 +128,8 @@ function Sidebar({ searchRef }: { searchRef: RefObject<HTMLInputElement | null> 
               const first = searchDocs(query)[0];
               if (first) navigate({ slug: first.section.slug, anchor: first.section.anchor });
             }}
-            placeholder="Rechercher dans l’aide"
-            aria-label="Rechercher dans l’aide"
+            placeholder={t('docs.searchHelp')}
+            aria-label={t('docs.searchHelp')}
             spellCheck={false}
             className="min-w-0 flex-1 bg-transparent text-sm text-ink-100 outline-none placeholder:text-ink-500"
           />
@@ -134,10 +139,10 @@ function Sidebar({ searchRef }: { searchRef: RefObject<HTMLInputElement | null> 
         </label>
       </div>
 
-      <nav className="min-h-0 flex-1 overflow-y-auto px-3 pb-6" aria-label="Pages de l’aide">
+      <nav className="min-h-0 flex-1 overflow-y-auto px-3 pb-6" aria-label={t('docs.helpPages')}>
         <NavLink active={!searching && location.slug === HOME} onClick={() => navigate({ slug: HOME })}>
           <span className="inline-flex items-center gap-2">
-            <House size={14} /> Accueil
+            <House size={14} /> {t('docs.home')}
           </span>
         </NavLink>
         {summary.groups.map((group) => (
@@ -213,42 +218,39 @@ function HomePage() {
       <div className="flex items-center gap-4">
         <Logo size={52} className="drop-shadow-xl" />
         <div>
-          <h1 className="font-display text-4xl font-bold tracking-tight text-ink-100">{summary.title || 'Aide'}</h1>
-          {appVersion && <p className="mt-1 text-sm text-ink-400">Version {appVersion}</p>}
+          <h1 className="font-display text-4xl font-bold tracking-tight text-ink-100">
+            {summary.title || t('docs.help')}
+          </h1>
+          {appVersion && <p className="mt-1 text-sm text-ink-400">{t('common.versionNumber2', { appVersion })}</p>}
         </div>
       </div>
       <p className="mt-6 text-[1.05rem] leading-relaxed text-ink-300">
-        Tout ce qu’il faut savoir pour installer tes modpacks, les garder à jour et publier les tiens. Choisis un sujet,
-        ou cherche quelques mots avec <span className="font-semibold text-ink-200">Ctrl + K</span>.
+        {t('docs.everythingNeedKnowInstall')} <span className="font-semibold text-ink-200">Ctrl + K</span>.
       </p>
 
       <div className="mt-8 grid gap-3 sm:grid-cols-2">
         <QuickLink
           icon={Download}
-          title="Installer un modpack"
-          text="Du premier clic à la partie dans CurseForge."
+          title={t('docs.installModpack')}
+          text={t('docs.firstClickPlayingCurseforge')}
           onClick={() => go('bibliotheque', 'installer-un-modpack')}
         />
         <QuickLink
           icon={CloudUpload}
-          title="Publier mes modpacks"
-          text="Devenir publieur et prendre en main le Studio."
+          title={t('docs.publishMyModpacks')}
+          text={t('docs.becomePublisherGetGrips')}
           onClick={() => go('studio')}
         />
         <QuickLink
           icon={LifeBuoy}
-          title="Résoudre un problème"
-          text="Les messages d’erreur, leur cause et leur solution."
+          title={t('docs.solveProblem')}
+          text={t('docs.errorMessagesTheirCause')}
           onClick={() => go('depannage')}
         />
         <QuickLink
           icon={Sparkles}
-          title="Nouveautés"
-          text={
-            update
-              ? `La version ${update} est disponible : découvre ce qu’elle apporte.`
-              : 'L’historique des versions de l’application.'
-          }
+          title={t('common.whatsNew')}
+          text={update ? t('docs.versionAvailableFindOut', { update }) : t('docs.applicationSVersionHistory')}
           onClick={() => go(CHANGELOG_PAGE)}
         />
       </div>
@@ -285,11 +287,11 @@ function SearchResults({ query }: { query: string }) {
 
   return (
     <div>
-      <h1 className="font-display text-3xl font-bold tracking-tight text-ink-100">Recherche</h1>
+      <h1 className="font-display text-3xl font-bold tracking-tight text-ink-100">{t('docs.search')}</h1>
       <p className="mt-2 text-sm text-ink-400">
         {hits.length === 0
-          ? `Aucun résultat pour « ${query.trim()} ». Essaie d’autres mots, ou parcours les pages à gauche.`
-          : `${hits.length} résultat${hits.length > 1 ? 's' : ''} pour « ${query.trim()} »`}
+          ? t('docs.noResultsTryOther', { trim: query.trim() })
+          : t('docs.results', { count: hits.length, query: query.trim() })}
       </p>
       <div className="mt-6 space-y-2">
         {hits.map((hit: SearchHit) => (
@@ -344,7 +346,7 @@ function PageFooter({ page, onLink }: { page: DocPage; onLink: (link: DocLink) =
             className="rounded-2xl px-5 py-4 text-left ring-1 ring-inset ring-tint/[0.07] transition hover:bg-tint/[0.04]"
           >
             <span className="flex items-center gap-1.5 text-xs text-ink-500">
-              <ArrowLeft size={13} /> Précédent
+              <ArrowLeft size={13} /> {t('docs.previous')}
             </span>
             <span className="mt-1 block font-semibold text-ink-100">{previous.title}</span>
           </button>
@@ -358,7 +360,7 @@ function PageFooter({ page, onLink }: { page: DocPage; onLink: (link: DocLink) =
             className="rounded-2xl px-5 py-4 text-right ring-1 ring-inset ring-tint/[0.07] transition hover:bg-tint/[0.04]"
           >
             <span className="flex items-center justify-end gap-1.5 text-xs text-ink-500">
-              Suivant <ArrowRight size={13} />
+              {t('docs.next')} <ArrowRight size={13} />
             </span>
             <span className="mt-1 block font-semibold text-ink-100">{next.title}</span>
           </button>
@@ -369,7 +371,7 @@ function PageFooter({ page, onLink }: { page: DocPage; onLink: (link: DocLink) =
         onClick={() => onLink({ kind: 'external', url: repoFileUrl(page.path) })}
         className="mt-6 inline-flex items-center gap-1.5 text-xs font-semibold text-ink-500 transition hover:text-ink-200"
       >
-        Voir cette page sur GitHub <ExternalLink size={12} />
+        {t('docs.viewPageGithub')} <ExternalLink size={12} />
       </button>
     </footer>
   );
@@ -386,8 +388,8 @@ function Toc({
 }) {
   if (entries.length < 2) return null;
   return (
-    <nav className="sticky top-0 max-h-full overflow-y-auto py-10 pr-6" aria-label="Sur cette page">
-      <p className="mb-3 text-[11px] font-semibold tracking-widest text-ink-500 uppercase">Sur cette page</p>
+    <nav className="sticky top-0 max-h-full overflow-y-auto py-10 pr-6" aria-label={t('docs.page')}>
+      <p className="mb-3 text-[11px] font-semibold tracking-widest text-ink-500 uppercase">{t('docs.page')}</p>
       <ul className="space-y-0.5 border-l border-tint/[0.07]">
         {entries.map((entry) => (
           <li key={entry.id}>
@@ -527,14 +529,14 @@ export function DocsCenter() {
 
   // « Aide › Jouer › La bibliothèque » ; un groupe qui porte le nom de sa page n'est pas répété.
   const crumbs = searching
-    ? ['Recherche']
+    ? [t('docs.search')]
     : page.kind === 'home'
       ? []
       : [...new Set([page.group, page.title].filter((crumb): crumb is string => Boolean(crumb)))];
 
   return (
     <section
-      aria-label="Aide"
+      aria-label={t('docs.help')}
       className="animate-fade-in absolute inset-0 z-[45] flex bg-ink-900"
       onMouseUp={(e) => {
         // Bouton « précédent » de la souris.
@@ -545,14 +547,14 @@ export function DocsCenter() {
 
       <div ref={scroller} tabIndex={-1} className="relative min-w-0 flex-1 overflow-y-auto outline-none">
         <div className="sticky top-0 z-10 flex h-14 items-center gap-2 border-b border-tint/[0.05] bg-ink-900/85 px-6 backdrop-blur-xl">
-          <IconButton icon={ArrowLeft} label="Retour (Alt + ←)" disabled={history.length === 0} onClick={back} />
+          <IconButton icon={ArrowLeft} label={t('docs.backAlt')} disabled={history.length === 0} onClick={back} />
           <div className="flex min-w-0 flex-1 items-center gap-1.5 text-sm">
             <button
               type="button"
               onClick={() => navigate({ slug: HOME })}
               className="shrink-0 text-ink-400 transition hover:text-ink-100"
             >
-              Aide
+              {t('docs.help')}
             </button>
             {crumbs.map((crumb, i) => (
               <span key={i} className="flex min-w-0 items-center gap-1.5">
@@ -563,7 +565,7 @@ export function DocsCenter() {
               </span>
             ))}
           </div>
-          <IconButton icon={X} label="Fermer l’aide (Échap)" onClick={close} />
+          <IconButton icon={X} label={t('docs.closeHelpEsc')} onClick={close} />
         </div>
 
         <article key={searching ? 'recherche' : page.slug} className="mx-auto max-w-3xl px-10 pt-10 pb-20">

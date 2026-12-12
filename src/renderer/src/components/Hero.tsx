@@ -7,6 +7,7 @@ import { Button } from './Button';
 import { Cover } from './Cover';
 import { InstallButton } from './InstallButton';
 import { Notes } from './Notes';
+import { t } from '../lib/i18n';
 
 export function Hero({ modpack }: { modpack: Modpack }) {
   const select = useStore((s) => s.select);
@@ -30,7 +31,7 @@ export function Hero({ modpack }: { modpack: Modpack }) {
           <div className="mb-5 flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-grass-400/15 px-3 py-1 text-xs font-semibold tracking-wide text-grass-300 uppercase ring-1 ring-inset ring-grass-400/30">
               <Sparkles size={13} strokeWidth={2.5} />
-              Dernière sortie · {formatRelative(latest.publishedAt)}
+              {t('library.latestRelease', { publishedAt: formatRelative(latest.publishedAt) })}
             </span>
             <PackBadges modpack={modpack} />
           </div>
@@ -38,7 +39,9 @@ export function Hero({ modpack }: { modpack: Modpack }) {
           <h1 className="font-display text-[clamp(2.75rem,5vw,4.75rem)] leading-[0.95] font-bold tracking-tight text-ink-100 drop-shadow-lg">
             {latest.name}
           </h1>
-          <p className="mt-2 font-display text-lg font-medium text-ink-300">Version {latest.version}</p>
+          <p className="mt-2 font-display text-lg font-medium text-ink-300">
+            {t('common.versionNumber', { version: latest.version })}
+          </p>
 
           {latest.description && (
             <p className="mt-4 max-w-xl text-base leading-relaxed text-ink-200">{latest.description}</p>
@@ -51,7 +54,7 @@ export function Hero({ modpack }: { modpack: Modpack }) {
           <div className="mt-8 flex flex-wrap items-center gap-3">
             <InstallButton version={latest} latest={latest} size="lg" />
             <Button variant="ghost" size="lg" onClick={() => select(modpack.id)}>
-              Détails et versions
+              {t('library.detailsVersions')}
               <ChevronRight size={18} />
             </Button>
           </div>
@@ -60,7 +63,7 @@ export function Hero({ modpack }: { modpack: Modpack }) {
         {latest.notes.trim() && (
           <aside className="hidden w-[380px] shrink-0 self-end rounded-2xl bg-ink-950/55 p-6 ring-1 ring-tint/10 backdrop-blur-xl xl:block">
             <h2 className="mb-3 text-xs font-semibold tracking-widest text-ink-400 uppercase">
-              Nouveautés de la v{latest.version}
+              {t('library.whatSNewV', { version: latest.version })}
             </h2>
             <div className="relative max-h-56 overflow-hidden [mask-image:linear-gradient(to_bottom,black_70%,transparent)]">
               <Notes markdown={latest.notes} />
@@ -70,7 +73,7 @@ export function Hero({ modpack }: { modpack: Modpack }) {
               onClick={() => select(modpack.id)}
               className="mt-3 text-sm font-semibold text-grass-300 transition hover:text-grass-400"
             >
-              Tout lire →
+              {t('library.readAll')}
             </button>
           </aside>
         )}

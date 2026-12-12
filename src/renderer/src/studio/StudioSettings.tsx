@@ -24,10 +24,11 @@ import type {
 } from '../../../shared/types';
 import { Button } from '../components/Button';
 import { Toggle } from '../components/Toggle';
-import { formatDate } from '../lib/format';
+import { formatDate, formatTime as formatClock } from '../lib/format';
 import { useStore } from '../store';
 import { useMaintenance } from './maintenanceStore';
 import { openPath, refreshStudioIfOpen } from './store';
+import { t } from '../lib/i18n';
 
 /** Réglage « Dossier des contenus » (publieurs), dans les paramètres de l'application. */
 export function WorkspaceFolderSetting() {
@@ -43,18 +44,16 @@ export function WorkspaceFolderSetting() {
   return (
     <>
       <div className="rounded-xl bg-ink-950/60 px-4 py-3 font-mono text-[13px] break-all text-ink-100 ring-1 ring-inset ring-tint/[0.06] select-text">
-        {workspaceDir ?? 'Pas encore choisi : le Studio te le demandera.'}
+        {workspaceDir ?? t('studio.settings.notChosenYetStudio')}
       </div>
-      <p className="mt-2 text-xs text-ink-400">
-        Un sous-dossier par contenu (modpack, mod, pack de ressources, shader, plugin), avec ses versions.
-      </p>
+      <p className="mt-2 text-xs text-ink-400">{t('studio.settings.oneSubfolderPerItem')}</p>
       <div className="mt-4 flex flex-wrap gap-2">
         <Button size="sm" icon={FolderCog} onClick={() => void change()}>
-          Changer…
+          {t('studio.settings.change')}
         </Button>
         {workspaceDir && (
           <Button size="sm" variant="ghost" icon={FolderOpen} onClick={() => openPath(workspaceDir)}>
-            Ouvrir
+            {t('common.open')}
           </Button>
         )}
       </div>
@@ -79,10 +78,10 @@ export function ClaudeCodeSetting() {
       if (result.ok)
         pushToast({
           kind: 'success',
-          title: 'Connecté à Claude Code',
-          message: 'Ouvre une nouvelle session Claude Code pour qu’il gère tes modpacks.',
+          title: t('studio.settings.connectedClaudeCode'),
+          message: t('studio.settings.openNewClaudeCode'),
         });
-      else pushToast({ kind: 'error', title: 'Connexion à Claude Code impossible', message: result.error });
+      else pushToast({ kind: 'error', title: t('studio.settings.couldNotConnectClaude'), message: result.error });
       setStatus(await window.api.getClaudeCodeStatus());
     } finally {
       setBusy(false);
@@ -98,36 +97,34 @@ export function ClaudeCodeSetting() {
           <div>
             <p className="text-sm text-ink-200">
               {!status
-                ? 'Recherche de Claude Code…'
+                ? t('studio.settings.lookingClaudeCode')
                 : !status.installed
-                  ? 'Claude Code n’est pas installé sur ce PC.'
+                  ? t('studio.settings.claudeCodeNotInstalled')
                   : status.connected
-                    ? 'Claude Code peut gérer tes modpacks : demande-le-lui dans une session.'
-                    : 'Claude Code est installé, mais pas encore connecté à tes modpacks.'}
+                    ? t('studio.settings.claudeCodeCanManage')
+                    : t('studio.settings.claudeCodeInstalledBut')}
             </p>
-            <p className="mt-0.5 text-xs text-ink-400">
-              Il utilise les mêmes opérations que le Studio : créer une version depuis CurseForge, régler, publier.
-            </p>
+            <p className="mt-0.5 text-xs text-ink-400">{t('studio.settings.usesSameOperationsStudio')}</p>
           </div>
         </div>
         {status?.installed && (
           <Button size="sm" icon={status.connected ? RotateCcw : Plug} disabled={busy} onClick={() => void connect()}>
-            {status.connected ? 'Reconnecter' : 'Connecter'}
+            {status.connected ? t('studio.settings.reconnect') : t('studio.settings.connect')}
           </Button>
         )}
       </div>
       {status && !status.installed && (
         <p className="mt-3 text-xs leading-relaxed text-ink-400">
-          Une fois Claude Code installé, connecte-le ici, ou tape :{' '}
+          {t('studio.settings.onceClaudeCodeInstalled')}{' '}
           <code className={`${code} break-all`}>{status.manualCommand}</code>
         </p>
       )}
       <div className="mt-5 flex gap-3 text-sm text-ink-300">
         <TerminalSquare size={18} className="mt-0.5 shrink-0 text-ink-400" />
         <p>
-          Les mêmes opérations existent dans le terminal : <code className={code}>mpm.cmd</code>, à côté de l’exécutable
-          de l’application (<code className={code}>npm run mpm</code> depuis le dépôt). Sans argument, il liste ses
-          commandes.
+          {t('studio.settings.sameOperationsExistTerminal')} <code className={code}>mpm.cmd</code>
+          {t('studio.settings.nextApplicationSExecutable')}
+          <code className={code}>npm run mpm</code> {t('studio.settings.repositoryWithoutArgumentsLists')}
         </p>
       </div>
     </>
@@ -136,14 +133,22 @@ export function ClaudeCodeSetting() {
 
 const SECRET_INFO: Record<CurseForgeSecretKind, { label: string; hint: string; url: string; site: string }> = {
   apiKey: {
-    label: 'Clé de l’API CurseForge',
-    hint: 'Pour chercher les mises à jour des mods, packs de textures et shaders.',
+    get label() {
+      return t('studio.settings.curseforgeApiKey');
+    },
+    get hint() {
+      return t('studio.settings.lookUpdatesModsTexture');
+    },
     url: 'https://console.curseforge.com/',
     site: 'console.curseforge.com',
   },
   uploadToken: {
-    label: 'Jeton d’auteur',
-    hint: 'Pour mettre tes modpacks en ligne sur tes projets CurseForge.',
+    get label() {
+      return t('studio.settings.authorToken');
+    },
+    get hint() {
+      return t('studio.settings.putModpacksOnlineCurseforge');
+    },
     url: 'https://authors.curseforge.com/account/api-tokens',
     site: 'authors.curseforge.com',
   },
@@ -170,14 +175,11 @@ function SecretRow({
       if (result.ok) {
         pushToast({
           kind: 'success',
-          title:
-            next === null
-              ? `${info.label} retiré${kind === 'apiKey' ? 'e' : ''}`
-              : `${info.label} enregistré${kind === 'apiKey' ? 'e' : ''}`,
+          title: t(next === null ? `studio.secret.${kind}.removed` : `studio.secret.${kind}.saved`),
         });
         setValue('');
       } else {
-        pushToast({ kind: 'error', title: 'Enregistrement impossible', message: result.error });
+        pushToast({ kind: 'error', title: t('studio.settings.couldNotSave'), message: result.error });
       }
     } finally {
       setBusy(false);
@@ -185,18 +187,17 @@ function SecretRow({
     }
   }
 
-  const e = kind === 'apiKey' ? 'e' : '';
   const state = !status
-    ? 'Vérification…'
+    ? t('studio.settings.checking')
     : !status.source
-      ? `Absent${e}.`
+      ? t(`studio.secret.${kind}.missing`)
       : status.valid
-        ? status.source === 'saved'
-          ? `Enregistré${e} et accepté${e} par CurseForge.`
-          : `Trouvé${e} dans ${status.source === 'env' ? 'une variable d’environnement' : 'un fichier .env'}, accepté${e} par CurseForge.`
+        ? t(
+            `studio.secret.${kind}.${status.source === 'saved' ? 'accepted' : status.source === 'env' ? 'acceptedEnv' : 'acceptedDotenv'}`,
+          )
         : status.valid === false
-          ? `Refusé${e} par CurseForge : remplace-l${kind === 'apiKey' ? 'a' : 'e'}.`
-          : (status.error ?? `Non vérifié${e}.`);
+          ? t(`studio.secret.${kind}.rejected`)
+          : (status.error ?? t(`studio.secret.${kind}.unchecked`));
 
   return (
     <div className="py-3 first:pt-0 last:pb-0">
@@ -204,7 +205,7 @@ function SecretRow({
         <div className="min-w-0">
           <p className="text-sm font-medium text-ink-100">{info.label}</p>
           <p className="mt-0.5 text-xs text-ink-400">
-            {info.hint} À créer sur{' '}
+            {t('studio.settings.create', { hint: info.hint })}{' '}
             <button
               type="button"
               className="font-semibold text-grass-300 hover:text-grass-400"
@@ -227,17 +228,17 @@ function SecretRow({
           type="password"
           value={value}
           onChange={(event) => setValue(event.target.value)}
-          placeholder={status?.source === 'saved' ? 'Coller pour remplacer…' : 'Coller ici…'}
+          placeholder={status?.source === 'saved' ? t('studio.settings.pasteReplace') : t('studio.settings.pasteHere')}
           autoComplete="off"
           spellCheck={false}
           className="min-w-0 flex-1 rounded-lg bg-ink-950/60 px-3 py-1.5 font-mono text-sm text-ink-100 ring-1 ring-tint/10 outline-none placeholder:font-sans placeholder:text-ink-500 focus:ring-grass-400/50"
         />
         <Button size="sm" icon={KeyRound} disabled={busy || !value.trim()} onClick={() => void save(value)}>
-          Vérifier et enregistrer
+          {t('studio.settings.checkSave')}
         </Button>
         {status?.source === 'saved' && (
           <Button size="sm" variant="ghost" icon={Trash2} disabled={busy} onClick={() => void save(null)}>
-            Retirer
+            {t('studio.settings.remove')}
           </Button>
         )}
       </div>
@@ -256,10 +257,7 @@ export function CurseForgeAccountSetting() {
         <SecretRow kind="apiKey" status={status?.apiKey ?? null} onChange={load} />
         <SecretRow kind="uploadToken" status={status?.uploadToken ?? null} onChange={load} />
       </div>
-      <p className="mt-3 text-xs leading-relaxed text-ink-400">
-        Vérifiés par CurseForge avant d’être enregistrés, chiffrés par Windows pour ton compte : ni l’application, ni le
-        terminal, ni Claude ne les affichent.
-      </p>
+      <p className="mt-3 text-xs leading-relaxed text-ink-400">{t('studio.settings.checkedCurseforgeBeforeBeing')}</p>
     </>
   );
 }
@@ -278,10 +276,13 @@ export function ModrinthAccountSetting() {
     try {
       const result = await window.api.saveModrinthToken(next);
       if (result.ok) {
-        pushToast({ kind: 'success', title: next === null ? 'Jeton Modrinth retiré' : 'Jeton Modrinth enregistré' });
+        pushToast({
+          kind: 'success',
+          title: next === null ? t('studio.settings.modrinthTokenRemoved') : t('studio.settings.modrinthTokenSaved'),
+        });
         setValue('');
       } else {
-        pushToast({ kind: 'error', title: 'Enregistrement impossible', message: result.error });
+        pushToast({ kind: 'error', title: t('studio.settings.couldNotSave'), message: result.error });
       }
     } finally {
       setBusy(false);
@@ -290,22 +291,30 @@ export function ModrinthAccountSetting() {
   }
 
   const state = !status
-    ? 'Vérification…'
+    ? t('studio.settings.checking')
     : !status.source
-      ? 'Absent.'
+      ? t('studio.settings.missing2')
       : status.valid
-        ? `${status.source === 'saved' ? 'Enregistré' : status.source === 'env' ? 'Trouvé dans une variable d’environnement' : 'Trouvé dans un fichier .env'}, compte ${status.username ?? '?'}.`
+        ? t('studio.settings.account', {
+            value:
+              status.source === 'saved'
+                ? t('studio.settings.saved2')
+                : status.source === 'env'
+                  ? t('studio.settings.foundEnvironmentVariable2')
+                  : t('studio.settings.foundEnvFile2'),
+            value2: status.username ?? '?',
+          })
         : status.valid === false
-          ? 'Refusé par Modrinth : remplace-le.'
-          : (status.error ?? 'Non vérifié.');
+          ? t('studio.settings.rejectedModrinthReplace')
+          : (status.error ?? t('studio.settings.notChecked'));
 
   return (
     <>
       <div className="flex items-center justify-between gap-4">
         <div className="min-w-0">
-          <p className="text-sm font-medium text-ink-100">Jeton d’accès personnel</p>
+          <p className="text-sm font-medium text-ink-100">{t('studio.settings.personalAccessToken')}</p>
           <p className="mt-0.5 text-xs text-ink-400">
-            Pour mettre tes mods en ligne sur leur projet Modrinth. À créer sur{' '}
+            {t('studio.settings.putModsOnlineTheir')}{' '}
             <button
               type="button"
               className="font-semibold text-grass-300 hover:text-grass-400"
@@ -313,7 +322,7 @@ export function ModrinthAccountSetting() {
             >
               modrinth.com/settings/pats
             </button>{' '}
-            avec les droits « Read user data », « Read projects », « Read versions » et « Create versions ».
+            {t('studio.settings.readUserDataRead')}
           </p>
         </div>
         <span
@@ -328,24 +337,21 @@ export function ModrinthAccountSetting() {
           type="password"
           value={value}
           onChange={(event) => setValue(event.target.value)}
-          placeholder={status?.source === 'saved' ? 'Coller pour remplacer…' : 'mrp_…'}
+          placeholder={status?.source === 'saved' ? t('studio.settings.pasteReplace') : 'mrp_…'}
           autoComplete="off"
           spellCheck={false}
           className="min-w-0 flex-1 rounded-lg bg-ink-950/60 px-3 py-1.5 font-mono text-sm text-ink-100 ring-1 ring-tint/10 outline-none placeholder:font-sans placeholder:text-ink-500 focus:ring-grass-400/50"
         />
         <Button size="sm" icon={KeyRound} disabled={busy || !value.trim()} onClick={() => void save(value)}>
-          Vérifier et enregistrer
+          {t('studio.settings.checkSave')}
         </Button>
         {status?.source === 'saved' && (
           <Button size="sm" variant="ghost" icon={Trash2} disabled={busy} onClick={() => void save(null)}>
-            Retirer
+            {t('studio.settings.remove')}
           </Button>
         )}
       </div>
-      <p className="mt-3 text-xs leading-relaxed text-ink-400">
-        Vérifié par Modrinth avant d’être enregistré, chiffré par Windows pour ton compte : ni l’application, ni le
-        terminal, ni Claude ne l’affichent.
-      </p>
+      <p className="mt-3 text-xs leading-relaxed text-ink-400">{t('studio.settings.checkedModrinthBeforeBeing')}</p>
     </>
   );
 }
@@ -364,10 +370,13 @@ export function HangarAccountSetting() {
     try {
       const result = await window.api.saveHangarKey(next);
       if (result.ok) {
-        pushToast({ kind: 'success', title: next === null ? 'Clé Hangar retirée' : 'Clé Hangar enregistrée' });
+        pushToast({
+          kind: 'success',
+          title: next === null ? t('studio.settings.hangarKeyRemoved') : t('studio.settings.hangarKeySaved'),
+        });
         setValue('');
       } else {
-        pushToast({ kind: 'error', title: 'Enregistrement impossible', message: result.error });
+        pushToast({ kind: 'error', title: t('studio.settings.couldNotSave'), message: result.error });
       }
     } finally {
       setBusy(false);
@@ -376,30 +385,38 @@ export function HangarAccountSetting() {
   }
 
   const state = !status
-    ? 'Vérification…'
+    ? t('studio.settings.checking')
     : !status.source
-      ? 'Absente.'
+      ? t('studio.settings.missing')
       : status.valid
-        ? `${status.source === 'saved' ? 'Enregistrée' : status.source === 'env' ? 'Trouvée dans une variable d’environnement' : 'Trouvée dans un fichier .env'}, compte ${status.username ?? '?'}.`
+        ? t('studio.settings.account', {
+            value:
+              status.source === 'saved'
+                ? t('studio.settings.saved')
+                : status.source === 'env'
+                  ? t('studio.settings.foundEnvironmentVariable')
+                  : t('studio.settings.foundEnvFile'),
+            value2: status.username ?? '?',
+          })
         : status.valid === false
-          ? 'Refusée par Hangar : remplace-la.'
-          : (status.error ?? 'Non vérifié.');
+          ? t('studio.settings.rejectedHangarReplace')
+          : (status.error ?? t('studio.settings.notChecked'));
 
   return (
     <>
       <div className="flex items-center justify-between gap-4">
         <div className="min-w-0">
-          <p className="text-sm font-medium text-ink-100">Clé d’API</p>
+          <p className="text-sm font-medium text-ink-100">{t('studio.settings.apiKey')}</p>
           <p className="mt-0.5 text-xs text-ink-400">
-            Pour mettre tes plugins en ligne sur leur projet Hangar. À créer sur{' '}
+            {t('studio.settings.putPluginsOnlineTheir')}{' '}
             <button
               type="button"
               className="font-semibold text-grass-300 hover:text-grass-400"
               onClick={() => void window.api.openExternal('https://hangar.papermc.io/auth/settings/api-keys')}
             >
-              hangar.papermc.io (Paramètres → Clés d’API)
+              {t('studio.settings.hangarPapermcIoSettings')}
             </button>{' '}
-            avec le droit « create_version ».
+            {t('studio.settings.createVersionPermission')}
           </p>
         </div>
         <span
@@ -414,30 +431,26 @@ export function HangarAccountSetting() {
           type="password"
           value={value}
           onChange={(event) => setValue(event.target.value)}
-          placeholder={status?.source === 'saved' ? 'Coller pour remplacer…' : 'Coller ici…'}
+          placeholder={status?.source === 'saved' ? t('studio.settings.pasteReplace') : t('studio.settings.pasteHere')}
           autoComplete="off"
           spellCheck={false}
           className="min-w-0 flex-1 rounded-lg bg-ink-950/60 px-3 py-1.5 font-mono text-sm text-ink-100 ring-1 ring-tint/10 outline-none placeholder:font-sans placeholder:text-ink-500 focus:ring-grass-400/50"
         />
         <Button size="sm" icon={KeyRound} disabled={busy || !value.trim()} onClick={() => void save(value)}>
-          Vérifier et enregistrer
+          {t('studio.settings.checkSave')}
         </Button>
         {status?.source === 'saved' && (
           <Button size="sm" variant="ghost" icon={Trash2} disabled={busy} onClick={() => void save(null)}>
-            Retirer
+            {t('studio.settings.remove')}
           </Button>
         )}
       </div>
-      <p className="mt-3 text-xs leading-relaxed text-ink-400">
-        Vérifiée par Hangar avant d’être enregistrée, chiffrée par Windows pour ton compte : ni l’application, ni le
-        terminal, ni Claude ne l’affichent.
-      </p>
+      <p className="mt-3 text-xs leading-relaxed text-ink-400">{t('studio.settings.checkedHangarBeforeBeing')}</p>
     </>
   );
 }
 
-const formatTime = (iso: string) =>
-  `${formatDate(iso)} à ${new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`;
+const formatTime = (iso: string) => t('common.dateAtTime', { date: formatDate(iso), time: formatClock(iso) });
 
 /** Tâche planifiée des mises à jour automatiques, et Claude pour les échecs (publieurs), dans les paramètres. */
 export function MaintenanceSetting() {
@@ -460,8 +473,12 @@ export function MaintenanceSetting() {
     setBusy(true);
     try {
       const result = await window.studio.scheduleMaintenance(next);
-      if (!result.ok) pushToast({ kind: 'error', title: 'Tâche planifiée impossible', message: result.error });
-      else pushToast({ kind: 'success', title: next ? 'Tâche planifiée enregistrée' : 'Tâche planifiée retirée' });
+      if (!result.ok) pushToast({ kind: 'error', title: t('studio.settings.couldNotSetUp'), message: result.error });
+      else
+        pushToast({
+          kind: 'success',
+          title: next ? t('studio.settings.scheduledTaskSaved') : t('studio.settings.scheduledTaskRemoved'),
+        });
       setWake(null);
       await refresh();
     } finally {
@@ -476,31 +493,31 @@ export function MaintenanceSetting() {
         <div className="text-sm">
           <p className="text-ink-200">
             {!status
-              ? 'Lecture de la tâche planifiée…'
+              ? t('studio.settings.readingScheduledTask')
               : task?.installed
                 ? task.times.length
-                  ? `Chaque jour à ${times}${task.wake ? ', en réveillant le PC' : ''}, les modpacks dont le tour est venu selon leur calendrier sont mis à jour et testés.`
-                  : 'La tâche planifiée est prête, mais aucun modpack n’a de calendrier : elle ne se lance pas.'
-                : 'Pas de tâche planifiée : les mises à jour ne se font qu’à la demande.'}
+                  ? t(task.wake ? 'studio.settings.taskDailyWake' : 'studio.settings.taskDaily', { times })
+                  : t('studio.settings.scheduledTaskReadyBut')
+                : t('studio.settings.noScheduledTaskUpdates')}
           </p>
           <p className="mt-0.5 text-xs text-ink-400">
-            {task?.installed && task.nextRunAt ? `Prochain passage : ${formatTime(task.nextRunAt)}. ` : ''}
-            {task?.lastRunAt ? `Dernier : ${formatTime(task.lastRunAt)}. ` : ''}
+            {task?.installed && task.nextRunAt
+              ? t('studio.settings.nextRun', { nextRunAt: formatTime(task.nextRunAt) })
+              : ''}
+            {task?.lastRunAt ? t('studio.settings.last', { lastRunAt: formatTime(task.lastRunAt) }) : ''}
             {scheduled
-              ? `${scheduled} modpack${scheduled > 1 ? 's ont' : ' a'} un calendrier ; la tâche suit d’elle-même leurs heures.`
-              : 'Règle le calendrier de chaque modpack sur sa carte, ou dans le calendrier du Studio.'}
+              ? t('studio.settings.modpacksWithCalendar', { count: scheduled })
+              : t('studio.settings.setEachModpackS')}
           </p>
           {task?.foreign && (
-            <p className="mt-1 text-xs text-amber-glow">
-              Elle lance une autre installation de l’application : enregistre-la à nouveau d’ici.
-            </p>
+            <p className="mt-1 text-xs text-amber-glow">{t('studio.settings.runsAnotherInstallationApplication')}</p>
           )}
         </div>
       </div>
       <div className="mt-4 flex flex-wrap items-center gap-4">
         <label className="flex items-center gap-2 text-sm text-ink-200">
-          <Toggle size="sm" label="Réveiller le PC" checked={shownWake} onChange={setWake} />
-          Réveiller le PC en veille
+          <Toggle size="sm" label={t('studio.settings.wakePc')} checked={shownWake} onChange={setWake} />
+          {t('studio.settings.wakePcSleep')}
         </label>
       </div>
       <div className="mt-4 flex flex-wrap gap-2">
@@ -510,32 +527,26 @@ export function MaintenanceSetting() {
           disabled={busy || !status}
           onClick={() => void schedule({ wake: shownWake })}
         >
-          {task?.installed ? 'Enregistrer' : 'Activer'}
+          {task?.installed ? t('common.save') : t('studio.settings.enable')}
         </Button>
         {task?.installed && (
           <Button size="sm" variant="ghost" icon={Trash2} disabled={busy} onClick={() => void schedule(null)}>
-            Retirer la tâche
+            {t('studio.settings.removeTask')}
           </Button>
         )}
       </div>
-      <p className="mt-3 text-xs leading-relaxed text-ink-400">
-        La tâche tourne sous ton compte, quand ta session Windows est ouverte (verrouillée suffit). Pour le réveil, il
-        faut aussi « Autoriser les minuteurs de réveil » dans les options d’alimentation de Windows.
-      </p>
+      <p className="mt-3 text-xs leading-relaxed text-ink-400">{t('studio.settings.taskRunsUnderAccount')}</p>
 
       <div className="mt-5 flex items-center justify-between gap-6">
         <div className="flex gap-3">
           <Bot size={18} className="mt-0.5 shrink-0 text-ink-400" />
           <div>
-            <div className="text-sm font-medium text-ink-100">Confier les échecs à Claude Code</div>
-            <div className="mt-0.5 text-xs text-ink-400">
-              Quand une mise à jour échoue aux tests, Claude Code en cherche la cause et propose quoi faire. Il ne peut
-              rien modifier. Utilise ton abonnement Claude.
-            </div>
+            <div className="text-sm font-medium text-ink-100">{t('studio.settings.handFailuresOverClaude')}</div>
+            <div className="mt-0.5 text-xs text-ink-400">{t('studio.settings.whenUpdateFailsTests')}</div>
           </div>
         </div>
         <Toggle
-          label="Confier les échecs à Claude Code"
+          label={t('studio.settings.handFailuresOverClaude')}
           checked={status?.claude ?? false}
           disabled={!status}
           onChange={(enabled) => void window.studio.setMaintenanceClaude(enabled).then(refresh)}

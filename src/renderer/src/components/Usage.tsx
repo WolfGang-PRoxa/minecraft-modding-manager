@@ -69,7 +69,7 @@ function RepoField({
         <input
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          placeholder="propriétaire/dépôt"
+          placeholder={t('usage.ownerRepository')}
           spellCheck={false}
           className={inputClass}
         />
@@ -77,11 +77,11 @@ function RepoField({
       <p className="mt-2 text-xs text-ink-400">
         {repo ? (
           <>
-            Compte : <strong className="text-ink-200">{repo.owner}</strong> · dépôt{' '}
+            {t('usage.account')} <strong className="text-ink-200">{repo.owner}</strong> {t('usage.repository')}{' '}
             <strong className="text-ink-200">{repo.name}</strong>
           </>
         ) : (
-          'Format : propriétaire/dépôt, ou l’adresse github.com du dépôt.'
+          t('usage.formatOwnerRepositoryRepository')
         )}
       </p>
     </div>
@@ -130,15 +130,14 @@ function PublisherForm({ ctx, initialRepo, submitLabel, onDone, onCancel }: Publ
   return (
     <div className="space-y-6">
       <div>
-        <Label>Dépôt GitHub des modpacks</Label>
+        <Label>{t('usage.githubRepositoryModpacks')}</Label>
         <RepoField value={repoInput} onChange={setRepoInput} onSubmit={() => void submit()} />
         <p className="mt-2 text-xs leading-relaxed text-ink-400">
-          L’application y lit les modpacks, et le Studio y publie leurs releases. Les récepteurs suivent par défaut{' '}
-          {repoSlug(APP_REPO)} ; si tu publies ailleurs, tes joueurs choisiront ton dépôt dans leurs paramètres.
+          {t('usage.applicationReadsModpacksThere', { repoSlug: repoSlug(APP_REPO) })}
         </p>
       </div>
       <div>
-        <Label>Compte GitHub</Label>
+        <Label>{t('usage.githubAccount')}</Label>
         <GitHubAccount
           api={ctx.api}
           openLink={ctx.openLink}
@@ -149,10 +148,7 @@ function PublisherForm({ ctx, initialRepo, submitLabel, onDone, onCancel }: Publ
             if (needsLogin && status.account) void submit();
           }}
         />
-        <p className="mt-2 text-xs leading-relaxed text-ink-400">
-          Ce compte doit pouvoir publier sur le dépôt (propriétaire ou collaborateur) : c’est ce qui atteste qu’il
-          s’agit bien de toi.
-        </p>
+        <p className="mt-2 text-xs leading-relaxed text-ink-400">{t('usage.accountMustAblePublish')}</p>
       </div>
       {error && (
         <p className="rounded-xl bg-red-500/10 px-4 py-3 text-sm text-red-300 ring-1 ring-inset ring-red-400/25 select-text">
@@ -162,7 +158,7 @@ function PublisherForm({ ctx, initialRepo, submitLabel, onDone, onCancel }: Publ
       <div className="flex items-center justify-end gap-2">
         {onCancel && (
           <Button variant="ghost" onClick={onCancel} disabled={busy}>
-            Annuler
+            {t('common.cancel')}
           </Button>
         )}
         <Button
@@ -172,7 +168,7 @@ function PublisherForm({ ctx, initialRepo, submitLabel, onDone, onCancel }: Publ
           onClick={() => void submit()}
           className={busy ? '[&_svg]:animate-spin' : ''}
         >
-          {busy ? 'Vérification sur GitHub…' : submitLabel}
+          {busy ? t('usage.checkingGithub') : submitLabel}
         </Button>
       </div>
     </div>
@@ -325,7 +321,7 @@ function RoleSetup({ settings }: { settings: Settings }) {
     const result = await ctx.api.becomeReceiver(null);
     setBusy(false);
     if (result.ok) await ctx.onApplied(result);
-    else ctx.notify({ kind: 'error', title: 'Impossible de continuer', message: result.error });
+    else ctx.notify({ kind: 'error', title: t('usage.cannotContinue'), message: result.error });
   }
 
   return (
@@ -335,15 +331,15 @@ function RoleSetup({ settings }: { settings: Settings }) {
           <div className="absolute inset-0 scale-150 rounded-full bg-grass-400/20 blur-3xl" />
           <Logo size={72} className="relative drop-shadow-2xl" />
         </div>
-        <h1 className="mt-6 font-display text-4xl font-bold tracking-tight">Bienvenue dans {APP_NAME}</h1>
+        <h1 className="mt-6 font-display text-4xl font-bold tracking-tight">{t('usage.welcome', { APP_NAME })}</h1>
         <p className="mt-3 text-ink-300">
-          Comment vas-tu utiliser l’application ? Tu pourras changer d’avis à tout moment dans les paramètres.{' '}
+          {t('usage.howWillUseApplication')}{' '}
           <button
             type="button"
             onClick={() => showDocs('presentation', 'deux-rôles')}
             className="font-semibold text-grass-300 transition hover:text-grass-400"
           >
-            En savoir plus
+            {t('usage.learnMore')}
           </button>
         </p>
       </header>
@@ -351,31 +347,30 @@ function RoleSetup({ settings }: { settings: Settings }) {
       <div className="mt-10 grid gap-4 md:grid-cols-2">
         <RoleCard
           icon={Download}
-          title="Récepteur"
-          badge="Par défaut"
+          title={t('usage.receiver')}
+          badge={t('usage.default')}
           selected={role === 'receiver'}
           onSelect={() => setRole('receiver')}
         >
-          J’installe les modpacks publiés et je joue. L’application les ajoute à CurseForge et les garde à jour.
+          {t('usage.iInstallPublishedModpacks')}
           <span className="mt-4 flex min-w-0 items-center gap-2 text-xs text-ink-400">
-            <span className="shrink-0 whitespace-nowrap">Modpacks de</span> <RepoLine repo={settings.repo} />
+            <span className="shrink-0 whitespace-nowrap">{t('usage.modpacks')}</span> <RepoLine repo={settings.repo} />
           </span>
         </RoleCard>
         <RoleCard
           icon={CloudUpload}
-          title="Publieur"
+          title={t('usage.publisher')}
           selected={role === 'publisher'}
           onSelect={() => setRole('publisher')}
         >
-          Je crée des modpacks et je les publie sur mon dépôt GitHub avec le Studio. Je peux aussi les installer comme
-          un récepteur.
+          {t('usage.iCreateModpacksPublish')}
         </RoleCard>
       </div>
 
       {role === 'receiver' ? (
         <div className="mt-8 flex justify-end">
           <Button variant="primary" size="lg" disabled={busy} onClick={() => void continueAsReceiver()}>
-            Continuer
+            {t('common.continue')}
           </Button>
         </div>
       ) : (
@@ -383,13 +378,12 @@ function RoleSetup({ settings }: { settings: Settings }) {
           <PublisherForm
             ctx={ctx}
             initialRepo={settings.repo}
-            submitLabel="Devenir publieur"
+            submitLabel={t('usage.becomePublisher')}
             onDone={() =>
               ctx.notify({
                 kind: 'success',
-                title: 'Mode publieur activé',
-                message:
-                  'Tu es dans le Studio : il range tes zips et les publie sur ton dépôt. La bibliothèque reste accessible en haut.',
+                title: t('usage.publisherModeEnabled'),
+                message: t('usage.studioOrganisesZipsPublishes'),
               })
             }
           />
@@ -410,9 +404,8 @@ function OtherRepoWarning({ value }: { value: string }) {
     <div className="mt-3 flex gap-2.5 rounded-xl bg-amber-glow/10 px-3.5 py-3 text-xs leading-relaxed text-amber-glow ring-1 ring-inset ring-amber-glow/25">
       <TriangleAlert size={16} className="mt-0.5 shrink-0" />
       <p>
-        Les modpacks de ce dépôt sont publiés par <strong className="font-semibold">{repo.owner}</strong>, pas par{' '}
-        {repoSlug(APP_REPO)}. Un modpack contient des mods, c’est-à-dire du code qui s’exécute sur ton PC quand tu joues
-        : ne suis que le dépôt d’une personne en qui tu as confiance.
+        {t('usage.modpacksRepositoryPublished')} <strong className="font-semibold">{repo.owner}</strong>
+        {t('usage.notModpackContainsMods', { repoSlug: repoSlug(APP_REPO) })}
       </p>
     </div>
   );
@@ -437,7 +430,7 @@ export function UsageSection({ ctx, settings }: { ctx: UsageContext; settings: P
     }
     await ctx.onApplied(result);
     setEditing(null);
-    ctx.notify({ kind: 'success', title: repo ? 'Source des modpacks changée' : 'Tu es maintenant récepteur' });
+    ctx.notify({ kind: 'success', title: repo ? t('usage.modpackSourceChanged') : t('usage.nowReceiver') });
   }
 
   return (
@@ -445,8 +438,8 @@ export function UsageSection({ ctx, settings }: { ctx: UsageContext; settings: P
       <div className="inline-flex rounded-xl bg-ink-950/60 p-1 ring-1 ring-inset ring-tint/[0.06]">
         {(
           [
-            { value: 'receiver', label: 'Récepteur', icon: Download },
-            { value: 'publisher', label: 'Publieur', icon: CloudUpload },
+            { value: 'receiver', label: t('usage.receiver'), icon: Download },
+            { value: 'publisher', label: t('usage.publisher'), icon: CloudUpload },
           ] as const
         ).map((tab) => {
           const active =
@@ -475,47 +468,50 @@ export function UsageSection({ ctx, settings }: { ctx: UsageContext; settings: P
         <PublisherForm
           ctx={ctx}
           initialRepo={settings.repo}
-          submitLabel={publisher ? 'Enregistrer' : 'Devenir publieur'}
+          submitLabel={publisher ? t('common.save') : t('usage.becomePublisher')}
           onCancel={() => setEditing(null)}
           onDone={() => {
             setEditing(null);
-            ctx.notify({ kind: 'success', title: publisher ? 'Dépôt mis à jour' : 'Mode publieur activé' });
+            ctx.notify({
+              kind: 'success',
+              title: publisher ? t('usage.repositoryUpdated') : t('usage.publisherModeEnabled'),
+            });
           }}
         />
       ) : publisher ? (
         <>
           <div>
-            <Label>Dépôt GitHub des modpacks</Label>
+            <Label>{t('usage.githubRepositoryModpacks')}</Label>
             <div className="flex items-center justify-between gap-3">
               <RepoLine repo={settings.repo} />
               <Button size="sm" variant="ghost" icon={PencilLine} onClick={() => setEditing('publisher')}>
-                Changer
+                {t('usage.change')}
               </Button>
             </div>
           </div>
           <div>
-            <Label>Compte GitHub</Label>
+            <Label>{t('usage.githubAccount')}</Label>
             <GitHubAccount api={ctx.api} openLink={ctx.openLink} onChange={ctx.onAccountChange} />
           </div>
           {ctx.openStudio && (
             <Button icon={CloudUpload} onClick={ctx.openStudio}>
-              Aller au Studio
+              {t('usage.goStudio')}
             </Button>
           )}
         </>
       ) : editing === 'source' ? (
         <div>
-          <Label>Suivre les modpacks du dépôt</Label>
+          <Label>{t('usage.followRepositorySModpacks')}</Label>
           <RepoField value={source} onChange={setSource} onSubmit={() => void becomeReceiver(source)} />
           <OtherRepoWarning value={source} />
           <div className="mt-3 flex flex-wrap justify-end gap-2">
             {!sameRepo(settings.repo, APP_REPO) && (
               <Button size="sm" variant="ghost" disabled={busy} onClick={() => void becomeReceiver(repoSlug(APP_REPO))}>
-                Revenir à {repoSlug(APP_REPO)}
+                {t('usage.goBack', { repoSlug: repoSlug(APP_REPO) })}
               </Button>
             )}
             <Button size="sm" variant="ghost" disabled={busy} onClick={() => setEditing(null)}>
-              Annuler
+              {t('common.cancel')}
             </Button>
             <Button
               size="sm"
@@ -523,13 +519,13 @@ export function UsageSection({ ctx, settings }: { ctx: UsageContext; settings: P
               disabled={busy || !parseRepo(source)}
               onClick={() => void becomeReceiver(source)}
             >
-              {busy ? 'Vérification…' : 'Enregistrer'}
+              {busy ? t('usage.checking') : t('common.save')}
             </Button>
           </div>
         </div>
       ) : (
         <div>
-          <Label>Modpacks de</Label>
+          <Label>{t('usage.modpacks')}</Label>
           <div className="flex items-center justify-between gap-3">
             <RepoLine repo={settings.repo} />
             <Button
@@ -541,7 +537,7 @@ export function UsageSection({ ctx, settings }: { ctx: UsageContext; settings: P
                 setEditing('source');
               }}
             >
-              Changer
+              {t('usage.change')}
             </Button>
           </div>
         </div>

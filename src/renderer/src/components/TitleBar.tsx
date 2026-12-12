@@ -20,6 +20,7 @@ import { useStore } from '../store';
 import { APP_NAME, SUPPORT_URL } from '../../../shared/config';
 import { IconButton } from './Button';
 import { Logo } from './Logo';
+import { t } from '../lib/i18n';
 
 function CurseForgeChip() {
   const curseForge = useStore((s) => s.curseForge);
@@ -32,14 +33,14 @@ function CurseForgeChip() {
     <button
       type="button"
       onClick={() => (ok ? void launch() : openSettings(true))}
-      title={ok ? 'Ouvrir CurseForge' : 'CurseForge est introuvable'}
+      title={ok ? t('common.openCurseForge') : t('titleBar.curseforgeCannotFound')}
       className="no-drag flex items-center gap-2 rounded-full bg-tint/[0.05] py-1.5 pr-3.5 pl-3 text-xs font-medium text-ink-200 ring-1 ring-inset ring-tint/[0.07] transition hover:bg-tint/[0.09]"
     >
       <span className="relative flex size-2">
         {ok && <span className="absolute inset-0 animate-ping rounded-full bg-curseforge/60" />}
         <span className={`relative size-2 rounded-full ${ok ? 'bg-curseforge' : 'bg-ink-500'}`} />
       </span>
-      {ok ? 'CurseForge' : 'CurseForge introuvable'}
+      {ok ? 'CurseForge' : t('titleBar.curseforgeNotFound')}
     </button>
   );
 }
@@ -50,11 +51,11 @@ function CoffeeChip() {
     <button
       type="button"
       onClick={() => void window.api.openExternal(SUPPORT_URL)}
-      title="Soutenir le développeur sur Buy Me a Coffee"
+      title={t('titleBar.supportDeveloperBuyMe')}
       className="no-drag flex items-center gap-1.5 rounded-full bg-amber-glow/10 py-1.5 pr-3.5 pl-3 text-xs font-semibold text-amber-glow ring-1 ring-inset ring-amber-glow/25 transition hover:bg-amber-glow/20"
     >
       <Coffee size={14} strokeWidth={2.5} />
-      Offrir un café
+      {t('titleBar.buyMeCoffee')}
     </button>
   );
 }
@@ -70,26 +71,56 @@ function UpdateChip() {
     <button
       type="button"
       onClick={show}
-      title={`Mettre à jour vers la version ${version}`}
+      title={t('titleBar.updateVersion', { version })}
       className="no-drag mr-1 flex shrink-0 items-center gap-2 rounded-full bg-sky-400/10 px-2.5 py-1.5 text-xs font-medium whitespace-nowrap text-sky-200 ring-1 ring-inset ring-sky-400/25 transition hover:bg-sky-400/20 lg:pr-3.5 lg:pl-3"
     >
       <CircleArrowUp size={14} />
       {/* Fenêtre étroite : l'icône seule, pour laisser sa place au reste de la barre de titre. */}
-      <span className="hidden lg:inline">Mise à jour</span>
+      <span className="hidden lg:inline">{t('titleBar.update')}</span>
     </button>
   );
 }
 
 /** Bouton agrandir / niveau inférieur, comme celui de Windows ; en plein écran (F11), il en fait sortir. */
 const MAXIMIZE_BUTTON: Record<WindowState, { icon: typeof Square; label: string; size: number }> = {
-  normal: { icon: Square, label: 'Agrandir', size: 14 },
-  maximized: { icon: Copy, label: 'Niveau inférieur', size: 14 },
-  fullscreen: { icon: Minimize2, label: 'Quitter le plein écran (F11)', size: 16 },
+  normal: {
+    icon: Square,
+    get label() {
+      return t('titleBar.maximise');
+    },
+    size: 14,
+  },
+  maximized: {
+    icon: Copy,
+    get label() {
+      return t('titleBar.restoreDown');
+    },
+    size: 14,
+  },
+  fullscreen: {
+    icon: Minimize2,
+    get label() {
+      return t('titleBar.exitFullScreenF11');
+    },
+    size: 16,
+  },
 };
 
 const VIEWS: Array<{ view: AppView; label: string; icon: typeof Library }> = [
-  { view: 'library', label: 'Bibliothèque', icon: Library },
-  { view: 'studio', label: 'Studio', icon: CloudUpload },
+  {
+    view: 'library',
+    get label() {
+      return t('common.library');
+    },
+    icon: Library,
+  },
+  {
+    view: 'studio',
+    get label() {
+      return t('common.studio');
+    },
+    icon: CloudUpload,
+  },
 ];
 
 /** Bibliothèque et Studio : deux vues de la même fenêtre, le Studio n'existant que pour un publieur. */
@@ -104,7 +135,7 @@ function ViewTabs() {
   return (
     <nav
       className="no-drag ml-4 flex rounded-xl bg-tint/[0.04] p-1 ring-1 ring-inset ring-tint/[0.06]"
-      aria-label="Vues"
+      aria-label={t('titleBar.views')}
     >
       {VIEWS.map((tab) => (
         <button
@@ -159,26 +190,26 @@ export function TitleBar() {
         <div className="mx-2 h-5 w-px bg-tint/10" />
         <IconButton
           icon={RefreshCw}
-          label={studio ? 'Relire le dossier et GitHub' : 'Actualiser'}
+          label={studio ? t('titleBar.rereadFolderGithub') : t('common.refresh')}
           onClick={() => void (studio ? refreshStudio({ remote: true }) : Promise.all([refresh(true), refreshLocal()]))}
           disabled={refreshing}
           className={refreshing ? '[&_svg]:animate-spin' : ''}
         />
         <IconButton
           icon={CircleHelp}
-          label={docsOpen ? 'Fermer l’aide (F1)' : 'Aide (F1)'}
+          label={docsOpen ? t('titleBar.closeHelpF1') : t('titleBar.helpF1')}
           aria-pressed={docsOpen}
           onClick={toggleDocs}
           className={docsOpen ? 'bg-tint/10 text-ink-100' : ''}
         />
-        <IconButton icon={Bug} label="Signaler un problème" onClick={() => openReport(true)} />
-        <IconButton icon={Settings} label="Paramètres" onClick={() => openSettings(true)} />
+        <IconButton icon={Bug} label={t('common.reportProblem')} onClick={() => openReport(true)} />
+        <IconButton icon={Settings} label={t('common.settings')} onClick={() => openSettings(true)} />
         <div className="mx-2 h-5 w-px bg-tint/10" />
-        <IconButton icon={Minus} label="Réduire" onClick={() => window.api.minimizeWindow()} />
+        <IconButton icon={Minus} label={t('titleBar.minimise')} onClick={() => window.api.minimizeWindow()} />
         <IconButton {...maximizeButton} onClick={() => window.api.toggleMaximize()} />
         <IconButton
           icon={X}
-          label="Fermer"
+          label={t('common.close')}
           onClick={() => window.api.closeWindow()}
           className="hover:bg-red-500/85! hover:text-white!"
         />

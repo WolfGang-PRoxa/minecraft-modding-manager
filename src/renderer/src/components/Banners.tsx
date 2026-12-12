@@ -4,6 +4,7 @@ import type { LucideIcon } from 'lucide-react';
 import { APP_NAME, CURSEFORGE_DOWNLOAD_URL } from '../../../shared/config';
 import { useStore } from '../store';
 import { Button } from './Button';
+import { t } from '../lib/i18n';
 
 function Banner({
   icon: Icon,
@@ -36,11 +37,12 @@ export function OfflineBanner() {
       tone="bg-amber-glow/10 text-amber-glow ring-amber-glow/25"
       action={
         <Button size="sm" onClick={() => void refresh(true)}>
-          Réessayer
+          {t('common.retry')}
         </Button>
       }
     >
-      <strong className="font-semibold">Liste non actualisée.</strong> <span className="text-ink-300">{error}</span>
+      <strong className="font-semibold">{t('library.banner.listNotRefreshed')}</strong>{' '}
+      <span className="text-ink-300">{error}</span>
     </Banner>
   );
 }
@@ -59,14 +61,12 @@ export function CurseForgeMissingBanner() {
           icon={ExternalLink}
           onClick={() => void window.api.openExternal(CURSEFORGE_DOWNLOAD_URL)}
         >
-          Télécharger CurseForge
+          {t('library.banner.downloadCurseforge')}
         </Button>
       }
     >
-      <strong className="font-semibold">CurseForge n’est pas installé.</strong>{' '}
-      <span className="text-ink-300">
-        Il est nécessaire pour jouer aux modpacks. Installe-le puis relance cette application.
-      </span>
+      <strong className="font-semibold">{t('library.banner.curseforgeNotInstalled')}</strong>{' '}
+      <span className="text-ink-300">{t('library.banner.neededPlayModpacksInstall')}</span>
     </Banner>
   );
 }
@@ -85,21 +85,19 @@ export function ShortcutBanner() {
       action={
         <div className="flex shrink-0 items-center gap-2">
           <Button size="sm" variant="primary" icon={Monitor} onClick={() => void createShortcut('desktop')}>
-            Ajouter au bureau
+            {t('library.banner.addDesktop')}
           </Button>
           <Button size="sm" icon={FolderOpen} onClick={() => void createShortcut('choose')}>
-            Ailleurs…
+            {t('library.banner.elsewhere')}
           </Button>
           <Button size="sm" variant="ghost" onClick={() => void updateSettings({ shortcutPrompted: true })}>
-            Non merci
+            {t('library.banner.noThanks')}
           </Button>
         </div>
       }
     >
-      <strong className="font-semibold">Ajouter un raccourci ?</strong>{' '}
-      <span className="text-ink-300">
-        Pour retrouver {APP_NAME} directement depuis ton bureau, ou l’endroit de ton choix.
-      </span>
+      <strong className="font-semibold">{t('library.banner.addShortcut')}</strong>{' '}
+      <span className="text-ink-300">{t('library.banner.openStraightDesktopWherever', { APP_NAME })}</span>
     </Banner>
   );
 }

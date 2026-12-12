@@ -29,6 +29,7 @@ import { changelog, releaseAnchor, type DocLink } from './content';
 import { DocMarkdown } from './DocMarkdown';
 import { useDocs } from './store';
 import { APP_NAME } from '../../../shared/config';
+import { t } from '../lib/i18n';
 
 const CATEGORY_STYLES: Record<string, { icon: LucideIcon; accent: string; chip: string }> = {
   Ajouts: { icon: Sparkles, accent: 'text-grass-300', chip: 'bg-grass-400/15 text-grass-300 ring-grass-400/30' },
@@ -119,12 +120,12 @@ function ReleaseEntry({
       />
       <header className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
         <h2 className="font-display text-2xl font-bold tracking-tight text-ink-100">
-          {version ? `Version ${version}` : 'Prochaine version'}
+          {version ? t('common.versionNumber', { version }) : t('docs.nextVersion')}
         </h2>
         {release.date && <time className="text-sm text-ink-400">{formatDate(`${release.date}T12:00:00`)}</time>}
         {version === null && <Pill className="bg-tint/[0.06] text-ink-300 ring-tint/10">{UNRELEASED}</Pill>}
-        {current && <Pill className="bg-grass-400/15 text-grass-300 ring-grass-400/30">Ta version</Pill>}
-        {fresh && <Pill className="bg-sky-400/15 text-sky-300 ring-sky-400/30">Nouveau</Pill>}
+        {current && <Pill className="bg-grass-400/15 text-grass-300 ring-grass-400/30">{t('docs.version')}</Pill>}
+        {fresh && <Pill className="bg-sky-400/15 text-sky-300 ring-sky-400/30">{t('docs.new')}</Pill>}
         {version && (
           <a
             href={releaseUrl(version)}
@@ -163,24 +164,26 @@ function AvailableUpdate({ onLink }: { onLink: (link: DocLink) => void }) {
       <div className="flex flex-wrap items-center gap-4">
         <CircleArrowUp size={28} className="shrink-0 text-sky-300" />
         <div className="min-w-0 flex-1">
-          <p className="text-xs font-semibold tracking-widest text-sky-300 uppercase">Mise à jour disponible</p>
-          <p className="mt-0.5 font-display text-2xl font-bold tracking-tight text-ink-100">Version {update.version}</p>
+          <p className="text-xs font-semibold tracking-widest text-sky-300 uppercase">{t('docs.updateAvailable')}</p>
+          <p className="mt-0.5 font-display text-2xl font-bold tracking-tight text-ink-100">
+            {t('common.versionNumber', { version: update.version })}
+          </p>
         </div>
         <Button
           variant="primary"
           icon={Download}
           disabled={progress !== null || installing}
-          title={installing ? 'Disponible à la fin de l’installation du modpack' : undefined}
+          title={installing ? t('docs.availableOnceModpackInstallation') : undefined}
           onClick={() => void install()}
         >
-          {progress ? 'Mise à jour en cours…' : 'Mettre à jour'}
+          {progress ? t('docs.updating') : t('common.update')}
         </Button>
       </div>
       {notes.map(({ release, notes: parsed }) => (
         <div key={release.version} className="mt-6 border-t border-tint/[0.06] pt-5">
           {notes.length > 1 && (
             <p className="font-display text-lg font-semibold text-ink-100">
-              Version {release.version}{' '}
+              {t('common.versionNumber', { version: release.version })}{' '}
               <span className="ml-1 font-sans text-sm font-normal text-ink-400">{formatDate(release.publishedAt)}</span>
             </p>
           )}
@@ -193,13 +196,13 @@ function AvailableUpdate({ onLink }: { onLink: (link: DocLink) => void }) {
             </>
           ) : (
             <p className="mt-2 text-sm text-ink-300">
-              Les nouveautés de cette version sont décrites sur{' '}
+              {t('docs.whatSNewVersion')}{' '}
               <button
                 type="button"
                 onClick={() => onLink({ kind: 'external', url: release.url })}
                 className="font-semibold text-grass-300 hover:text-grass-400"
               >
-                sa page GitHub
+                {t('docs.githubPage')}
               </button>
               .
             </p>
@@ -233,13 +236,13 @@ export function ChangelogPage({ title, onLink }: { title: string; onLink: (link:
     <div>
       <h1 className="font-display text-4xl font-bold tracking-tight text-ink-100">{title}</h1>
       <p className="mt-3 text-[1.05rem] leading-relaxed text-ink-300">
-        L’historique des versions de {APP_NAME}, de la plus récente à la plus ancienne.{' '}
+        {t('docs.versionHistoryNewestOldest', { APP_NAME })}{' '}
         {appVersion && (
           <>
-            Tu utilises la version <strong className="font-semibold text-ink-100">{appVersion}</strong>.
+            {t('docs.usingVersion')} <strong className="font-semibold text-ink-100">{appVersion}</strong>.
           </>
         )}
-        {updatedFrom && ` Mise à jour depuis la ${updatedFrom} : ce que tu viens de recevoir est marqué « Nouveau ».`}
+        {updatedFrom && t('docs.updatedWhatJustReceived', { updatedFrom })}
       </p>
 
       <div className="mt-8">
@@ -247,7 +250,7 @@ export function ChangelogPage({ title, onLink }: { title: string; onLink: (link:
       </div>
 
       {categories.length > 1 && (
-        <div className="mb-8 flex flex-wrap gap-2" role="group" aria-label="Filtrer par rubrique">
+        <div className="mb-8 flex flex-wrap gap-2" role="group" aria-label={t('docs.filterSection')}>
           {[null, ...categories].map((category) => {
             const active = filter === category;
             const style = category ? (CATEGORY_STYLES[category] ?? OTHER_CATEGORY) : null;
@@ -264,7 +267,7 @@ export function ChangelogPage({ title, onLink }: { title: string; onLink: (link:
                 }`}
               >
                 {style && <style.icon size={13} strokeWidth={2.5} />}
-                {category ?? 'Tout'}
+                {category ?? t('docs.all')}
               </button>
             );
           })}

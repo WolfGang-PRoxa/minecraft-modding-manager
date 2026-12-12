@@ -4,6 +4,7 @@ import type { ToastItem } from '../components/Toasts';
 import { useStore } from '../store';
 import { useMaintenance } from './maintenanceStore';
 import type { SettingsTab } from './PackSettingsDialog';
+import { t } from '../lib/i18n';
 
 export type Dialog =
   | { kind: 'new-pack' }
@@ -125,7 +126,7 @@ export const useStudio = create<StudioState>((set, get) => ({
       set({ overview: await window.studio.getOverview({ refreshRemote: remote }) });
       await library;
     } catch (err) {
-      get().pushToast({ kind: 'error', title: 'Lecture du dossier impossible', message: errorMessage(err) });
+      get().pushToast({ kind: 'error', title: t('studio.couldNotReadFolder'), message: errorMessage(err) });
     } finally {
       set((s) => ({ pending: s.pending - 1, checkingGitHub: remote ? false : s.checkingGitHub }));
     }
@@ -151,7 +152,7 @@ export const useStudio = create<StudioState>((set, get) => ({
       outcome = { ok: false, error: errorMessage(err) };
     }
     if (!outcome.ok) {
-      get().pushToast({ kind: 'error', title: 'Opération impossible', message: outcome.error });
+      get().pushToast({ kind: 'error', title: t('common.operationFailed'), message: outcome.error });
       return false;
     }
     if (success) get().pushToast({ kind: 'success', title: success });
@@ -178,5 +179,5 @@ export const openPath = (path: string) =>
   void window.studio
     .openPath(path)
     .catch((err: unknown) =>
-      useStudio.getState().pushToast({ kind: 'error', title: 'Ouverture impossible', message: errorMessage(err) }),
+      useStudio.getState().pushToast({ kind: 'error', title: t('studio.couldNotOpen'), message: errorMessage(err) }),
     );

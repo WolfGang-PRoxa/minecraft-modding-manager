@@ -4,13 +4,24 @@ import { formatSpeed } from '../lib/format';
 import { progressFor, versionStatus } from '../lib/status';
 import { useStore } from '../store';
 import { Button, sizes, type ButtonSize } from './Button';
+import { t } from '../lib/i18n';
 
 const PHASE_LABELS: Record<InstallProgress['phase'], string> = {
-  preparing: 'Préparation…',
-  downloading: 'Téléchargement',
-  verifying: 'Vérification…',
-  extracting: 'Extraction',
-  finalizing: 'Ajout à CurseForge…',
+  get preparing() {
+    return t('library.install.preparing');
+  },
+  get downloading() {
+    return t('library.install.downloading');
+  },
+  get verifying() {
+    return t('library.install.checking');
+  },
+  get extracting() {
+    return t('library.install.extracting');
+  },
+  get finalizing() {
+    return t('library.install.addingCurseforge');
+  },
 };
 
 /** Avancement global : le téléchargement pèse 85 %, l'extraction 13 %. */
@@ -72,8 +83,8 @@ function ProgressBar({
         <button
           type="button"
           onClick={onCancel}
-          title="Annuler"
-          aria-label="Annuler l’installation"
+          title={t('common.cancel')}
+          aria-label={t('library.install.cancelInstallation')}
           className="relative mr-1.5 inline-flex size-8 items-center justify-center rounded-lg text-ink-300 transition hover:bg-tint/10 hover:text-ink-100"
         >
           <X size={16} strokeWidth={2.5} />
@@ -116,7 +127,7 @@ export function InstallButton({ version, latest, size = 'md', className = '' }: 
           className={className}
           onClick={() => void launchCurseForge()}
         >
-          Ouvrir CurseForge
+          {t('common.openCurseForge')}
         </Button>
       );
     case 'update':
@@ -129,7 +140,7 @@ export function InstallButton({ version, latest, size = 'md', className = '' }: 
           disabled={disabled}
           onClick={() => void install(version)}
         >
-          Mettre à jour
+          {t('common.update')}
         </Button>
       );
     case 'other-version':
@@ -142,7 +153,7 @@ export function InstallButton({ version, latest, size = 'md', className = '' }: 
           disabled={disabled}
           onClick={() => void install(version)}
         >
-          Installer la v{version.version}
+          {t('library.install.installV', { version: version.version })}
         </Button>
       );
     case 'available':
@@ -155,7 +166,9 @@ export function InstallButton({ version, latest, size = 'md', className = '' }: 
           disabled={disabled}
           onClick={() => void install(version)}
         >
-          {latest && latest.version !== version.version ? `Installer la v${version.version}` : 'Installer'}
+          {latest && latest.version !== version.version
+            ? t('library.install.installV', { version: version.version })
+            : t('library.install.install')}
         </Button>
       );
   }

@@ -3,6 +3,7 @@ import { compareVersions } from '../../../shared/releases';
 import type { PublishProgress, PublishResult } from '../../../shared/studio';
 import { useStore } from '../store';
 import { errorMessage, useStudio } from './store';
+import { t } from '../lib/i18n';
 
 /**
  * Publications lancées depuis le Studio. Une fois « Publier » cliqué, la fenêtre se ferme et l'envoi continue en
@@ -106,11 +107,9 @@ function finish(id: number): void {
   void useStudio.getState().refresh();
 }
 
-const plural = (n: number, word: string) => `${n} ${word}${n > 1 ? 's' : ''}`;
-
 /** Publie sur GitHub le plan vu dans l'aperçu (`fingerprint`), en arrière-plan. */
 export async function publishToGitHub(fingerprint: string, changes: number): Promise<void> {
-  const id = start('github', plural(changes, 'changement'));
+  const id = start('github', t('common.changes', { count: changes }));
   usePublications.setState({ github: { progress: null, result: null } });
   let result: PublishResult;
   try {
@@ -123,26 +122,26 @@ export async function publishToGitHub(fingerprint: string, changes: number): Pro
   // La bibliothèque montre aussitôt ce qui vient d'être publié.
   if (result.done > 0) void useStore.getState().refresh(true);
 
-  const details = { label: 'Voir le détail', run: () => usePublications.getState().follow(true) };
+  const details = { label: t('studio.publication.seeDetails'), run: () => usePublications.getState().follow(true) };
   const { pushToast } = useStudio.getState();
   if (result.ok) {
     pushToast({
       kind: 'success',
-      title: 'Publication sur GitHub terminée',
-      message: `${plural(result.done, 'changement')} appliqué${result.done > 1 ? 's' : ''}. Les joueurs le verront en actualisant leur application.`,
+      title: t('studio.publication.publishingGithubFinished'),
+      message: t('studio.publication.changesApplied', { count: result.done }),
     });
   } else if (result.cancelled) {
     pushToast({
       kind: 'info',
-      title: 'Publication sur GitHub arrêtée',
-      message: 'Ce qui a été fait est conservé ; relance « Publier » pour terminer.',
+      title: t('studio.publication.publishingGithubStopped'),
+      message: t('studio.publication.whatWasDoneKept2'),
       action: details,
     });
   } else {
     pushToast({
       kind: 'error',
-      title: 'La publication sur GitHub s’est arrêtée sur une erreur',
-      message: `${result.error} Ce qui a été fait est conservé ; relance « Publier » pour terminer.`,
+      title: t('studio.publication.publishingGithubStoppedError'),
+      message: t('studio.publication.whatWasDoneKept', { error: result.error }),
       action: details,
       sticky: true,
     });
@@ -179,7 +178,7 @@ export async function runPublication<R extends { ok: true }>(options: {
   else {
     useStudio.getState().pushToast({
       kind: 'error',
-      title: `Envoi sur ${TARGET_NAMES[options.target]} impossible`,
+      title: t('studio.publication.couldNotSend', { value: TARGET_NAMES[options.target] }),
       message: `${options.subject} : ${(result as { error: string }).error}`,
       sticky: true,
     });
@@ -213,7 +212,7 @@ export async function runDeletion(options: {
   else {
     pushToast({
       kind: 'error',
-      title: 'Suppression impossible',
+      title: t('studio.publication.deletionFailed'),
       message: `${options.subject} : ${result.error}`,
       sticky: true,
     });
@@ -236,7 +235,9 @@ export async function publishEach<R extends { ok: true; unknownDependencies: str
     if (!result.ok)
       return {
         ok: false,
-        error: sent ? `${version} : ${result.error} (${sent} sur ${versions.length} déjà envoyées)` : result.error,
+        error: sent
+          ? t('studio.publication.alreadySent', { version, error: result.error, sent, count: versions.length })
+          : result.error,
       };
     for (const dependency of result.unknownDependencies) unknown.add(dependency);
     sent++;

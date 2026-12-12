@@ -13,11 +13,39 @@ import {
   usePublications,
   useRunningPublication,
 } from './publications';
+import { t } from '../lib/i18n';
 
 export const KINDS: Record<SyncActionKind, { title: string; step: string; icon: LucideIcon; tone: string }> = {
-  create: { title: 'Nouvelles versions', step: 'Nouvelle version', icon: Plus, tone: 'bg-sky-400/15 text-sky-300' },
-  update: { title: 'Mises à jour', step: 'Mise à jour', icon: RefreshCw, tone: 'bg-amber-glow/15 text-amber-glow' },
-  delete: { title: 'Suppressions', step: 'Suppression', icon: Minus, tone: 'bg-red-500/15 text-red-300' },
+  create: {
+    get title() {
+      return t('studio.publish.newVersions');
+    },
+    get step() {
+      return t('studio.publish.newVersion');
+    },
+    icon: Plus,
+    tone: 'bg-sky-400/15 text-sky-300',
+  },
+  update: {
+    get title() {
+      return t('studio.publish.updates');
+    },
+    get step() {
+      return t('studio.publish.update');
+    },
+    icon: RefreshCw,
+    tone: 'bg-amber-glow/15 text-amber-glow',
+  },
+  delete: {
+    get title() {
+      return t('studio.publish.deletions');
+    },
+    get step() {
+      return t('studio.publication.deletion');
+    },
+    icon: Minus,
+    tone: 'bg-red-500/15 text-red-300',
+  },
 };
 
 function WarningBox({ children }: { children: ReactNode }) {
@@ -65,7 +93,7 @@ export function ProgressView({ progress }: { progress: PublishProgress | null })
   if (!progress) {
     return (
       <div className="flex items-center gap-3 py-6 text-ink-300">
-        <Spinner /> Dernière vérification de GitHub…
+        <Spinner /> {t('studio.publication.lastCheckGithub')}
       </div>
     );
   }
@@ -123,27 +151,31 @@ export function PublishFollowDialog() {
 
   return (
     <Modal
-      title={running ? 'Publication en cours' : result?.ok ? 'Publication terminée' : 'Publication interrompue'}
-      subtitle={running ? 'Elle continue en arrière-plan si cette fenêtre est fermée.' : undefined}
+      title={
+        running
+          ? t('studio.publish.publishingProgress')
+          : result?.ok
+            ? t('studio.publish.publishingFinished')
+            : t('studio.publish.publishingInterrupted')
+      }
+      subtitle={running ? t('studio.publish.carriesBackgroundIfWindow') : undefined}
       onClose={hide}
       footer={
         running ? (
           <>
-            <p className="flex-1 text-xs text-ink-400">
-              Arrêter laisse GitHub dans un état cohérent : l’étape en cours est annulée proprement.
-            </p>
+            <p className="flex-1 text-xs text-ink-400">{t('studio.publish.stoppingLeavesGithubConsistent')}</p>
             <Button variant="danger" disabled={running.stopping} onClick={stopGitHubPublication}>
-              {running.stopping ? 'Arrêt…' : 'Arrêter'}
+              {running.stopping ? t('studio.publication.stopping') : t('studio.publication.stop')}
             </Button>
             <Button variant="primary" onClick={hide}>
-              Masquer
+              {t('studio.publish.hide')}
             </Button>
           </>
         ) : (
           <>
             <div className="flex-1" />
             <Button variant="primary" onClick={hide}>
-              Fermer
+              {t('common.close')}
             </Button>
           </>
         )
@@ -163,15 +195,15 @@ export function PublishFollowDialog() {
           <div>
             <p className="font-semibold text-ink-100">
               {result.ok
-                ? 'GitHub correspond maintenant à ton dossier.'
+                ? t('studio.publish.githubNowMatchesFolder')
                 : result.cancelled
-                  ? 'Publication arrêtée.'
-                  : 'La publication s’est arrêtée sur une erreur.'}
+                  ? t('studio.publish.publishingStopped')
+                  : t('studio.publish.publishingStoppedError')}
             </p>
             <p className="mt-0.5 text-sm text-ink-300 select-text">
               {result.ok
-                ? `${result.done} changement${result.done > 1 ? 's' : ''} appliqué${result.done > 1 ? 's' : ''}. Les joueurs le verront en actualisant leur application.`
-                : `${result.cancelled ? '' : `${result.error} `}Ce qui a été fait est conservé ; relance « Publier » pour terminer.`}
+                ? t('studio.publication.changesApplied', { count: result.done })
+                : t('studio.publish.whatWasDoneKept', { value: result.cancelled ? '' : `${result.error} ` })}
             </p>
           </div>
         </div>
@@ -203,9 +235,9 @@ export function PublishDialog() {
 
   if (checking) {
     return (
-      <Modal title="Publier sur GitHub" onClose={close}>
+      <Modal title={t('studio.publish.publishGithub')} onClose={close}>
         <div className="flex items-center gap-3 py-8 text-ink-300">
-          <Spinner size={20} /> Comparaison du dossier avec GitHub…
+          <Spinner size={20} /> {t('studio.publish.comparingFolderGithub')}
         </div>
       </Modal>
     );
@@ -213,15 +245,15 @@ export function PublishDialog() {
 
   if (!plan) {
     return (
-      <Modal title="Publier sur GitHub" onClose={close}>
+      <Modal title={t('studio.publish.publishGithub')} onClose={close}>
         <div className="flex items-start gap-3 rounded-2xl bg-red-500/10 px-5 py-4 ring-1 ring-inset ring-red-400/25">
           <CircleX size={22} className="mt-0.5 shrink-0 text-red-400" />
           <div>
-            <p className="font-semibold text-ink-100">GitHub est injoignable.</p>
+            <p className="font-semibold text-ink-100">{t('studio.publish.githubCannotReached')}</p>
             <p className="mt-0.5 text-sm text-ink-300">
               {github?.state === 'no-token'
-                ? 'Aucun jeton GitHub : connecte-toi dans les paramètres.'
-                : (github?.error ?? 'Réessaie dans un instant.')}
+                ? t('studio.publish.noGithubTokenSign')
+                : (github?.error ?? t('studio.publish.tryAgainMoment'))}
             </p>
           </div>
         </div>
@@ -236,8 +268,8 @@ export function PublishDialog() {
 
   return (
     <Modal
-      title="Publier sur GitHub"
-      subtitle={github ? `Dépôt ${github.repo}` : undefined}
+      title={t('studio.publish.publishGithub')}
+      subtitle={github ? t('studio.publish.repository', { repo: github.repo }) : undefined}
       onClose={close}
       width="max-w-3xl"
       footer={
@@ -245,23 +277,23 @@ export function PublishDialog() {
           <>
             <div className="flex-1" />
             <Button variant="primary" onClick={close}>
-              Fermer
+              {t('common.close')}
             </Button>
           </>
         ) : (
           <>
             <p className={`flex-1 text-sm ${busy ? 'text-amber-glow' : 'text-ink-400'}`}>
               {busy
-                ? `Un envoi sur ${TARGET_NAMES[busy.target]} est en cours : publie une fois qu’il est terminé.`
+                ? t('studio.publish.uploadProgressPublishOnce', { value: TARGET_NAMES[busy.target] })
                 : plan.uploadBytes > 0
-                  ? `${formatBytes(plan.uploadBytes)} à envoyer`
-                  : 'Rien à envoyer'}
+                  ? t('studio.publish.send', { uploadBytes: formatBytes(plan.uploadBytes) })
+                  : t('studio.publish.nothingSend')}
             </p>
             <Button variant="ghost" onClick={close}>
-              Annuler
+              {t('common.cancel')}
             </Button>
             <Button variant={deletions ? 'danger' : 'primary'} icon={Upload} disabled={!!busy} onClick={start}>
-              Publier {plan.actions.length} changement{plan.actions.length > 1 ? 's' : ''}
+              {t('studio.publish.publishChanges', { count: plan.actions.length })}
             </Button>
           </>
         )
@@ -269,11 +301,7 @@ export function PublishDialog() {
     >
       <div className="space-y-4">
         {plan.pendingZips > 0 && (
-          <WarningBox>
-            {plan.pendingZips} zip{plan.pendingZips > 1 ? 's ne sont' : ' n’est'} pas encore rangé
-            {plan.pendingZips > 1 ? 's' : ''} : {plan.pendingZips > 1 ? 'ils seront ignorés' : 'il sera ignoré'}. Ferme
-            cette fenêtre et clique sur « Ranger les zips » pour {plan.pendingZips > 1 ? 'les' : 'le'} publier.
-          </WarningBox>
+          <WarningBox>{t('studio.publish.pendingZips', { count: plan.pendingZips })}</WarningBox>
         )}
         {plan.warnings.length > 0 && (
           <WarningBox>
@@ -286,7 +314,7 @@ export function PublishDialog() {
         {plan.actions.length === 0 ? (
           <div className="flex items-center gap-3 rounded-2xl bg-grass-400/10 px-5 py-4 ring-1 ring-inset ring-grass-400/30">
             <CircleCheck size={22} className="shrink-0 text-grass-400" />
-            <p className="font-medium text-ink-100">GitHub est déjà à jour : il correspond exactement à ton dossier.</p>
+            <p className="font-medium text-ink-100">{t('studio.publish.githubAlreadyUpDate')}</p>
           </div>
         ) : (
           groups.map((group) => (
@@ -306,8 +334,8 @@ export function PublishDialog() {
         {deletions > 0 && (
           <p className="text-sm text-red-300">
             {deletions > 1
-              ? `Ces ${deletions} releases seront supprimées définitivement de GitHub, avec leurs tags. Les joueurs qui les ont déjà installées les gardent.`
-              : 'Cette release sera supprimée définitivement de GitHub, avec son tag. Les joueurs qui l’ont déjà installée la gardent.'}
+              ? t('studio.publish.theseReleasesWillPermanently', { deletions })
+              : t('studio.publish.releaseWillPermanentlyDeleted')}
           </p>
         )}
       </div>

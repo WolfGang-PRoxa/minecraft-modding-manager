@@ -10,19 +10,28 @@ import { useStore } from '../store';
 import { Button } from './Button';
 import { Select } from './Select';
 import { Avatar } from './GitHubAccount';
+import { t } from '../lib/i18n';
 
 const KINDS: Array<{ kind: ReportKind; label: string; icon: typeof Bug; placeholder: string }> = [
   {
     kind: 'bug',
-    label: 'Un problème',
+    get label() {
+      return t('report.problem');
+    },
     icon: Bug,
-    placeholder: 'Ce que tu faisais, ce qui s’est passé, et ce que tu attendais à la place.',
+    get placeholder() {
+      return t('report.whatWereDoingWhat');
+    },
   },
   {
     kind: 'suggestion',
-    label: 'Une suggestion',
+    get label() {
+      return t('report.suggestion');
+    },
     icon: Lightbulb,
-    placeholder: 'Ce que tu aimerais voir dans l’application, et à quoi ça te servirait.',
+    get placeholder() {
+      return t('report.whatWouldLikeSee');
+    },
   },
 ];
 
@@ -35,25 +44,23 @@ function Sent({ outcome, onClose }: { outcome: Outcome; onClose: () => void }) {
       <CircleCheck size={44} className="text-grass-400" />
       {outcome.kind === 'created' ? (
         <>
-          <p className="mt-4 font-display text-xl font-semibold text-ink-100">Signalement envoyé</p>
-          <p className="mt-1 text-sm text-ink-300">Il porte le numéro #{outcome.number} sur GitHub. Merci !</p>
+          <p className="mt-4 font-display text-xl font-semibold text-ink-100">{t('report.reportSent')}</p>
+          <p className="mt-1 text-sm text-ink-300">{t('report.hasNumberGithubThank', { number: outcome.number })}</p>
         </>
       ) : (
         <>
-          <p className="mt-4 font-display text-xl font-semibold text-ink-100">Presque fini</p>
-          <p className="mt-1 max-w-md text-sm text-ink-300">
-            Ton navigateur s’est ouvert sur GitHub, avec le signalement déjà rempli : il reste à cliquer sur « Create ».
-          </p>
+          <p className="mt-4 font-display text-xl font-semibold text-ink-100">{t('report.almostDone')}</p>
+          <p className="mt-1 max-w-md text-sm text-ink-300">{t('report.browserOpenedGithubReport')}</p>
         </>
       )}
       <div className="mt-6 flex gap-2">
         {outcome.kind === 'created' && (
           <Button size="sm" icon={ExternalLink} onClick={() => void window.api.openExternal(outcome.url)}>
-            Voir sur GitHub
+            {t('report.viewGithub')}
           </Button>
         )}
         <Button size="sm" variant="primary" onClick={onClose}>
-          Fermer
+          {t('common.close')}
         </Button>
       </div>
     </div>
@@ -115,7 +122,7 @@ function ReportForm({ onClose }: { onClose: () => void }) {
 
   if (outcome) {
     return (
-      <Modal title="Signaler un problème" onClose={onClose} width="max-w-xl">
+      <Modal title={t('common.reportProblem')} onClose={onClose} width="max-w-xl">
         <Sent outcome={outcome} onClose={onClose} />
       </Modal>
     );
@@ -123,8 +130,8 @@ function ReportForm({ onClose }: { onClose: () => void }) {
 
   return (
     <Modal
-      title="Signaler un problème"
-      subtitle={`Ton message devient une issue publique sur ${repoSlug(APP_REPO)} : n’y mets rien de personnel.`}
+      title={t('common.reportProblem')}
+      subtitle={t('report.messageBecomesPublicIssue', { repoSlug: repoSlug(APP_REPO) })}
       onClose={onClose}
       closable={!busy}
       width="max-w-xl"
@@ -137,15 +144,15 @@ function ReportForm({ onClose }: { onClose: () => void }) {
               <>
                 <Avatar login={account.login} url={account.avatarUrl} size={24} />
                 <span className="truncate">
-                  Envoyé avec le compte <span className="font-semibold text-ink-200">{account.login}</span>
+                  {t('report.sentAccount')} <span className="font-semibold text-ink-200">{account.login}</span>
                 </span>
               </>
             ) : (
-              <span>Sans compte GitHub connecté, le signalement s’ouvre dans ton navigateur, déjà rempli.</span>
+              <span>{t('report.withoutConnectedGithubAccount')}</span>
             )}
           </div>
           <Button size="sm" variant="ghost" disabled={busy} onClick={onClose}>
-            Annuler
+            {t('common.cancel')}
           </Button>
           {account ? (
             <Button
@@ -156,7 +163,7 @@ function ReportForm({ onClose }: { onClose: () => void }) {
               onClick={() => void send()}
             >
               {busy ? <Spinner size={15} /> : null}
-              Envoyer
+              {t('report.send')}
             </Button>
           ) : (
             <Button
@@ -166,14 +173,14 @@ function ReportForm({ onClose }: { onClose: () => void }) {
               disabled={busy || info === null || problem !== null}
               onClick={() => void inBrowser()}
             >
-              Ouvrir sur GitHub
+              {t('report.openGithub')}
             </Button>
           )}
         </>
       }
     >
       <div className="space-y-5">
-        <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Type de signalement">
+        <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label={t('report.reportType')}>
           {KINDS.map((option) => (
             <button
               key={option.kind}
@@ -192,17 +199,17 @@ function ReportForm({ onClose }: { onClose: () => void }) {
           ))}
         </div>
 
-        <Field label="Titre">
+        <Field label={t('report.title')}>
           <TextInput
             value={title}
             maxLength={REPORT_TITLE_MAX}
             autoFocus
-            placeholder={kind === 'bug' ? 'Ex. : l’installation s’arrête à 85 %' : 'Ex. : pouvoir trier les modpacks'}
+            placeholder={kind === 'bug' ? t('report.eGInstallationStops') : t('report.eGBeingAble')}
             onChange={(e) => setTitle(e.target.value)}
           />
         </Field>
 
-        <Field label="Description">
+        <Field label={t('report.description')}>
           <TextArea
             value={description}
             rows={6}
@@ -213,13 +220,13 @@ function ReportForm({ onClose }: { onClose: () => void }) {
         </Field>
 
         {modpacks && modpacks.length > 0 && (
-          <Field label="Modpack concerné">
+          <Field label={t('report.modpackConcerned')}>
             <Select
-              label="Modpack concerné"
+              label={t('report.modpackConcerned')}
               value={modpackId ?? ''}
               onChange={(id) => setModpackId(id || null)}
               options={[
-                { value: '', label: 'Aucun en particulier' },
+                { value: '', label: t('report.noneParticular') },
                 ...modpacks.map((modpack) => ({ value: modpack.id, label: modpack.latest.name })),
               ]}
               className="w-full"
@@ -237,7 +244,7 @@ function ReportForm({ onClose }: { onClose: () => void }) {
               className="size-4 accent-grass-400"
             />
             <label htmlFor="report-diagnostics" className="flex-1 text-sm text-ink-200">
-              Joindre les informations techniques
+              {t('report.attachTechnicalInformation')}
             </label>
             <button
               type="button"
@@ -245,7 +252,8 @@ function ReportForm({ onClose }: { onClose: () => void }) {
               aria-expanded={showDiagnostics}
               className="inline-flex items-center gap-1 text-xs font-semibold text-ink-400 hover:text-ink-200"
             >
-              Voir <ChevronDown size={14} className={`transition ${showDiagnostics ? 'rotate-180' : ''}`} />
+              {t('report.view')}{' '}
+              <ChevronDown size={14} className={`transition ${showDiagnostics ? 'rotate-180' : ''}`} />
             </button>
           </div>
           {showDiagnostics && (
@@ -267,7 +275,7 @@ function ReportForm({ onClose }: { onClose: () => void }) {
                 onClick={() => void inBrowser()}
                 className="mt-2 text-sm font-semibold text-grass-300 hover:text-grass-400 disabled:opacity-50"
               >
-                Ouvrir plutôt le signalement sur GitHub
+                {t('report.openReportGithubInstead')}
               </button>
             )}
           </div>
