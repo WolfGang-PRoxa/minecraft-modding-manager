@@ -10,6 +10,8 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Pour te
 
 ## [Non publié]
 
+## [2.10.0] - 2026-12-21
+
 ### Ajouts
 
 - **Paramètres → Apparence → Selon Windows** : l’application suit le mode clair ou sombre de Windows, et change
@@ -612,7 +614,8 @@ Première version publique.
 - Mises à jour de l’application proposées en haut de la fenêtre, quelle que soit la vue : téléchargement vérifié,
   installation et redémarrage automatiques.
 
-[Non publié]: https://github.com/WolfGang-PRoxa/minecraft-modding-manager/compare/app-v2.9.0...HEAD
+[Non publié]: https://github.com/WolfGang-PRoxa/minecraft-modding-manager/compare/app-v2.10.0...HEAD
+[2.10.0]: https://github.com/WolfGang-PRoxa/minecraft-modding-manager/compare/app-v2.9.0...app-v2.10.0
 [2.9.0]: https://github.com/WolfGang-PRoxa/minecraft-modding-manager/compare/app-v2.8.0...app-v2.9.0
 [2.8.0]: https://github.com/WolfGang-PRoxa/minecraft-modding-manager/compare/app-v2.7.0...app-v2.8.0
 [2.7.0]: https://github.com/WolfGang-PRoxa/minecraft-modding-manager/compare/app-v2.6.0...app-v2.7.0

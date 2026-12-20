@@ -11,6 +11,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). To 
 
 ## [Unreleased]
 
+## [2.10.0] - 2026-12-21
+
 ### Added
 
 - **Settings → Appearance → Match Windows**: the app follows the light or dark mode of Windows, and switches by itself
@@ -596,7 +598,8 @@ First public release.
 - Application updates offered at the top of the window, whatever the view: verified download, automatic installation
   and restart.
 
-[Unreleased]: https://github.com/WolfGang-PRoxa/minecraft-modding-manager/compare/app-v2.9.0...HEAD
+[Unreleased]: https://github.com/WolfGang-PRoxa/minecraft-modding-manager/compare/app-v2.10.0...HEAD
+[2.10.0]: https://github.com/WolfGang-PRoxa/minecraft-modding-manager/compare/app-v2.9.0...app-v2.10.0
 [2.9.0]: https://github.com/WolfGang-PRoxa/minecraft-modding-manager/compare/app-v2.8.0...app-v2.9.0
 [2.8.0]: https://github.com/WolfGang-PRoxa/minecraft-modding-manager/compare/app-v2.7.0...app-v2.8.0
 [2.7.0]: https://github.com/WolfGang-PRoxa/minecraft-modding-manager/compare/app-v2.6.0...app-v2.7.0
