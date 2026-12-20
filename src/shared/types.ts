@@ -403,6 +403,8 @@ export interface IssueReport {
   modpackId: string | null;
   /** Joindre la version de l'application, celle de Windows et l'état de CurseForge. */
   includeDiagnostics: boolean;
+  /** Joindre la fin du journal d'erreurs (logs\\modding-manager.log), sans jeton ni dossier personnel. */
+  includeLog: boolean;
 }
 
 export interface ReportInfo {
@@ -545,6 +547,8 @@ export interface RendererApi
   submitReport(report: IssueReport): Promise<ReportResult>;
   /** Ouvre la page « nouvelle issue » de GitHub, déjà remplie. */
   openReportInBrowser(report: IssueReport): Promise<void>;
+  /** Ouvre le journal d'erreurs (logs\\modding-manager.log) dans l'éditeur de texte de Windows. */
+  openLog(): Promise<void>;
   getAppVersion(): Promise<string>;
   /** Télécharge puis lance l'installeur de la dernière version : l'application se ferme et se relance toute seule. */
   installAppUpdate(): Promise<AppUpdateResult>;

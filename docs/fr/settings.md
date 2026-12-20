@@ -6,12 +6,13 @@ clic à côté de la fenêtre les referment. Chaque réglage est enregistré dè
 Les sections **Dossier des contenus**, **Compte CurseForge**, **Compte Modrinth**, **Compte Hangar**, **Mises à jour
 automatiques** et **Claude Code et terminal** n’apparaissent qu’en mode publieur.
 
-Les sections sont rangées en deux colonnes, ou en trois en mode publieur sur un grand écran. Elles se suivent de haut
-en bas, colonne après colonne, dans cet ordre : l’application (utilisation, langue, apparence, démarrage et mises à jour,
-fenêtre à l’ouverture, raccourci, à propos), CurseForge (installation, dossier des instances), puis le Studio (dossier
-des contenus, mises à jour automatiques, Claude Code, comptes CurseForge, Modrinth et Hangar). Les colonnes sont
-équilibrées pour finir à la même hauteur. Seul le contenu défile : le titre **Paramètres** et son bouton de fermeture
-restent visibles. Quand la fenêtre est étroite, les sections s’empilent sur une seule colonne.
+Les sections sont rangées en colonnes qui suivent la largeur de la fenêtre, sans paliers : une ou deux dans une petite
+fenêtre, jusqu’à quatre sur un grand écran. Elles se suivent de haut en bas, colonne après colonne, dans cet ordre :
+l’application (utilisation, langue, apparence, démarrage et mises à jour, fenêtre à l’ouverture, raccourci, à propos),
+CurseForge (installation, dossier des instances), puis le Studio (dossier des contenus, mises à jour automatiques,
+Claude Code, comptes CurseForge, Modrinth et Hangar). Les colonnes sont équilibrées pour finir à la même hauteur. Seul
+le contenu défile : le titre **Paramètres** et son bouton de fermeture restent visibles. `Ctrl` + `,` ouvre ou ferme
+les paramètres de partout dans l’application.
 
 ## Utilisation
 
@@ -50,6 +51,11 @@ Le style de couleurs de l’application et la taille de son interface. Tout s’
 
 **Style** : chaque vignette montre un style avec ses propres couleurs ; un clic l’applique. Six styles sont fournis :
 **Herbe** (le style d’origine), **Océan**, **Améthyste**, **Nether**, **Contraste élevé** et **Neige**, un style clair.
+
+**Selon Windows**, la première vignette (et le choix d’une nouvelle installation), suit le mode clair ou sombre de
+Windows : deux menus choisissent le style employé en mode clair (**Neige** au départ) et celui employé en mode sombre
+(**Herbe** au départ), styles personnalisés compris. L’application change d’elle-même dès que Windows change de mode.
+Avec **Selon Windows**, personnaliser un style remplace le style du mode affiché à ce moment.
 
 Un **style personnalisé** se crée avec **Nouveau style** (à partir du style en cours) ou **Personnaliser** sous un
 style fourni. Sa fenêtre règle, avec un aperçu à côté :
@@ -203,6 +209,8 @@ Le numéro de la version installée et sa date de publication.
 - **Nouveautés** ouvre l’historique des versions de l’application.
 - **Documentation** ouvre cette aide.
 - **Signaler un problème** ouvre le formulaire de signalement (voir [Signaler un problème](reporting.md)).
+- **Ouvrir le journal** ouvre le journal d’erreurs (`logs\modding-manager.log`, voir
+  [Fichiers et dossiers](files.md#sur-le-pc)) dans le Bloc-notes.
 - **Dépôt GitHub** ouvre la page du projet dans le navigateur.
 
 ## Soutien
@@ -232,6 +240,8 @@ les autres, le bouton reste toujours affiché.
 | Touche                      | Action                                                                  |
 | --------------------------- | ----------------------------------------------------------------------- |
 | `F1`                        | Ouvrir ou fermer l’aide                                                 |
+| `Ctrl` + `,`                | Ouvrir ou fermer les paramètres                                         |
+| `Ctrl` + `W`                | Fermer la fenêtre (l’application continue en arrière-plan)              |
 | `F11`                       | Passer en plein écran, ou en sortir                                     |
 | `Échap`                     | Fermer la fenêtre de dialogue, le panneau de détails ou l’aide          |
 | `Ctrl` + `+` / `Ctrl` + `-` | Agrandir ou réduire l’interface (voir [Apparence](#apparence))          |

@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, Menu, protocol, session, shell, type Session } from 'electron';
+import { app, BrowserWindow, dialog, Menu, nativeTheme, protocol, session, shell, type Session } from 'electron';
 import { join } from 'node:path';
 import { APP_NAME } from '../shared/config';
 import { autoUpdateOnLaunch, cleanAppUpdateDownloads, noteRunningVersion } from './appUpdate';
@@ -10,7 +10,8 @@ import { setGitHubApiOverride } from '../core/githubEnv';
 import { registerIpc } from './ipc';
 import { MAINTENANCE_SWITCH, runScheduledMaintenance } from './maintenance';
 import { getSettings, initLanguage, updateSettings, useSettingsFile } from '../core/settings';
-import { findTheme, windowBackground } from '../shared/appearance';
+import { activeTheme, windowBackground } from '../shared/appearance';
+import { initLogger, watchPageErrors } from './logger';
 import { enablePreviousIdentityMigration, migrateDataDir } from '../core/previousIdentity';
 import { migratePreviousInstallation } from './previousIdentity';
 import { WINDOWS_APP_ID } from './shortcut';
@@ -82,8 +83,8 @@ async function createWindow(launch: LaunchWindow): Promise<void> {
     minHeight: MIN_WINDOW_SIZE.height,
     frame: false,
     show: false,
-    // Déjà aux couleurs du style choisi, avant que la page ne s'affiche.
-    backgroundColor: windowBackground(findTheme(appearance)),
+    // Déjà aux couleurs du style choisi (selon Windows : clair ou sombre), avant que la page ne s'affiche.
+    backgroundColor: windowBackground(activeTheme(appearance, nativeTheme.shouldUseDarkColors)),
     // Une fois packagée, l'application utilise l'icône intégrée à l'exécutable.
     icon: app.isPackaged ? undefined : join(__dirname, '../../build/icon.png'),
     webPreferences: {
@@ -112,6 +113,15 @@ async function createWindow(launch: LaunchWindow): Promise<void> {
     }
   });
   watchWindowState(mainWindow);
+  watchPageErrors(mainWindow.webContents);
+  // Selon Windows : quand le mode clair ou sombre change, la page suit (prefers-color-scheme) et le fond de la fenêtre
+  // aussi, pour qu'un redimensionnement ne laisse pas voir l'ancienne couleur.
+  const followTheme = () =>
+    void getSettings().then(({ appearance }) =>
+      mainWindow?.setBackgroundColor(windowBackground(activeTheme(appearance, nativeTheme.shouldUseDarkColors))),
+    );
+  nativeTheme.on('updated', followTheme);
+  mainWindow.on('closed', () => nativeTheme.off('updated', followTheme));
   // Taille de l'interface : le zoom est réappliqué à chaque chargement de la page (Chromium le retient par origine).
   mainWindow.webContents.on('did-finish-load', () => {
     if (mainWindow) void getSettings().then((s) => mainWindow && applyInterfaceScale(mainWindow, s.appearance.scale));
@@ -203,6 +213,8 @@ enablePreviousIdentityMigration(app.isPackaged);
 if (!app.commandLine.hasSwitch('user-data-dir')) {
   app.setPath('userData', migrateDataDir(app.getPath('appData')));
 }
+// Journal d'erreurs dans %APPDATA%\Modding Manager\logs, aussi pour la tâche planifiée (qui change ensuite de userData).
+initLogger(join(app.getPath('userData'), 'logs'), process.argv.includes(MAINTENANCE_SWITCH) ? 'maintenance' : 'app');
 
 if (process.argv.includes(MAINTENANCE_SWITCH)) {
   // Passage de la tâche planifiée : sans fenêtre ni verrou d'instance (la fenêtre peut être ouverte), avec ses

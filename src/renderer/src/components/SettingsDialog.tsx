@@ -1,8 +1,9 @@
-import { useEffect, useSyncExternalStore, type ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import {
   BookOpen,
   Bug,
   ExternalLink,
+  FileText,
   FolderCog,
   FolderOpen,
   Monitor,
@@ -31,6 +32,7 @@ import {
   WorkspaceFolderSetting,
 } from '../studio/StudioSettings';
 import { MAINTENANCE_SETTINGS_ID } from '../studio/maintenanceStore';
+import { errorMessage } from '../studio/store';
 import { PlayerUsageSection } from './Usage';
 import { AppearanceSection } from './Appearance';
 import { WindowPlacementSection } from './WindowPlacement';
@@ -48,24 +50,11 @@ const SOURCE_LABELS = {
   },
 };
 
-/** Largeur à partir de laquelle les paramètres du publieur tiennent sur trois colonnes (`2xl` de Tailwind). */
-const WIDE_QUERY = '(min-width: 1536px)';
-
-function useMediaQuery(query: string): boolean {
-  return useSyncExternalStore(
-    (onChange) => {
-      const list = window.matchMedia(query);
-      list.addEventListener('change', onChange);
-      return () => list.removeEventListener('change', onChange);
-    },
-    () => window.matchMedia(query).matches,
-  );
-}
-
 function Section({ title, id, children }: { title: string; id?: string; children: ReactNode }) {
   return (
     <section
       id={id}
+      data-layout-card
       className="mb-4 break-inside-avoid scroll-mt-4 rounded-2xl bg-ink-800/50 p-5 ring-1 ring-inset ring-tint/[0.06]"
     >
       <h3 className="mb-3 text-xs font-semibold tracking-widest text-ink-400 uppercase">{title}</h3>
@@ -92,7 +81,6 @@ export function SettingsDialog() {
   const openReport = useStore((s) => s.setReportOpen);
   const support = useStore((s) => s.support);
   const setSupportHidden = useStore((s) => s.setSupportHidden);
-  const wide = useMediaQuery(WIDE_QUERY);
   const releasedOn = findRelease(docsContent().changelog, appVersion)?.date ?? null;
   // L'aide s'affiche sous les fenêtres de dialogue : les paramètres se referment pour la laisser voir.
   const openDocs = (slug: string) => {
@@ -372,6 +360,22 @@ export function SettingsDialog() {
         <Button
           size="sm"
           variant="ghost"
+          icon={FileText}
+          onClick={() =>
+            void window.api
+              .openLog()
+              .catch((err: unknown) =>
+                useStore
+                  .getState()
+                  .pushToast({ kind: 'error', title: t('report.openLog'), message: errorMessage(err) }),
+              )
+          }
+        >
+          {t('report.openLog')}
+        </Button>
+        <Button
+          size="sm"
+          variant="ghost"
           icon={ExternalLink}
           onClick={() => void window.api.openExternal(APP_REPO_URL)}
         >
@@ -412,9 +416,10 @@ export function SettingsDialog() {
     </Section>
   );
 
-  // Une colonne sur une fenêtre étroite, deux sinon ; trois pour le publieur sur un grand écran. Les sections se
-  // suivent de haut en bas, colonne après colonne, et le navigateur équilibre les colonnes (colonnes CSS) : la place
-  // reste bien remplie quelle que soit la hauteur de chaque section (états, messages, style ouvert…).
+  // Colonnes CSS fluides : autant de colonnes que la largeur en permet (deux sur une petite fenêtre, quatre sur un écran
+  // 1440p), chacune d'une largeur qui suit celle de la fenêtre, sans palier. Les sections se suivent de haut en bas,
+  // colonne après colonne, et le navigateur équilibre les colonnes : la place reste bien remplie quelle que soit la
+  // hauteur de chaque section (états, messages, style ouvert…).
   const sections = publisher
     ? [
         usage,
@@ -446,10 +451,9 @@ export function SettingsDialog() {
         about,
         supportSection,
       ];
-  const threeColumns = publisher && wide;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-6">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-[clamp(1rem,2.5vw,3rem)]">
       <div className="animate-fade-in absolute inset-0 bg-ink-950/70 backdrop-blur-sm" onClick={() => setOpen(false)} />
       {/* Seul le contenu défile : la barre de défilement reste sous le titre et au-dessus du bas de la fenêtre, loin
           des angles arrondis. */}
@@ -457,7 +461,8 @@ export function SettingsDialog() {
         role="dialog"
         aria-modal="true"
         aria-label={t('common.settings')}
-        className={`animate-rise relative flex max-h-[calc(100vh-3rem)] w-full flex-col overflow-hidden rounded-3xl bg-ink-850 pb-6 shadow-2xl ring-1 ring-tint/10 ${threeColumns ? 'max-w-[100rem]' : 'max-w-6xl'}`}
+        data-layout="settings"
+        className="animate-rise relative flex max-h-[calc(100vh-clamp(2rem,5vw,6rem))] w-full flex-col overflow-hidden rounded-3xl bg-ink-850 pb-6 shadow-2xl ring-1 ring-tint/10"
       >
         <div className="flex shrink-0 items-center justify-between px-8 pt-8 pb-6">
           <h2 className="font-display text-2xl font-bold tracking-tight">{t('common.settings')}</h2>
@@ -465,7 +470,7 @@ export function SettingsDialog() {
         </div>
 
         <div className="mr-1.5 min-h-0 overflow-y-auto pr-[1.625rem] pl-8">
-          <div className={`gap-4 ${threeColumns ? 'columns-3' : 'lg:columns-2'}`}>{sections}</div>
+          <div className="settings-columns">{sections}</div>
         </div>
       </div>
     </div>

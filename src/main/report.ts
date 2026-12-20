@@ -2,7 +2,8 @@ import { app, shell } from 'electron';
 import { release } from 'node:os';
 import { APP_REPO } from '../shared/config';
 import { repoSlug, repoUrl } from '../shared/repo';
-import { REPORT_KINDS, reportBody, reportProblem } from '../shared/report';
+import { REPORT_KINDS, REPORT_LOG_LINES, reportBody, reportProblem } from '../shared/report';
+import { info, tail } from './logger';
 import type { IssueReport, ReportInfo, ReportResult } from '../shared/types';
 import { accountFor, resolveCredential } from '../core/auth';
 import { getCurseForgeStatus } from '../core/curseforge';
@@ -43,8 +44,14 @@ async function modpackLabel(id: string | null): Promise<string | null> {
   return modpack ? `${modpack.latest.name} (latest version: v${modpack.latest.version})` : id;
 }
 
-const issueBody = async (report: IssueReport) =>
-  reportBody(report, await modpackLabel(report.modpackId), await diagnostics());
+const issueBody = async (report: IssueReport, maxLength?: number) =>
+  reportBody(
+    report,
+    await modpackLabel(report.modpackId),
+    await diagnostics(),
+    report.includeLog ? tail(REPORT_LOG_LINES) : [],
+    maxLength,
+  );
 
 export async function reportInfo(): Promise<ReportInfo> {
   const credential = await resolveCredential();
@@ -87,6 +94,7 @@ export async function submitReport(report: IssueReport): Promise<ReportResult> {
   if (res.status !== 201)
     return { ok: false, error: t(ERRORS[res.status] ?? 'report.error.status', { status: res.status }) };
   const issue = (await res.json()) as { number: number; html_url: string };
+  info('report', `Issue #${issue.number} created`);
   return { ok: true, number: issue.number, url: issue.html_url };
 }
 
@@ -95,7 +103,7 @@ const BROWSER_BODY_MAX = 4000;
 
 /** Ouvre la page « nouvelle issue » de GitHub, déjà remplie : il ne reste qu'à la valider. */
 export async function openReportInBrowser(report: IssueReport): Promise<void> {
-  const body = await issueBody(report);
+  const body = await issueBody(report, BROWSER_BODY_MAX);
   const query = new URLSearchParams({
     title: report.title.trim(),
     body: body.length > BROWSER_BODY_MAX ? `${body.slice(0, BROWSER_BODY_MAX)}…` : body,

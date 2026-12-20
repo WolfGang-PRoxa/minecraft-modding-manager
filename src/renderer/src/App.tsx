@@ -18,7 +18,7 @@ import { PublicationsTray } from './studio/PublicationsTray';
 import { PublishFollowDialog } from './studio/PublishDialog';
 import { StudioView } from './studio/StudioView';
 import { useStore } from './store';
-import { applyAppearance } from './lib/appearance';
+import { applyAppearance, useSystemDark } from './lib/appearance';
 import { stepScale } from '../../shared/appearance';
 
 function Library() {
@@ -43,12 +43,12 @@ function Library() {
     <>
       <Hero modpack={featured} />
       {others.length > 0 && (
-        <section className="px-8 pt-12 pb-16">
+        <section data-layout="library" className="px-[clamp(1.5rem,2.5vw,4rem)] pt-12 pb-16">
           <div className="mb-6 flex items-baseline gap-3">
             <h2 className="font-display text-2xl font-bold tracking-tight">{t('library.otherModpacks')}</h2>
             <span className="text-sm text-ink-400">{others.length}</span>
           </div>
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(320px,1fr))] gap-6">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(min(clamp(300px,17vw,440px),100%),1fr))] gap-6">
             {others.map((modpack, index) => (
               <ModpackCard key={modpack.id} modpack={modpack} index={index} />
             ))}
@@ -70,10 +70,11 @@ export function App() {
   useLanguage();
   const studio = useStore((s) => s.view === 'studio' && s.settings?.role === 'publisher');
   const appearance = useStore((s) => s.settings?.appearance);
+  const systemDark = useSystemDark();
 
   useEffect(() => {
-    if (appearance) applyAppearance(appearance);
-  }, [appearance]);
+    if (appearance) applyAppearance(appearance, systemDark);
+  }, [appearance, systemDark]);
 
   useEffect(() => {
     void init();
@@ -81,7 +82,7 @@ export function App() {
     // Les releases, elles, sont relues régulièrement par l'application (Paramètres → Démarrage et mises à jour).
     const onFocus = () => void refreshLocal();
     window.addEventListener('focus', onFocus);
-    // F1 ouvre ou ferme l'aide, sauf derrière une fenêtre de dialogue, qui garde la main.
+    // Raccourcis de toute la fenêtre. F1 ouvre ou ferme l'aide, sauf derrière une fenêtre de dialogue, qui garde la main.
     const onKey = (e: KeyboardEvent) => {
       // Ctrl + / Ctrl - / Ctrl 0 : taille de l'interface, partout.
       if (e.ctrlKey && !e.altKey && ['+', '=', '-', '0'].includes(e.key)) {
@@ -90,6 +91,21 @@ export function App() {
         e.preventDefault();
         const scale = e.key === '0' ? 1 : stepScale(settings.appearance.scale, e.key === '-' ? -1 : 1);
         if (scale !== settings.appearance.scale) void updateAppearance({ scale });
+        return;
+      }
+      // Ctrl W : ferme la fenêtre, comme sa croix (l'application reste en arrière-plan).
+      if (e.ctrlKey && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'w') {
+        e.preventDefault();
+        window.api.closeWindow();
+        return;
+      }
+      // Ctrl , : ouvre ou ferme les paramètres, sauf derrière une autre fenêtre de dialogue.
+      if (e.ctrlKey && !e.altKey && e.key === ',') {
+        const { settings, settingsOpen, setSettingsOpen } = useStore.getState();
+        const dialogs = document.querySelectorAll('[aria-modal="true"]').length;
+        if (!settings || dialogs > (settingsOpen ? 1 : 0)) return;
+        e.preventDefault();
+        setSettingsOpen(!settingsOpen);
         return;
       }
       if (e.key !== 'F1' || document.querySelector('[aria-modal="true"]')) return;

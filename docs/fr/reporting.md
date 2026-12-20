@@ -17,6 +17,11 @@ l’application, sous la forme d’une issue GitHub publique qu’il suit et à 
    serait souhaité et à quoi cela servirait.
 4. **Modpack concerné** (facultatif) : déjà rempli si le panneau de détails d’un modpack était ouvert.
 5. **Joindre les informations techniques** (coché par défaut) : **Voir** affiche exactement ce qui sera joint.
+6. **Joindre la fin du journal** (coché par défaut) : les 50 dernières lignes du
+   [journal d’erreurs](files.md#sur-le-pc), repliées sous « End of the log » dans l’issue. Les jetons et le nom du
+   dossier Windows de l’utilisateur en sont retirés avant toute écriture. **Ouvrir le journal** l’affiche dans le Bloc-notes.
+   Quand le signalement s’ouvre dans le navigateur, seules les lignes les plus récentes qui tiennent dans le lien sont
+   gardées.
 
 Les informations techniques aident à comprendre un problème, sans rien de personnel (ni chemin de dossier, ni nom
 de compte) :

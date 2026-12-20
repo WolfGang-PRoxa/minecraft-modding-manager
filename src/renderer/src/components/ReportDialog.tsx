@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Bug, ChevronDown, CircleCheck, ExternalLink, Lightbulb, Send } from 'lucide-react';
+import { Bug, ChevronDown, CircleCheck, ExternalLink, FileText, Lightbulb, Send } from 'lucide-react';
 import { APP_REPO } from '../../../shared/config';
 import { repoSlug } from '../../../shared/repo';
-import { REPORT_DESCRIPTION_MAX, REPORT_TITLE_MAX, reportProblem } from '../../../shared/report';
+import { REPORT_DESCRIPTION_MAX, REPORT_LOG_LINES, REPORT_TITLE_MAX, reportProblem } from '../../../shared/report';
 import type { IssueReport, ReportInfo, ReportKind } from '../../../shared/types';
 import { errorMessage } from '../studio/store';
 import { Field, Modal, Spinner, TextArea, TextInput } from '../studio/Modal';
@@ -76,6 +76,7 @@ function ReportForm({ onClose }: { onClose: () => void }) {
   const [description, setDescription] = useState('');
   const [modpackId, setModpackId] = useState<string | null>(selectedId);
   const [includeDiagnostics, setIncludeDiagnostics] = useState(true);
+  const [includeLog, setIncludeLog] = useState(true);
   const [showDiagnostics, setShowDiagnostics] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -88,7 +89,7 @@ function ReportForm({ onClose }: { onClose: () => void }) {
       .catch(() => setInfo({ account: null, diagnostics: [] }));
   }, []);
 
-  const report: IssueReport = { kind, title, description, modpackId, includeDiagnostics };
+  const report: IssueReport = { kind, title, description, modpackId, includeDiagnostics, includeLog };
   const problem = reportProblem(report);
   const account = info?.account ?? null;
   const current = KINDS.find((k) => k.kind === kind)!;
@@ -263,6 +264,27 @@ function ReportForm({ onClose }: { onClose: () => void }) {
               ))}
             </ul>
           )}
+        </div>
+
+        <div className="flex items-center gap-3 rounded-xl bg-tint/[0.03] px-4 py-3 ring-1 ring-inset ring-tint/[0.06]">
+          <input
+            id="report-log"
+            type="checkbox"
+            checked={includeLog}
+            onChange={(e) => setIncludeLog(e.target.checked)}
+            className="size-4 accent-grass-400"
+          />
+          <label htmlFor="report-log" className="flex-1 text-sm text-ink-200">
+            {t('report.attachLog', { count: REPORT_LOG_LINES })}
+            <span className="block text-xs text-ink-400">{t('report.attachLogHint')}</span>
+          </label>
+          <button
+            type="button"
+            onClick={() => void window.api.openLog().catch((err: unknown) => setError(errorMessage(err)))}
+            className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-ink-400 hover:text-ink-200"
+          >
+            <FileText size={14} /> {t('report.openLog')}
+          </button>
         </div>
 
         {error && (

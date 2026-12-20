@@ -17,6 +17,10 @@ GitHub issue that they follow and answer.
    would be useful for.
 4. **Modpack concerned** (optional): already filled in if a modpack’s details panel was open.
 5. **Attach technical information** (ticked by default): **View** shows exactly what will be attached.
+6. **Attach the end of the log** (ticked by default): the last 50 lines of the
+   [error log](files.md#on-the-pc), folded under “End of the log” in the issue. Tokens and the name of the Windows user
+   folder are removed before anything is written to it. **Open the log** shows it in Notepad. When the report is opened
+   in the browser, only the most recent lines that fit in the link are kept.
 
 Technical information helps to understand a problem, without anything personal (no folder path, no account name):
 

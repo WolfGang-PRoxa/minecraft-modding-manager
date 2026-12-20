@@ -1,4 +1,4 @@
-import { BrowserWindow, dialog, ipcMain, shell, app } from 'electron';
+import { BrowserWindow, dialog, ipcMain, nativeTheme, shell, app } from 'electron';
 import type {
   AppUpdateResult,
   CurseForgeSecretKind,
@@ -30,7 +30,8 @@ import { createShortcut, PLAYER_SHORTCUT, shortcutStatus } from './shortcut';
 import { syncLaunchAtStartup } from './startup';
 import { studioTask } from './studioIpc';
 import { applyInterfaceScale, describeDisplays, toggleMaximize } from './windowState';
-import { normalizeAppearance } from '../shared/appearance';
+import { activeTheme, normalizeAppearance, windowBackground } from '../shared/appearance';
+import { getLogFile } from './logger';
 import { DEFAULT_APP_CHECK_MINUTES, DEFAULT_PACK_CHECK_MINUTES, normalizeCheckMinutes } from '../shared/autoUpdate';
 import { normalizeWindowPlacement } from '../shared/windowPlacement';
 
@@ -133,7 +134,10 @@ export function registerIpc(
     return updateSettings(allowed).then((settings) => {
       if (settings.language) setLanguage(settings.language);
       const win = getWindow();
-      if (allowed.appearance && win) applyInterfaceScale(win, settings.appearance.scale);
+      if (allowed.appearance && win) {
+        applyInterfaceScale(win, settings.appearance.scale);
+        win.setBackgroundColor(windowBackground(activeTheme(settings.appearance, nativeTheme.shouldUseDarkColors)));
+      }
       if (allowed.launchAtStartup === undefined) return settings;
       return syncLaunchAtStartup(settings.launchAtStartup).then(() => settings);
     });
@@ -175,6 +179,10 @@ export function registerIpc(
   ipcMain.handle('report:info', () => reportInfo());
   ipcMain.handle('report:submit', (_e, report: IssueReport) => submitReport(report));
   ipcMain.handle('report:browser', (_e, report: IssueReport) => openReportInBrowser(report));
+  ipcMain.handle('log:open', async () => {
+    const failure = await shell.openPath(getLogFile());
+    if (failure) throw new Error(failure);
+  });
 
   ipcMain.handle('app:version', () => app.getVersion());
   // Depuis la fenêtre (bouton, ou réglage autoUpdate au lancement) et depuis la mise à jour en arrière-plan.

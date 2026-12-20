@@ -10,8 +10,8 @@ import { t } from '../lib/i18n';
 export function LoadingView() {
   return (
     <div aria-busy="true" aria-label={t('common.loading')}>
-      <div className="skeleton mx-8 mt-6 h-[min(56vh,560px)] rounded-[calc(var(--radius-4xl)*0.875)]" />
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(320px,1fr))] gap-6 px-8 pt-10">
+      <div className="skeleton mx-[clamp(1.5rem,2.5vw,4rem)] mt-6 h-[min(56vh,560px)] rounded-[calc(var(--radius-4xl)*0.875)]" />
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(min(clamp(300px,17vw,440px),100%),1fr))] gap-6 px-[clamp(1.5rem,2.5vw,4rem)] pt-10">
         {[0, 1, 2].map((i) => (
           <div key={i} className="overflow-hidden rounded-2xl bg-ink-850 ring-1 ring-tint/[0.06]">
             <div className="skeleton aspect-[16/9]" />

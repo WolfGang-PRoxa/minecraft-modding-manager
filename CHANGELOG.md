@@ -11,6 +11,24 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). To 
 
 ## [Unreleased]
 
+### Added
+
+- **Settings → Appearance → Match Windows**: the app follows the light or dark mode of Windows, and switches by itself
+  when Windows changes mode. Two menus choose the style of each mode (**Snow** and **Grass** at first, custom styles
+  included). It is the choice of a new installation; an existing installation keeps its style.
+- Keyboard shortcuts `Ctrl` + `,` (open or close the settings) and `Ctrl` + `W` (close the window, the app carries on
+  in the background), listed with the others in **Help → Settings → Keyboard shortcuts**.
+- An error log, `logs\modding-manager.log` in the app’s data folder: the unexpected errors of the app and of its
+  window, and the actions that failed, with the date and the version, without any token or personal folder name.
+  **Settings → About → Open the log** opens it, and **Report a problem** can attach its last lines (ticked by
+  default).
+
+### Changed
+
+- The window uses all the room on large screens: the settings spread over columns that follow the width of the window
+  (up to four on a 1440p screen) instead of a box in the middle, the help pages are laid out in sections over several
+  columns, and the Studio, the Library and the side panels widen with the window.
+
 ## [2.9.0] - 2026-12-12
 
 ### Added

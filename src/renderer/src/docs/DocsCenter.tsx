@@ -110,7 +110,10 @@ function Sidebar({ searchRef }: { searchRef: RefObject<HTMLInputElement | null> 
   ) : null;
 
   return (
-    <aside className="flex w-72 shrink-0 flex-col border-r border-tint/[0.06] bg-ink-950/40">
+    <aside
+      data-layout-fluid="help-sidebar"
+      className="flex w-[clamp(260px,15vw,360px)] shrink-0 flex-col border-r border-tint/[0.06] bg-ink-950/40"
+    >
       <div className="px-4 pt-5 pb-3">
         <div className="mb-4 flex items-center gap-2.5 px-1">
           <BookOpen size={18} className="text-grass-300" />
@@ -228,7 +231,7 @@ function HomePage() {
         {t('docs.everythingNeedKnowInstall')} <span className="font-semibold text-ink-200">Ctrl + K</span>.
       </p>
 
-      <div className="mt-8 grid gap-3 sm:grid-cols-2">
+      <div className="mt-8 grid grid-cols-[repeat(auto-fit,minmax(min(17rem,100%),1fr))] gap-3">
         <QuickLink
           icon={Download}
           title={t('docs.installModpack')}
@@ -255,28 +258,32 @@ function HomePage() {
         />
       </div>
 
-      {summary.groups.map((group) => (
-        <section key={group.title} className="mt-10">
-          <h2 className="mb-3 text-xs font-semibold tracking-widest text-ink-400 uppercase">{group.title}</h2>
-          <div className="grid items-start gap-2 sm:grid-cols-2">
-            {pages
-              .filter((page) => page.group === group.title)
-              .map((page) => (
-                <button
-                  key={page.slug}
-                  type="button"
-                  onClick={() => go(page.slug)}
-                  className="rounded-xl px-4 py-3 text-left transition hover:bg-tint/[0.05]"
-                >
-                  <span className="font-medium text-ink-100">{page.title}</span>
-                  {page.description && (
-                    <span className="mt-0.5 block text-sm leading-snug text-ink-400">{describe(page.description)}</span>
-                  )}
-                </button>
-              ))}
-          </div>
-        </section>
-      ))}
+      <div className="doc-sections mt-10">
+        {summary.groups.map((group) => (
+          <section key={group.title} className="doc-section">
+            <h2 className="mb-3 text-xs font-semibold tracking-widest text-ink-400 uppercase">{group.title}</h2>
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(min(14rem,100%),1fr))] items-start gap-2">
+              {pages
+                .filter((page) => page.group === group.title)
+                .map((page) => (
+                  <button
+                    key={page.slug}
+                    type="button"
+                    onClick={() => go(page.slug)}
+                    className="rounded-xl px-4 py-3 text-left transition hover:bg-tint/[0.05]"
+                  >
+                    <span className="font-medium text-ink-100">{page.title}</span>
+                    {page.description && (
+                      <span className="mt-0.5 block text-sm leading-snug text-ink-400">
+                        {describe(page.description)}
+                      </span>
+                    )}
+                  </button>
+                ))}
+            </div>
+          </section>
+        ))}
+      </div>
     </div>
   );
 }
@@ -293,7 +300,7 @@ function SearchResults({ query }: { query: string }) {
           ? t('docs.noResultsTryOther', { trim: query.trim() })
           : t('docs.results', { count: hits.length, query: query.trim() })}
       </p>
-      <div className="mt-6 space-y-2">
+      <div className="mt-6 grid grid-cols-[repeat(auto-fill,minmax(min(26rem,100%),1fr))] items-start gap-2">
         {hits.map((hit: SearchHit) => (
           <button
             key={`${hit.section.slug}#${hit.section.anchor ?? ''}`}
@@ -339,7 +346,7 @@ function PageFooter({ page, onLink }: { page: DocPage; onLink: (link: DocLink) =
 
   return (
     <footer className="mt-16 border-t border-tint/[0.06] pt-6">
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-2 gap-3">
         {previous ? (
           <button
             type="button"
@@ -569,7 +576,11 @@ export function DocsCenter() {
           <IconButton icon={X} label={t('docs.closeHelpEsc')} onClick={close} />
         </div>
 
-        <article key={searching ? 'recherche' : page.slug} className="mx-auto max-w-3xl px-10 pt-10 pb-20">
+        <article
+          key={searching ? 'recherche' : page.slug}
+          data-layout="help"
+          className="px-[clamp(1.5rem,3vw,4rem)] pt-10 pb-20"
+        >
           {searching ? (
             <SearchResults query={query} />
           ) : page.kind === 'home' ? (
@@ -581,7 +592,13 @@ export function DocsCenter() {
             </>
           ) : (
             <>
-              <DocMarkdown markdown={page.markdown} path={page.path} headings={page.headings} onLink={onLink} />
+              <DocMarkdown
+                markdown={page.markdown}
+                path={page.path}
+                headings={page.headings}
+                onLink={onLink}
+                sections
+              />
               <PageFooter page={page} onLink={onLink} />
             </>
           )}
@@ -589,7 +606,7 @@ export function DocsCenter() {
       </div>
 
       {!searching && toc.length > 1 && (
-        <div className="hidden w-64 shrink-0 xl:block">
+        <div data-layout-fluid="help-toc" className="hidden w-[clamp(200px,11vw,300px)] shrink-0 xl:block">
           <Toc entries={toc} active={active} onSelect={(id) => scrollTo(id, true)} />
         </div>
       )}

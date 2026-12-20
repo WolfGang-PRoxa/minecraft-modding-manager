@@ -5,6 +5,7 @@ import {
   clampScale,
   colorVariables,
   DEFAULT_THEME_ID,
+  activeTheme,
   findTheme,
   isLightTheme,
   lightness,
@@ -12,6 +13,7 @@ import {
   normalizeAppearance,
   PRESET_THEMES,
   stepScale,
+  SYSTEM_THEME_ID,
   themeVariables,
   windowBackground,
 } from '../src/shared/appearance';
@@ -25,7 +27,7 @@ const custom = (id: string, extra: Record<string, unknown> = {}) => ({
 
 describe('styles de couleurs', () => {
   it('garde au style d’origine ses couleurs exactes', () => {
-    const vars = themeVariables(findTheme(normalizeAppearance(undefined)));
+    const vars = themeVariables(findTheme(normalizeAppearance(undefined), DEFAULT_THEME_ID));
     assert.equal(vars['--color-ink-900'], '#0a0d12');
     assert.equal(vars['--color-grass-400'], '#7ed957');
     assert.equal(vars['--color-tint'], '#fff');
@@ -82,8 +84,37 @@ describe('styles de couleurs', () => {
 });
 
 describe('réglages d’apparence', () => {
-  it('donne les valeurs par défaut sans réglage', () => {
-    assert.deepEqual(normalizeAppearance(undefined), { theme: DEFAULT_THEME_ID, scale: 1, customThemes: [] });
+  it('suit Windows sans réglage (nouvelle installation)', () => {
+    assert.deepEqual(normalizeAppearance(undefined), {
+      theme: SYSTEM_THEME_ID,
+      lightTheme: 'neige',
+      darkTheme: DEFAULT_THEME_ID,
+      scale: 1,
+      customThemes: [],
+    });
+  });
+
+  it('garde le style d’une installation existante', () => {
+    assert.equal(normalizeAppearance({ theme: 'ocean', scale: 1, customThemes: [] }).theme, 'ocean');
+  });
+
+  it('selon Windows : style clair ou sombre d’après le mode du système', () => {
+    const appearance = normalizeAppearance({
+      theme: SYSTEM_THEME_ID,
+      lightTheme: 'custom-a',
+      darkTheme: 'nether',
+      customThemes: [custom('custom-a', { colors: { background: '#fafafa', text: '#111111', accent: '#3366ff' } })],
+    });
+    assert.equal(activeTheme(appearance, false).id, 'custom-a');
+    assert.equal(activeTheme(appearance, true).id, 'nether');
+    // Un style choisi à la main ignore le mode du système.
+    assert.equal(activeTheme({ ...appearance, theme: 'ocean' }, false).id, 'ocean');
+  });
+
+  it('revient aux styles par défaut quand un style clair ou sombre n’existe plus', () => {
+    const appearance = normalizeAppearance({ theme: SYSTEM_THEME_ID, lightTheme: 'custom-x', darkTheme: 42 });
+    assert.equal(appearance.lightTheme, 'neige');
+    assert.equal(appearance.darkTheme, DEFAULT_THEME_ID);
   });
 
   it('garde les styles personnalisés valides et écarte les autres', () => {

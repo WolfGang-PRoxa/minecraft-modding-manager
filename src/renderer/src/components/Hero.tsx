@@ -14,7 +14,7 @@ export function Hero({ modpack }: { modpack: Modpack }) {
   const latest = modpack.latest;
 
   return (
-    <section className="animate-rise relative mx-8 mt-6 overflow-hidden rounded-[calc(var(--radius-4xl)*0.875)] ring-1 ring-tint/[0.07]">
+    <section className="animate-rise relative mx-[clamp(1.5rem,2.5vw,4rem)] mt-6 overflow-hidden rounded-[calc(var(--radius-4xl)*0.875)] ring-1 ring-tint/[0.07]">
       <Cover
         id={latest.id}
         name={latest.name}
@@ -27,7 +27,7 @@ export function Hero({ modpack }: { modpack: Modpack }) {
       <div className="absolute inset-0 bg-linear-to-t from-ink-900 via-transparent to-transparent" />
 
       <div className="relative flex min-h-[min(56vh,560px)] items-end gap-10 p-10 xl:p-12">
-        <div className="max-w-2xl flex-1">
+        <div className="max-w-[clamp(36rem,42vw,60rem)] flex-1">
           <div className="mb-5 flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-grass-400/15 px-3 py-1 text-xs font-semibold tracking-wide text-grass-300 uppercase ring-1 ring-inset ring-grass-400/30">
               <Sparkles size={13} strokeWidth={2.5} />
@@ -61,7 +61,7 @@ export function Hero({ modpack }: { modpack: Modpack }) {
         </div>
 
         {latest.notes.trim() && (
-          <aside className="hidden w-[380px] shrink-0 self-end rounded-2xl bg-ink-950/55 p-6 ring-1 ring-tint/10 backdrop-blur-xl xl:block">
+          <aside className="hidden w-[clamp(340px,22vw,560px)] shrink-0 self-end rounded-2xl bg-ink-950/55 p-6 ring-1 ring-tint/10 backdrop-blur-xl xl:block">
             <h2 className="mb-3 text-xs font-semibold tracking-widest text-ink-400 uppercase">
               {t('library.whatSNewV', { version: latest.version })}
             </h2>

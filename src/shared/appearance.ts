@@ -32,14 +32,22 @@ export interface Theme {
 }
 
 export interface AppearanceSettings {
-  /** Style choisi : un style fourni ou un style personnalisé. */
+  /** Style choisi : un style fourni, un style personnalisé, ou SYSTEM_THEME_ID pour suivre le mode de Windows. */
   theme: string;
+  /** Selon Windows : style employé quand Windows est en mode clair. */
+  lightTheme: string;
+  /** Selon Windows : style employé quand Windows est en mode sombre. */
+  darkTheme: string;
   /** Taille de l'interface (facteur de zoom de la fenêtre). */
   scale: number;
   customThemes: Theme[];
 }
 
 export const DEFAULT_THEME_ID = 'herbe';
+/** Choix « Selon Windows » : le style clair ou le style sombre choisis, d'après le mode de Windows. */
+export const SYSTEM_THEME_ID = 'system';
+export const DEFAULT_LIGHT_THEME_ID = 'neige';
+export const DEFAULT_DARK_THEME_ID = DEFAULT_THEME_ID;
 
 const ASPECT_DEFAULTS = { corners: 'round', displayFont: 'grotesk', animations: true, blur: true } as const;
 
@@ -102,7 +110,14 @@ export const MAX_SCALE = SCALE_STEPS[SCALE_STEPS.length - 1];
 export const MAX_CUSTOM_THEMES = 24;
 export const MAX_THEME_NAME = 40;
 
-export const DEFAULT_APPEARANCE: AppearanceSettings = { theme: DEFAULT_THEME_ID, scale: 1, customThemes: [] };
+/** Nouvelle installation : selon Windows. Une installation existante garde le style enregistré dans settings.json. */
+export const DEFAULT_APPEARANCE: AppearanceSettings = {
+  theme: SYSTEM_THEME_ID,
+  lightTheme: DEFAULT_LIGHT_THEME_ID,
+  darkTheme: DEFAULT_DARK_THEME_ID,
+  scale: 1,
+  customThemes: [],
+};
 
 export const CORNER_LABELS: Record<Corners, string> = {
   get square() {
@@ -303,8 +318,22 @@ export function windowBackground(theme: Theme): string {
 
 // --- Réglages -------------------------------------------------------------------------------------------------
 
-export function findTheme(appearance: AppearanceSettings, id = appearance.theme): Theme {
+/** Style d'identifiant `id` (un style fourni ou personnalisé), sinon le style d'origine. */
+export function findTheme(appearance: Pick<AppearanceSettings, 'customThemes'>, id: string): Theme {
   return PRESET_THEMES.find((t) => t.id === id) ?? appearance.customThemes.find((t) => t.id === id) ?? PRESET_THEMES[0];
+}
+
+export const followsSystem = (appearance: AppearanceSettings): boolean => appearance.theme === SYSTEM_THEME_ID;
+
+/** Identifiant du style affiché : celui choisi, ou selon Windows le style clair ou sombre. */
+export function activeThemeId(appearance: AppearanceSettings, systemDark: boolean): string {
+  if (!followsSystem(appearance)) return appearance.theme;
+  return systemDark ? appearance.darkTheme : appearance.lightTheme;
+}
+
+/** Style affiché, d'après le choix et (selon Windows) le mode clair ou sombre du système. */
+export function activeTheme(appearance: AppearanceSettings, systemDark: boolean): Theme {
+  return findTheme(appearance, activeThemeId(appearance, systemDark));
 }
 
 const isCorners = (v: unknown): v is Corners => typeof v === 'string' && v in CORNER_FACTORS;
@@ -352,10 +381,17 @@ export function normalizeAppearance(value: unknown): AppearanceSettings {
     .map(normalizeTheme)
     .filter((t): t is Theme => t !== null && !seen.has(t.id) && Boolean(seen.add(t.id)))
     .slice(0, MAX_CUSTOM_THEMES);
-  const appearance = { theme: DEFAULT_THEME_ID, scale: clampScale(v.scale), customThemes };
-  const theme = typeof v.theme === 'string' ? v.theme : DEFAULT_THEME_ID;
-  appearance.theme = findTheme(appearance, theme).id;
-  return appearance;
+  const exists = (id: unknown): id is string =>
+    PRESET_THEMES.some((t) => t.id === id) || customThemes.some((t) => t.id === id);
+  const known = (id: unknown, fallback: string) => (exists(id) ? id : fallback);
+  return {
+    // Sans style enregistré (nouvelle installation) : selon Windows.
+    theme: v.theme === SYSTEM_THEME_ID || v.theme === undefined ? SYSTEM_THEME_ID : known(v.theme, DEFAULT_THEME_ID),
+    lightTheme: known(v.lightTheme, DEFAULT_LIGHT_THEME_ID),
+    darkTheme: known(v.darkTheme, DEFAULT_DARK_THEME_ID),
+    scale: clampScale(v.scale),
+    customThemes,
+  };
 }
 
 /** Identifiant d'un nouveau style personnalisé. */

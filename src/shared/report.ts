@@ -23,8 +23,33 @@ export function reportProblem(report: IssueReport): string | null {
   return null;
 }
 
-/** Corps de l'issue : du Markdown simple, qui reste lisible tel quel dans un mail. En-têtes en anglais, texte du joueur tel quel. */
-export function reportBody(report: IssueReport, modpack: string | null, diagnostics: string[]): string {
+/** Lignes du journal jointes au plus, chacune coupée à LOG_LINE_MAX caractères. */
+export const REPORT_LOG_LINES = 50;
+const LOG_LINE_MAX = 400;
+
+/** Fin du journal, repliée sous un titre : les lignes les plus récentes qui tiennent dans `room` caractères. */
+function logSection(lines: string[], room: number): string | null {
+  const wrap = (kept: string[]) =>
+    ['<details><summary>End of the log</summary>', '', '```text', ...kept, '```', '', '</details>'].join('\n');
+  const kept = lines
+    .slice(-REPORT_LOG_LINES)
+    .map((line) => (line.length > LOG_LINE_MAX ? `${line.slice(0, LOG_LINE_MAX)}…` : line));
+  while (kept.length > 0 && wrap(kept).length > room) kept.shift();
+  return kept.length > 0 ? wrap(kept) : null;
+}
+
+/**
+ * Corps de l'issue : du Markdown simple, qui reste lisible tel quel dans un mail. En-têtes en anglais, texte du joueur
+ * tel quel. `maxLength` (page GitHub ouverte dans le navigateur, dont l'adresse est limitée) : la fin du journal est
+ * raccourcie pour tenir, le reste est gardé.
+ */
+export function reportBody(
+  report: IssueReport,
+  modpack: string | null,
+  diagnostics: string[],
+  log: string[] = [],
+  maxLength = Infinity,
+): string {
   const header = [`**Type:** ${REPORT_KINDS[report.kind].label}`, modpack && `**Modpack:** ${modpack}`]
     .filter(Boolean)
     .join(' · ');
@@ -32,6 +57,12 @@ export function reportBody(report: IssueReport, modpack: string | null, diagnost
   if (report.includeDiagnostics && diagnostics.length > 0) {
     parts.push(['---', '**Technical information**', ...diagnostics.map((line) => `- ${line}`)].join('\n'));
   }
-  parts.push(`_Sent from ${APP_NAME}._`);
+  const footer = `_Sent from ${APP_NAME}._`;
+  if (report.includeLog && log.length > 0) {
+    const room = maxLength - [...parts, footer].join('\n\n').length - 2;
+    const section = logSection(log, room);
+    if (section) parts.push(section);
+  }
+  parts.push(footer);
   return parts.join('\n\n');
 }

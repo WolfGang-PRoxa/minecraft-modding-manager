@@ -18,7 +18,9 @@ function Banner({
   action?: ReactNode;
 }) {
   return (
-    <div className={`animate-rise mx-8 mt-6 flex items-center gap-4 rounded-2xl px-5 py-4 ring-1 ring-inset ${tone}`}>
+    <div
+      className={`animate-rise mx-[clamp(1.5rem,2.5vw,4rem)] mt-6 flex items-center gap-4 rounded-2xl px-5 py-4 ring-1 ring-inset ${tone}`}
+    >
       <Icon size={22} className="shrink-0" />
       <div className="min-w-0 flex-1 text-sm text-ink-100">{children}</div>
       {action}

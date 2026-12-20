@@ -1,6 +1,6 @@
-import type { CSSProperties } from 'react';
+import { useSyncExternalStore, type CSSProperties } from 'react';
 import {
-  findTheme,
+  activeTheme,
   isLightTheme,
   themeVariables,
   type AppearanceSettings,
@@ -9,9 +9,21 @@ import {
 
 let applied: string[] = [];
 
+// Mode clair ou sombre de Windows, que Chromium suit (nativeTheme.themeSource reste « system »).
+const darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
+const subscribeDark = (onChange: () => void) => {
+  darkQuery.addEventListener('change', onChange);
+  return () => darkQuery.removeEventListener('change', onChange);
+};
+
+/** Windows est-il en mode sombre ? Se met à jour quand l'utilisateur change de mode. */
+export function useSystemDark(): boolean {
+  return useSyncExternalStore(subscribeDark, () => darkQuery.matches);
+}
+
 /** Applique le style choisi à toute la fenêtre (variables CSS sur la racine, ton clair ou sombre, animations). */
-export function applyAppearance(appearance: AppearanceSettings): void {
-  const theme = findTheme(appearance);
+export function applyAppearance(appearance: AppearanceSettings, systemDark: boolean): void {
+  const theme = activeTheme(appearance, systemDark);
   const root = document.documentElement;
   for (const name of applied) root.style.removeProperty(name);
   const vars = themeVariables(theme);

@@ -4,6 +4,7 @@ import { CircleAlert, ExternalLink, Info, Lightbulb, MessageSquareWarning, Octag
 import Markdown, { type Components, type ExtraProps } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import type { Blockquote, Root, RootContent } from 'mdast';
+import type { Element, ElementContent, Root as HastRoot, RootContent as HastContent } from 'hast';
 import { frenchSpacing, type Heading } from '../../../shared/docs';
 import { resolveLink, type DocLink } from './content';
 import { t } from '../lib/i18n';
@@ -90,6 +91,38 @@ function remarkFrenchSpacing() {
 
 const REMARK_PLUGINS = [remarkGfm, remarkCallouts, remarkFrenchSpacing];
 
+/**
+ * Découpe une page en sections, une par titre `##` (l'introduction compris), dans un conteneur à colonnes fluides :
+ * le titre `#` reste au-dessus, sur toute la largeur. Les positions des nœuds sont gardées (ancres des titres).
+ */
+function rehypeSections() {
+  const section = (children: ElementContent[]): Element => ({
+    type: 'element',
+    tagName: 'section',
+    properties: { className: ['doc-section'] },
+    children,
+  });
+  return (tree: HastRoot) => {
+    const head: HastContent[] = [];
+    const groups: ElementContent[][] = [];
+    for (const node of tree.children) {
+      const isTitle = node.type === 'element' && node.tagName === 'h1';
+      if (isTitle && groups.length === 0) head.push(node);
+      else if (node.type === 'element' && node.tagName === 'h2') groups.push([node]);
+      else if (node.type === 'text' && !node.value.trim()) continue;
+      else if (node.type !== 'doctype') {
+        if (groups.length === 0) groups.push([]);
+        groups[groups.length - 1].push(node);
+      }
+    }
+    tree.children = [
+      ...head,
+      { type: 'element', tagName: 'div', properties: { className: ['doc-sections'] }, children: groups.map(section) },
+    ];
+  };
+}
+const REHYPE_SECTIONS = [rehypeSections];
+
 function Callout({ kind, children }: { kind: CalloutKind; children: ReactNode }) {
   const { label, icon: Icon, tone, accent } = CALLOUTS[kind];
   return (
@@ -110,12 +143,21 @@ interface DocMarkdownProps {
   headings?: Heading[];
   onLink: (link: DocLink) => void;
   className?: string;
+  /** Page entière : sections en colonnes fluides (voir rehypeSections). */
+  sections?: boolean;
 }
 
 const NO_HEADINGS: Heading[] = [];
 
 /** Page de documentation en Markdown : titres ancrés, liens entre pages, encadrés, tableaux et blocs de code. */
-export function DocMarkdown({ markdown, path, headings = NO_HEADINGS, onLink, className = '' }: DocMarkdownProps) {
+export function DocMarkdown({
+  markdown,
+  path,
+  headings = NO_HEADINGS,
+  onLink,
+  className = '',
+  sections = false,
+}: DocMarkdownProps) {
   // Composants stables tant que la page ne change pas : sinon React recréerait chaque titre à chaque rendu.
   const components = useMemo<Components>(() => {
     const idAt = (line: number | undefined) => headings.find((heading) => heading.line === line)?.id;
@@ -184,7 +226,11 @@ export function DocMarkdown({ markdown, path, headings = NO_HEADINGS, onLink, cl
 
   return (
     <div className={`prose-docs ${className}`}>
-      <Markdown remarkPlugins={REMARK_PLUGINS} components={components}>
+      <Markdown
+        remarkPlugins={REMARK_PLUGINS}
+        rehypePlugins={sections ? REHYPE_SECTIONS : undefined}
+        components={components}
+      >
         {markdown}
       </Markdown>
     </div>

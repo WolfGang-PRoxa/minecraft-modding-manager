@@ -335,12 +335,17 @@ function SelectionContent({ overview }: { overview: StudioOverview }) {
       </Button>
     </div>
   ) : (
-    <div className="space-y-6">
+    // Les modpacks remplissent la largeur : une colonne dans une petite fenêtre, deux ou plus sur un grand écran.
+    <div className="grid grid-cols-[repeat(auto-fill,minmax(min(44rem,100%),1fr))] items-start gap-6">
       {packs.map((pack, index) =>
         pack.type !== 'modpack' ? (
-          <ModCard key={pack.folder} pack={pack} index={index} />
+          <div key={pack.folder} data-layout-pack>
+            <ModCard pack={pack} index={index} />
+          </div>
         ) : (
-          <PackCard key={pack.folder} pack={pack} index={index} />
+          <div key={pack.folder} data-layout-pack>
+            <PackCard pack={pack} index={index} />
+          </div>
         ),
       )}
     </div>
@@ -367,7 +372,7 @@ function WorkspaceColumn({ overview }: { overview: StudioOverview }) {
   const changes = plan?.actions.length ?? 0;
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-8 pt-8 pb-16">
+    <div data-layout="studio" className="w-full px-[clamp(1.5rem,2.5vw,4rem)] pt-8 pb-16">
       <header className="flex flex-wrap items-end justify-between gap-6">
         <div className="min-w-0">
           <h1 className="font-display text-4xl font-bold tracking-tight">{t('studio.view.myContent')}</h1>

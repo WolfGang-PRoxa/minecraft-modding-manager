@@ -53,6 +53,7 @@ const api: RendererApi = {
   getReportInfo: () => ipcRenderer.invoke('report:info'),
   submitReport: (report) => ipcRenderer.invoke('report:submit', report),
   openReportInBrowser: (report) => ipcRenderer.invoke('report:browser', report),
+  openLog: () => ipcRenderer.invoke('log:open'),
   getAppVersion: () => ipcRenderer.invoke('app:version'),
   installAppUpdate: () => ipcRenderer.invoke('app:update'),
   cancelAppUpdate: () => ipcRenderer.invoke('app:cancelUpdate'),

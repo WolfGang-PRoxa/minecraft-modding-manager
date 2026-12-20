@@ -1,7 +1,11 @@
 import { useState, type ReactNode } from 'react';
-import { Check, Copy, Palette, Pencil, Plus, Trash2, TriangleAlert } from 'lucide-react';
+import { Check, Copy, Monitor, Palette, Pencil, Plus, Trash2, TriangleAlert } from 'lucide-react';
 import {
+  activeTheme,
   CORNER_LABELS,
+  DEFAULT_DARK_THEME_ID,
+  DEFAULT_LIGHT_THEME_ID,
+  followsSystem,
   FONT_LABELS,
   isHexColor,
   lightness,
@@ -10,16 +14,19 @@ import {
   newThemeId,
   PRESET_THEMES,
   SCALE_STEPS,
+  SYSTEM_THEME_ID,
   findTheme,
+  type AppearanceSettings,
   type Corners,
   type DisplayFont,
   type Theme,
   type ThemeColors,
 } from '../../../shared/appearance';
-import { themePreviewStyle, themePreviewTone } from '../lib/appearance';
+import { themePreviewStyle, themePreviewTone, useSystemDark } from '../lib/appearance';
 import { Modal, TextInput } from '../studio/Modal';
 import { useStore } from '../store';
 import { Button } from './Button';
+import { Select } from './Select';
 import { Toggle } from './Toggle';
 import { t } from '../lib/i18n';
 
@@ -62,6 +69,41 @@ function Segmented<T extends string | number>({
   );
 }
 
+/** Fenêtre miniature, dessinée avec les couleurs du style que porte son parent. */
+function MiniWindow() {
+  return (
+    <>
+      <div className="flex items-center gap-1 bg-ink-950 px-2.5 py-1.5">
+        <span className="size-1.5 rounded-full bg-ink-600" />
+        <span className="size-1.5 rounded-full bg-ink-600" />
+        <span className="ml-auto h-1.5 w-6 rounded-full bg-ink-700" />
+      </div>
+      <div className="space-y-2 p-2.5">
+        <div className="rounded-lg bg-ink-800 p-2 ring-1 ring-inset ring-tint/[0.06]">
+          <div className="h-1.5 w-3/4 rounded-full bg-ink-100" />
+          <div className="mt-1.5 h-1.5 w-1/2 rounded-full bg-ink-400" />
+        </div>
+        <div className="flex items-center gap-1.5">
+          <span className="h-3 w-9 rounded-md bg-grass-400" />
+          <span className="h-3 w-6 rounded-md bg-tint/10" />
+        </div>
+      </div>
+    </>
+  );
+}
+
+function SwatchName({ name, selected }: { name: string; selected: boolean }) {
+  return (
+    <div className="flex items-center justify-between gap-2 px-2.5 pb-2 font-display text-[13px] font-semibold text-ink-100">
+      <span className="truncate">{name}</span>
+      {selected && <Check size={14} className="shrink-0 text-grass-400" strokeWidth={3} />}
+    </div>
+  );
+}
+
+const swatchRing = (selected: boolean) =>
+  `group relative rounded-2xl p-1 text-left transition ${selected ? 'ring-2 ring-grass-400' : 'ring-1 ring-tint/[0.06] hover:ring-tint/20'}`;
+
 /** Vignette d'un style, dessinée avec ses propres couleurs. */
 function ThemeSwatch({ theme, selected, onSelect }: { theme: Theme; selected: boolean; onSelect: () => void }) {
   return (
@@ -70,30 +112,58 @@ function ThemeSwatch({ theme, selected, onSelect }: { theme: Theme; selected: bo
       onClick={onSelect}
       aria-pressed={selected}
       title={theme.name}
-      className={`group relative rounded-2xl p-1 text-left transition ${selected ? 'ring-2 ring-grass-400' : 'ring-1 ring-tint/[0.06] hover:ring-tint/20'}`}
+      className={swatchRing(selected)}
     >
       <div
         style={themePreviewStyle(theme)}
         data-tone={themePreviewTone(theme)}
         className="overflow-hidden rounded-xl bg-ink-900"
       >
-        <div className="flex items-center gap-1 bg-ink-950 px-2.5 py-1.5">
-          <span className="size-1.5 rounded-full bg-ink-600" />
-          <span className="size-1.5 rounded-full bg-ink-600" />
-          <span className="ml-auto h-1.5 w-6 rounded-full bg-ink-700" />
-        </div>
-        <div className="space-y-2 p-2.5">
-          <div className="rounded-lg bg-ink-800 p-2 ring-1 ring-inset ring-tint/[0.06]">
-            <div className="h-1.5 w-3/4 rounded-full bg-ink-100" />
-            <div className="mt-1.5 h-1.5 w-1/2 rounded-full bg-ink-400" />
-          </div>
-          <div className="flex items-center gap-1.5">
-            <span className="h-3 w-9 rounded-md bg-grass-400" />
-            <span className="h-3 w-6 rounded-md bg-tint/10" />
-          </div>
-        </div>
-        <div className="flex items-center justify-between gap-2 px-2.5 pb-2 font-display text-[13px] font-semibold text-ink-100">
-          <span className="truncate">{theme.name}</span>
+        <MiniWindow />
+        <SwatchName name={theme.name} selected={selected} />
+      </div>
+    </button>
+  );
+}
+
+/** Vignette « Selon Windows » : à gauche le style clair, à droite le style sombre. */
+function SystemSwatch({
+  appearance,
+  selected,
+  onSelect,
+}: {
+  appearance: AppearanceSettings;
+  selected: boolean;
+  onSelect: () => void;
+}) {
+  const light = findTheme(appearance, appearance.lightTheme);
+  const dark = findTheme(appearance, appearance.darkTheme);
+  const half = (theme: Theme, side: 'left' | 'right') => (
+    <div
+      style={{ ...themePreviewStyle(theme), clipPath: side === 'left' ? 'inset(0 50% 0 0)' : 'inset(0 0 0 50%)' }}
+      data-tone={themePreviewTone(theme)}
+      className={`${side === 'right' ? 'absolute inset-0' : ''} overflow-hidden rounded-xl bg-ink-900`}
+    >
+      <MiniWindow />
+      <div className="h-[30px]" />
+    </div>
+  );
+  return (
+    <button
+      type="button"
+      onClick={onSelect}
+      aria-pressed={selected}
+      title={t('appearance.system')}
+      className={swatchRing(selected)}
+    >
+      <div className="relative">
+        {half(light, 'left')}
+        {half(dark, 'right')}
+        <div className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-2 rounded-b-xl bg-ink-900/90 px-2.5 py-2 font-display text-[13px] font-semibold text-ink-100">
+          <span className="flex min-w-0 items-center gap-1.5">
+            <Monitor size={13} className="shrink-0 text-ink-300" />
+            <span className="truncate">{t('appearance.system')}</span>
+          </span>
           {selected && <Check size={14} className="shrink-0 text-grass-400" strokeWidth={3} />}
         </div>
       </div>
@@ -107,9 +177,15 @@ export function AppearanceSection() {
   const updateAppearance = useStore((s) => s.updateAppearance);
   const [editing, setEditing] = useState<{ theme: Theme; isNew: boolean } | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const systemDark = useSystemDark();
   if (!appearance) return null;
 
-  const current = findTheme(appearance);
+  const system = followsSystem(appearance);
+  // Selon Windows, on modifie le style affiché en ce moment : le style clair ou le style sombre.
+  const slot = systemDark ? 'darkTheme' : 'lightTheme';
+  const current = activeTheme(appearance, systemDark);
+  const allThemes = [...PRESET_THEMES, ...appearance.customThemes];
+  const themeOptions = allThemes.map((theme) => ({ value: theme.id, label: theme.name }));
   const custom = appearance.customThemes.some((t) => t.id === current.id);
   const full = appearance.customThemes.length >= MAX_CUSTOM_THEMES;
   const select = (id: string) => {
@@ -127,13 +203,18 @@ export function AppearanceSection() {
     const customThemes = exists
       ? appearance.customThemes.map((t) => (t.id === theme.id ? theme : t))
       : [...appearance.customThemes, theme];
-    void updateAppearance({ customThemes, theme: theme.id });
+    // Selon Windows, le style enregistré prend la place du style clair ou sombre affiché, sans quitter ce mode.
+    void updateAppearance(system ? { customThemes, [slot]: theme.id } : { customThemes, theme: theme.id });
     setEditing(null);
   };
   const remove = () => {
+    const customThemes = appearance.customThemes.filter((t) => t.id !== current.id);
+    const fallback = (id: string, def: string) => (id === current.id ? def : id);
     void updateAppearance({
-      customThemes: appearance.customThemes.filter((t) => t.id !== current.id),
-      theme: PRESET_THEMES[0].id,
+      customThemes,
+      theme: system ? SYSTEM_THEME_ID : PRESET_THEMES[0].id,
+      lightTheme: fallback(appearance.lightTheme, DEFAULT_LIGHT_THEME_ID),
+      darkTheme: fallback(appearance.darkTheme, DEFAULT_DARK_THEME_ID),
     });
     setConfirmDelete(false);
   };
@@ -143,11 +224,12 @@ export function AppearanceSection() {
       <div>
         <Label>{t('appearance.style')}</Label>
         <div className="grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-3">
-          {[...PRESET_THEMES, ...appearance.customThemes].map((theme) => (
+          <SystemSwatch appearance={appearance} selected={system} onSelect={() => select(SYSTEM_THEME_ID)} />
+          {allThemes.map((theme) => (
             <ThemeSwatch
               key={theme.id}
               theme={theme}
-              selected={theme.id === current.id}
+              selected={!system && theme.id === current.id}
               onSelect={() => select(theme.id)}
             />
           ))}
@@ -162,6 +244,31 @@ export function AppearanceSection() {
             </button>
           )}
         </div>
+        {system && (
+          <div className="mt-4 grid grid-cols-[repeat(auto-fit,minmax(min(14rem,100%),1fr))] gap-3">
+            {(
+              [
+                ['lightTheme', t('appearance.lightModeStyle')],
+                ['darkTheme', t('appearance.darkModeStyle')],
+              ] as const
+            ).map(([key, label]) => (
+              <label key={key} className="block">
+                <span className="mb-1.5 block text-xs text-ink-300">{label}</span>
+                <Select
+                  size="sm"
+                  className="w-full"
+                  label={label}
+                  value={appearance[key]}
+                  options={themeOptions}
+                  onChange={(id) => void updateAppearance({ [key]: id })}
+                />
+              </label>
+            ))}
+            <p className="col-span-full text-xs leading-relaxed text-ink-400">
+              {t(systemDark ? 'appearance.windowsDarkNow' : 'appearance.windowsLightNow', { name: current.name })}
+            </p>
+          </div>
+        )}
         <div className="mt-3 flex flex-wrap items-center gap-2">
           {custom ? (
             <>

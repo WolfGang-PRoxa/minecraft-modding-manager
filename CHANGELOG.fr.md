@@ -10,6 +10,26 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Pour te
 
 ## [Non publié]
 
+### Ajouts
+
+- **Paramètres → Apparence → Selon Windows** : l’application suit le mode clair ou sombre de Windows, et change
+  d’elle-même quand Windows change de mode. Deux menus choisissent le style de chaque mode (**Neige** et **Herbe** au
+  départ, styles personnalisés compris). C’est le choix d’une nouvelle installation ; une installation existante garde
+  son style.
+- Raccourcis clavier `Ctrl` + `,` (ouvrir ou fermer les paramètres) et `Ctrl` + `W` (fermer la fenêtre, l’application
+  continue en arrière-plan), listés avec les autres dans **Aide → Paramètres → Raccourcis clavier**.
+- Un journal d’erreurs, `logs\modding-manager.log` dans le dossier des données de l’application : les erreurs
+  imprévues de l’application et de sa fenêtre, et les actions qui ont échoué, avec la date et la version, sans aucun
+  jeton ni nom de dossier personnel. **Paramètres → À propos → Ouvrir le journal** l’ouvre, et **Signaler un
+  problème** peut en joindre les dernières lignes (coché par défaut).
+
+### Améliorations
+
+- La fenêtre occupe toute la place sur grand écran : les paramètres se répartissent sur des colonnes qui suivent la
+  largeur de la fenêtre (jusqu’à quatre sur un écran 1440p) au lieu d’une boîte au milieu, les pages de l’aide sont
+  mises en page en sections sur plusieurs colonnes, et le Studio, la Bibliothèque et les volets latéraux s’élargissent
+  avec la fenêtre.
+
 ## [2.9.0] - 2026-12-12
 
 ### Ajouts

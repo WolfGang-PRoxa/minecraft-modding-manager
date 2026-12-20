@@ -6,12 +6,12 @@ closes them. Each setting is saved as soon as it is changed.
 The **Content folder**, **CurseForge account**, **Modrinth account**, **Hangar account**, **Automatic updates** and
 **Claude Code and terminal** sections only appear in publisher mode.
 
-The sections are arranged in two columns, or in three in publisher mode on a large screen. They follow each other from
-top to bottom, column after column, in this order: the app (usage, language, appearance, startup and updates, window
-on opening, shortcut, about), CurseForge (installation, instances folder), then the Studio (content folder, automatic
-updates, Claude Code, CurseForge, Modrinth and Hangar accounts). The columns are balanced to end at the same height.
-Only the content scrolls: the **Settings** title and its close button stay visible. When the window is narrow, the
-sections stack in a single column.
+The sections are arranged in columns that follow the width of the window, with no fixed steps: one or two in a small
+window, up to four on a large screen. They follow each other from top to bottom, column after column, in this order:
+the app (usage, language, appearance, startup and updates, window on opening, shortcut, about), CurseForge
+(installation, instances folder), then the Studio (content folder, automatic updates, Claude Code, CurseForge, Modrinth
+and Hangar accounts). The columns are balanced to end at the same height. Only the content scrolls: the **Settings**
+title and its close button stay visible. `Ctrl` + `,` opens or closes the settings from anywhere in the app.
 
 ## Usage
 
@@ -49,6 +49,11 @@ The app’s colour style and the size of its interface. Everything applies strai
 
 **Style**: each thumbnail shows a style with its own colours; a click applies it. Six styles are provided: **Grass**
 (the original style), **Ocean**, **Amethyst**, **Nether**, **High contrast** and **Snow**, a light style.
+
+**Match Windows**, the first thumbnail (and the choice of a new installation), follows the light or dark mode of
+Windows: two menus choose the style used in light mode (**Snow** at first) and the one used in dark mode (**Grass** at
+first), custom styles included. The app switches by itself as soon as Windows changes mode. With **Match Windows**,
+customising a style replaces the style of the mode shown at that moment.
 
 A **custom style** is created with **New style** (from the current style) or **Customise** under a provided style. Its
 window sets, with a preview next to it:
@@ -196,6 +201,8 @@ The number of the installed version and its release date.
 - **What’s new** opens the app’s version history.
 - **Documentation** opens this help.
 - **Report a problem** opens the report form (see [Reporting a problem](reporting.md)).
+- **Open the log** opens the error log (`logs\modding-manager.log`, see [Files and folders](files.md#on-the-pc)) in
+  Notepad.
 - **GitHub repository** opens the project’s page in the browser.
 
 ## Support
@@ -223,6 +230,8 @@ WolfGang-PRoxa app on this PC that has this button. For everyone else, the butto
 | Key                         | Action                                                             |
 | --------------------------- | ------------------------------------------------------------------ |
 | `F1`                        | Open or close the help                                             |
+| `Ctrl` + `,`                | Open or close the settings                                         |
+| `Ctrl` + `W`                | Close the window (the app carries on in the background)            |
 | `F11`                       | Switch to full screen, or exit it                                  |
 | `Esc`                       | Close the dialog window, the details panel or the help             |
 | `Ctrl` + `+` / `Ctrl` + `-` | Enlarge or shrink the interface (see [Appearance](#appearance))    |

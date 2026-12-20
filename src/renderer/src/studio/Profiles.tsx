@@ -231,7 +231,10 @@ export function ProfilesSidebar() {
   };
 
   return (
-    <aside className="flex w-80 shrink-0 flex-col border-r border-tint/[0.05] bg-ink-900/40">
+    <aside
+      data-layout-fluid="studio-sidebar"
+      className="flex w-[clamp(240px,14vw,380px)] shrink-0 flex-col border-r border-tint/[0.05] bg-ink-900/40"
+    >
       <div className="flex items-center gap-2 p-4 pb-3">
         <div className="relative flex-1">
           <Search size={15} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-ink-500" />

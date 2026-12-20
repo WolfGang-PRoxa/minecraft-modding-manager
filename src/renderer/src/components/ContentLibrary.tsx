@@ -122,13 +122,13 @@ export function ContentSections() {
         const items = contents.filter((c) => c.kind === kind);
         if (!items.length) return null;
         return (
-          <section key={kind} className="px-8 pb-12">
+          <section key={kind} className="px-[clamp(1.5rem,2.5vw,4rem)] pb-12">
             <div className="mb-5 flex items-baseline gap-3">
               <Icon size={20} className="self-center text-ink-400" />
               <h2 className="font-display text-2xl font-bold tracking-tight">{title}</h2>
               <span className="text-sm text-ink-400">{items.length}</span>
             </div>
-            <div className="grid grid-cols-[repeat(auto-fill,minmax(360px,1fr))] gap-4">
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(min(clamp(340px,19vw,500px),100%),1fr))] gap-4">
               {items.map((item, index) => (
                 <ContentCard
                   key={item.id}
