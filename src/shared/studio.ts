@@ -255,6 +255,8 @@ export interface PackView {
   /** Plugin : son projet Hangar, s'il en a un. */
   hangar: PackHangar | null;
   updates: PackUpdates;
+  /** Les parties de test se jouent en arrière-plan, fenêtres du jeu cachées (vrai par défaut). */
+  backgroundTests: boolean;
   /** Mod : dossier d'où il importe ses versions ; pack de ressources ou shader : dossier du pack, zippé à chaque version. */
   source: string | null;
   /** Pack de ressources ou shader : versions de Minecraft données à la main (vide : celles du zip). */
@@ -327,7 +329,7 @@ export interface OrphanPack {
 export type ProfileState = 'unlinked' | 'no-version' | 'up-to-date' | 'older' | 'changed';
 
 export interface ProfileView extends CurseForgeProfile {
-  pack: { folder: string; id: string; name: string } | null;
+  pack: { folder: string; id: string; name: string; backgroundTests: boolean } | null;
   /** `saved` : lien enregistré dans pack.json ; `guessed` : déduit (mêmes mods qu'une version, ou même nom). */
   link: 'saved' | 'guessed' | null;
   state: ProfileState;
@@ -773,6 +775,8 @@ export interface StudioApi {
     info: { name: string; description: string; group?: string | null },
   ): Promise<ActionResult>;
   updatePackSettings(folder: string, settings: PackSettings): Promise<ActionResult>;
+  /** Parties de test du modpack en arrière-plan (fenêtres du jeu cachées) ou non. */
+  setBackgroundTests(folder: string, background: boolean): Promise<ActionResult>;
   pickCover(folder: string): Promise<ActionResult>;
   removeCover(folder: string): Promise<ActionResult>;
   /** Notes d'une version : numéro d'un modpack, ou version déclarée d'un mod. */
@@ -931,11 +935,13 @@ export interface StudioApi {
   testPlayers(
     profilePath: string,
     players?: number,
+    background?: boolean,
   ): Promise<{ ok: true; report: PlayerTestReport } | { ok: false; error: string }>;
   /** Tous les tests à la suite : fichiers, puis partie avec des joueurs (serveur compris). */
   testAll(
     profilePath: string,
     players?: number,
+    background?: boolean,
   ): Promise<{ ok: true; reports: ProfileTestReports } | { ok: false; error: string }>;
   onTestProgress(listener: (text: string) => void): () => void;
   cancelTest(): Promise<void>;

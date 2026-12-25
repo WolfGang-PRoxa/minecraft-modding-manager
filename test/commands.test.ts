@@ -133,6 +133,35 @@ describe('commandes', () => {
     );
   });
 
+  it('retient pour chaque modpack si ses tests se jouent en arrière-plan, essai compris', async () => {
+    const runtime = await createCommandRuntime({ holder: 'la ligne de commande' });
+    const ctx = runtime.context({ progress: () => {}, signal: new AbortController().signal });
+    const set = async (backgroundTests: boolean) => {
+      const command = byName('packs settings');
+      return command.run(command.params.parse({ pack: 'Mon_Pack', backgroundTests }), ctx);
+    };
+    const instances = join(root.dir, 'Instances');
+    await makeInstance(instances, 'Mon Profil (essai)', { mods: [] });
+    await makeInstance(instances, 'Sans modpack', { mods: [] });
+    const inBackground = () =>
+      Promise.all(
+        ['Mon Profil', 'Mon Profil (essai)', 'Sans modpack'].map((name) =>
+          ctx.service.testsInBackground(join(instances, name)),
+        ),
+      );
+    const packFile = async () =>
+      JSON.parse(await readFile(join(root.dir, 'Modpacks', 'Mon_Pack', 'pack.json'), 'utf8')) as object;
+
+    assert.deepEqual(await inBackground(), [true, true, true], 'en arrière-plan par défaut');
+    const saved = (await set(false)) as { backgroundTests: boolean; disabledMods: unknown[] };
+    assert.equal(saved.backgroundTests, false);
+    assert.equal(saved.disabledMods.length, 1, 'les autres réglages restent');
+    assert.deepEqual(await inBackground(), [false, false, true]);
+    assert.equal('backgroundTests' in (await packFile()), true);
+    await set(true);
+    assert.equal('backgroundTests' in (await packFile()), false, 'écrit seulement s’il diffère du défaut');
+  });
+
   it('expose les commandes comme outils MCP', async () => {
     const transport = new StdioClientTransport({
       command: process.execPath,

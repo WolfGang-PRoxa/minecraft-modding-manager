@@ -206,17 +206,23 @@ export const packsSettings = command({
         'Installed mods disabled for players: file, CurseForge project or name, taken from the latest version.',
       ),
     keepPlayerConfigs: z.boolean().optional().describe('An update keeps the config files the player changed.'),
+    backgroundTests: z
+      .boolean()
+      .optional()
+      .describe('Test games are played in the background, their windows hidden (default); otherwise they open.'),
   }),
   kind: 'write',
-  async run({ pack: ref, exclude, disabledMods, keepPlayerConfigs }, ctx) {
+  async run({ pack: ref, exclude, disabledMods, keepPlayerConfigs, backgroundTests }, ctx) {
     const pack = await packOf(ctx, ref);
+    if (backgroundTests !== undefined) await ctx.service.setBackgroundTests(pack.folder, backgroundTests);
     const settings = {
       exclude: exclude ?? pack.settings.exclude,
       disabledMods: disabledMods ? await resolveMods(ctx, pack, disabledMods) : pack.settings.disabledMods,
       keepPlayerConfigs: keepPlayerConfigs ?? pack.settings.keepPlayerConfigs,
     };
     await ctx.service.updatePackSettings(pack.folder, settings);
-    return (await packOf(ctx, pack.folder)).settings;
+    const saved = await packOf(ctx, pack.folder);
+    return { ...saved.settings, backgroundTests: saved.backgroundTests };
   },
 });
 

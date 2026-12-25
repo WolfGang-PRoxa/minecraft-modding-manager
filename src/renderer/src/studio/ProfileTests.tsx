@@ -6,12 +6,14 @@ import type {
   LogIssue,
   PlayerTestReport,
   ProfileTestReports,
+  ProfileView,
   ServerTestReport,
   StaticCheckReport,
   VersionTests,
 } from '../../../shared/studio';
 import { Button } from '../components/Button';
 import { Select } from '../components/Select';
+import { Toggle } from '../components/Toggle';
 import { formatRelative } from '../lib/format';
 import { Spinner } from './Modal';
 import { useStudio } from './store';
@@ -200,12 +202,25 @@ export function PlayersReport({ report }: { report: PlayerTestReport }) {
 type Running = 'all' | 'files' | 'server' | 'players' | null;
 
 /** Vérifier les fichiers, démarrer un serveur de test, puis y faire jouer de vrais clients, pour ce profil. */
-export function ProfileTests({ profilePath, label }: { profilePath: string; label: string }) {
+export function ProfileTests({
+  profilePath,
+  label,
+  pack,
+}: {
+  profilePath: string;
+  label: string;
+  /** Le modpack qui vient de ce profil : il retient le choix de l'arrière-plan. */
+  pack: ProfileView['pack'];
+}) {
   const pushToast = useStudio((s) => s.pushToast);
+  const save = useStudio((s) => s.run);
   const [reports, setReports] = useState<ProfileTestReports>({ files: null, server: null, players: null });
   const [running, setRunning] = useState<Running>(null);
   const [step, setStep] = useState<string | null>(null);
   const [players, setPlayers] = useState(2);
+  // Retenu pour ce modpack ; sans modpack, le choix ne vaut que tant que ce profil reste affiché.
+  const [choice, setChoice] = useState<{ profilePath: string; background: boolean } | null>(null);
+  const background = choice?.profilePath === profilePath ? choice.background : (pack?.backgroundTests ?? true);
 
   useEffect(() => {
     let alive = true;
@@ -215,6 +230,11 @@ export function ProfileTests({ profilePath, label }: { profilePath: string; labe
     };
   }, [profilePath]);
   useEffect(() => window.studio.onTestProgress(setStep), []);
+
+  async function changeBackground(value: boolean) {
+    setChoice({ profilePath, background: value });
+    if (pack && !(await save(window.studio.setBackgroundTests(pack.folder, value)))) setChoice(null);
+  }
 
   async function run(kind: Exclude<Running, null>) {
     setRunning(kind);
@@ -229,11 +249,11 @@ export function ProfileTests({ profilePath, label }: { profilePath: string; labe
         if (result.ok) setReports((r) => ({ ...r, server: result.report }));
         else pushToast({ kind: 'error', title: t('studio.tests.couldNotTestServer'), message: result.error });
       } else if (kind === 'players') {
-        const result = await window.studio.testPlayers(profilePath, players);
+        const result = await window.studio.testPlayers(profilePath, players, background);
         if (result.ok) setReports((r) => ({ ...r, players: result.report, server: result.report.server ?? r.server }));
         else pushToast({ kind: 'error', title: t('studio.tests.couldNotTestPlayers'), message: result.error });
       } else {
-        const result = await window.studio.testAll(profilePath, players);
+        const result = await window.studio.testAll(profilePath, players, background);
         if (result.ok)
           setReports((r) => ({
             files: result.reports.files,
@@ -303,6 +323,16 @@ export function ProfileTests({ profilePath, label }: { profilePath: string; labe
             className="w-14"
           />
         </span>
+        <span className="flex items-center gap-2 text-xs text-ink-400" title={t('studio.tests.backgroundHelp')}>
+          <Toggle
+            size="sm"
+            label={t('studio.tests.background')}
+            checked={background}
+            disabled={running !== null}
+            onChange={(value) => void changeBackground(value)}
+          />
+          {t('studio.tests.background')}
+        </span>
       </div>
       {long && (
         <p className="mt-3 flex items-center gap-2 text-sm text-ink-300">
@@ -310,7 +340,9 @@ export function ProfileTests({ profilePath, label }: { profilePath: string; labe
         </p>
       )}
       {(running === 'players' || running === 'all') && (
-        <p className="mt-1 pl-6 text-xs text-ink-400">{t('studio.tests.gameWindowsOpenBehind')}</p>
+        <p className="mt-1 pl-6 text-xs text-ink-400">
+          {background ? t('studio.tests.gameWindowsHidden') : t('studio.tests.gameWindowsOpenBehind')}
+        </p>
       )}
       {(reports.files || server || reports.players) && (
         <div className="mt-3 space-y-3">

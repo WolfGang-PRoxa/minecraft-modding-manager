@@ -27,8 +27,9 @@ back: the update then waits for an approval, with **To look at before publishing
 (CurseForge that does not close, Minecraft launched from the profile…), the update, which passed the tests, also waits
 for an approval, with the reason.
 
-During the test game, the game windows open behind the others, then close by themselves: the night’s scheduled task
-opens them too (the PC must be on or woken up, its session open or locked).
+The test game is played in the background, the game windows hidden, unless **In the background** is turned off for this
+modpack ([Testing a profile](studio.md#testing-a-profile)): they then open behind the others. The night’s scheduled
+task follows the same choice (the PC must be on or woken up, its session open or locked).
 
 The CurseForge API key is needed (see [CurseForge account](settings.md#curseforge-account)), and the author token to
 publish on CurseForge. A file the mod’s author reserves for download from CurseForge is taken from the CurseForge

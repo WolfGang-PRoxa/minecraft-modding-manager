@@ -176,6 +176,8 @@ export interface PlayerTestRequest {
   players?: number;
   /** Temps de jeu une fois tout le monde connecté. */
   playMs?: number;
+  /** Fenêtres du jeu cachées ; absent : le réglage du modpack d'où vient le profil (caché par défaut). */
+  background?: boolean;
 }
 
 export interface StudioServiceOptions {
@@ -471,6 +473,7 @@ export class StudioService {
       modrinth: pack.meta.modrinth,
       hangar: pack.meta.hangar,
       updates: pack.meta.updates,
+      backgroundTests: pack.meta.backgroundTests,
       source: pack.meta.source,
       minecraftVersions: pack.meta.minecraftVersions,
       group: pack.meta.group,
@@ -1559,10 +1562,20 @@ export class StudioService {
       signal: options.signal,
       players: options.players,
       playMs: options.playMs,
+      background: options.background ?? (await this.testsInBackground(profilePath)),
     });
     await saveReport(report.profilePath, 'players', report);
     if (report.server) await saveReport(report.profilePath, 'server', report.server);
     return report;
+  }
+
+  /** Le réglage du modpack d'où vient ce profil (ou le profil dont il est l'essai) ; sans modpack : vrai. */
+  async testsInBackground(profilePath: string): Promise<boolean> {
+    const profiles = (await this.library()).folders.flatMap((f) => f.profiles);
+    const wanted = resolve(profilePath).toLowerCase();
+    const profile = profiles.find((p) => resolve(p.path).toLowerCase() === wanted);
+    const source = profile?.trialOf ? profiles.find((p) => p.path === profile.trialOf) : profile;
+    return source?.pack?.backgroundTests ?? true;
   }
 
   private async testInstancesDir(): Promise<string> {
@@ -1725,6 +1738,15 @@ export class StudioService {
       const { dir, meta } = await loadPackMeta(this.requireWorkspace(), folder);
       requireModpack(meta, folder);
       await writePackFile(dir, { ...meta, ...normalizePackSettings(settings) });
+    });
+  }
+
+  /** Joue les parties de test du modpack en arrière-plan (fenêtres du jeu cachées), ou non. */
+  async setBackgroundTests(folder: string, background: boolean): Promise<void> {
+    await this.logged(t('engine.backgroundTests', { folder }), async () => {
+      const { dir, meta } = await loadPackMeta(this.requireWorkspace(), folder);
+      requireModpack(meta, folder);
+      await writePackFile(dir, { ...meta, backgroundTests: background });
     });
   }
 

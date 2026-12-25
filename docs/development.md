@@ -370,7 +370,10 @@ English or French (`src/shared/i18n.ts`, `src/locales/`).
     writes in the profiles or in CurseForge's files.
   - `zip.ts` (yauzl, zip-slip protection, accepts a zip with a root folder), `fsutil.ts`, `powershell.ts`
     (`powershell`: script without a window, data through stdin; `moveToRecycleBin`; `protectSecret` /
-    `unprotectSecret`: DPAPI, shared by `auth.ts` and `curseforgeAuth.ts`).
+    `unprotectSecret`: DPAPI, shared by `auth.ts` and `curseforgeAuth.ts`), `hiddenWindows.ts` (`startWindowHider`: a
+    PowerShell process, C# 5, that hides the windows of the processes it is given and of those they launch, on
+    `EVENT_OBJECT_SHOW`; `SetWindowPos` with `SWP_NOSENDCHANGING`, so that a busy game does not delay it; stdin closed
+    without `stop` = the app is gone, the hidden games are killed).
   - `curseforgeAuth.ts`: CurseForge API key (`apiKey`, `x-api-key` header, checked by `GET /v1/games/432`) and author
     token (`uploadToken`, `X-Api-Token` header, checked by `GET minecraft.curseforge.com/api/game/versions`;
     `/game/version-types` answers 504 to an invalid token). 403 = refused. `curseforge-auth.json` next to the settings,
@@ -435,7 +438,9 @@ English or French (`src/shared/i18n.ts`, `src/locales/`).
     client finished, and if a jar left out of the server as a client mod declares one of these ids, the whole test is
     run again once with this jar on the server (`keepOnServer` of `serverTest.ts`); `gamemode`,
     `time set midnight`, `spreadplayers`, then end; `unavailable` if the game is not installed or memory is short;
-    windows moved behind the user's during loading (`sendWindowsToBack`); `stopProcessTrees` also stops the orphan
+    windows hidden (`startWindowHider`) unless `backgroundTests` is `false` in the `pack.json` of the source modpack
+    (`testsInBackground`, trial included) or `background` is given, otherwise, or if hiding is not possible, moved
+    behind the user's during loading (`sendWindowsToBack`); `stopProcessTrees` also stops the orphan
     Java processes started during the test, like Crash Assistant's). Tried on 2026-10-19 with 2 players: Fabric 1.21.8
     (86 s), Forge 1.20.1 79 mods (143 s), Fabric 26.3 (65 s). `reports.ts`: latest report per profile and per kind
     (`files`, `server`, `players`), each with `modsSignature`: `reportsBySignature` finds the tests of a version (same

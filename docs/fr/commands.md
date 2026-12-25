@@ -58,7 +58,7 @@ Depuis le code source, `npm run modpacks:organize` et `npm run modpacks:publish`
 | `packs create`                    | Crée un modpack, éventuellement depuis un profil CurseForge (avec sa v1).                                                                                                                                                                                                            |
 | `packs edit`                      | Change le nom ou la description d’un modpack.                                                                                                                                                                                                                                        |
 | `packs group`                     | Range un modpack ou un contenu dans un [groupe](studio.md#ranger-dans-des-groupes) de la colonne de gauche, ou l’en sort (sans `--group`).                                                                                                                                           |
-| `packs settings`                  | [Réglages des versions](version-settings.md) : fichiers exclus, mods désactivés chez les joueurs, configurations gardées.                                                                                                                                                            |
+| `packs settings`                  | [Réglages des versions](version-settings.md) : fichiers exclus, mods désactivés chez les joueurs, configurations gardées, tests en arrière-plan.                                                                                                                                     |
 | `packs notes`                     | Écrit les notes d’une version.                                                                                                                                                                                                                                                       |
 | `packs cover`                     | Change ou retire l’image d’un modpack.                                                                                                                                                                                                                                               |
 | `packs link`                      | Lie un modpack au profil CurseForge d’où viennent ses versions, ou retire ce lien.                                                                                                                                                                                                   |
@@ -148,7 +148,8 @@ Avant de garder un essai ou de publier une version, tester le profil (ou son ess
   sinon, `logIssues` relève les erreurs de son journal. Ce serveur local accepte pour son utilisateur le
   [contrat d’utilisation de Minecraft](https://aka.ms/MinecraftEULA).
 - **`tests players`** fait en plus jouer de vrais clients Minecraft sur ce serveur (`--players 1` à `4`, 2 par
-  défaut ; `--play-seconds` pour le temps de jeu) : des jeux hors ligne, sans compte, avec tous les mods du profil.
+  défaut ; `--play-seconds` pour le temps de jeu ; `--background` ou `--no-background` pour cacher ou non les fenêtres du
+  jeu, pour ce test seulement) : des jeux hors ligne, sans compte, avec tous les mods du profil.
   Ils sont dispersés dans le monde, de nuit, puis le test vérifie qu’aucun n’a planté ni n’a été déconnecté.
   `unavailable` dit que le test n’a pas pu se faire ici (profil jamais lancé depuis CurseForge, mémoire
   insuffisante). Voir [Tester un profil](studio.md#tester-un-profil).

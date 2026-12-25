@@ -191,6 +191,9 @@ export async function registerStudio(window: () => BrowserWindow | null): Promis
   ipcMain.handle('studio:updatePackSettings', (_e, folder: string, settings: PackSettings) =>
     action(() => service.updatePackSettings(folder, settings)),
   );
+  ipcMain.handle('studio:setBackgroundTests', (_e, folder: string, background: boolean) =>
+    action(() => service.setBackgroundTests(folder, background)),
+  );
   ipcMain.handle('studio:pickCover', (_e, folder: string) =>
     action(async () => {
       const options: Electron.OpenDialogOptions = {
@@ -378,20 +381,25 @@ export async function registerStudio(window: () => BrowserWindow | null): Promis
       testController = null;
     }
   };
-  ipcMain.handle('studio:testPlayers', (_e, profilePath: string, players?: number) =>
+  ipcMain.handle('studio:testPlayers', (_e, profilePath: string, players?: number, background?: boolean) =>
     outcome(async () =>
       withTestSignal(async (signal) => ({
         report: await service.testPlayers(profilePath, (text) => send('studio:test-progress', text), {
           signal,
           players,
+          background,
         }),
       })),
     ),
   );
-  ipcMain.handle('studio:testAll', (_e, profilePath: string, players?: number) =>
+  ipcMain.handle('studio:testAll', (_e, profilePath: string, players?: number, background?: boolean) =>
     outcome(async () =>
       withTestSignal(async (signal) => ({
-        reports: await service.testAll(profilePath, (text) => send('studio:test-progress', text), { signal, players }),
+        reports: await service.testAll(profilePath, (text) => send('studio:test-progress', text), {
+          signal,
+          players,
+          background,
+        }),
       })),
     ),
   );

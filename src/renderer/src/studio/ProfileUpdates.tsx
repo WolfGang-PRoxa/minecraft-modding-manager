@@ -31,7 +31,15 @@ const KIND_LABELS = {
   },
 } as const;
 
-function TrialPanel({ profile, trialName }: { profile: ProfileView; trialName: string }) {
+function TrialPanel({
+  profile,
+  trialName,
+  pack,
+}: {
+  profile: ProfileView;
+  trialName: string;
+  pack: ProfileView['pack'];
+}) {
   const pushToast = useStudio((s) => s.pushToast);
   const refresh = useStudio((s) => s.refresh);
   const restartCurseForge = useStore((s) => s.restartCurseForge);
@@ -94,6 +102,7 @@ function TrialPanel({ profile, trialName }: { profile: ProfileView; trialName: s
       <ProfileTests
         profilePath={profile.trialOf ? profile.path : (profile.trialPath ?? profile.path)}
         label={t('studio.updates.trial2', { trialName })}
+        pack={pack}
       />
       {confirm && (
         <Modal
@@ -370,15 +379,21 @@ export function ProfileUpdates({ profile }: { profile: ProfileView }) {
   if (profile.installedPack || profile.curseforgeProjectId) return null;
   const trialPath = profile.trialOf ? profile.path : profile.trialPath;
   if (trialPath) {
-    const trial = library?.folders.flatMap((f) => f.profiles).find((p) => p.path === trialPath);
+    const profiles = library?.folders.flatMap((f) => f.profiles) ?? [];
+    const trial = profiles.find((p) => p.path === trialPath);
+    const source = profile.trialOf ? profiles.find((p) => p.path === profile.trialOf) : profile;
     return (
-      <TrialPanel profile={profile} trialName={trial?.name ?? t('studio.updates.trial', { name: profile.name })} />
+      <TrialPanel
+        profile={profile}
+        trialName={trial?.name ?? t('studio.updates.trial', { name: profile.name })}
+        pack={source?.pack ?? null}
+      />
     );
   }
   return (
     <>
       <UpdateFinder profile={profile} />
-      <ProfileTests profilePath={profile.path} label={t('studio.updates.profile')} />
+      <ProfileTests profilePath={profile.path} label={t('studio.updates.profile')} pack={profile.pack} />
     </>
   );
 }

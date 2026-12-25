@@ -16,6 +16,11 @@ const playersParam = z
   .optional()
   .describe(t('cmd.shared.p.players', { max: MAX_TEST_PLAYERS }, 'en'));
 
+const backgroundParam = z
+  .boolean()
+  .optional()
+  .describe(t('cmd.shared.p.background', undefined, 'en'));
+
 const printFiles = (r: StaticCheckReport) =>
   [
     t('cli.modsChecked', { profile: r.profile, jars: r.jars }),
@@ -99,10 +104,11 @@ export const testsPlayers = command({
   name: 'tests players',
   summary: 'Test game: the server starts, then real Minecraft clients (all the profile’s mods) join it and play.',
   description:
-    'A few minutes. The players (Testeur1, Testeur2…) are offline clients, without an account, that only connect to the local test server; their windows may open during the test. Once connected, they are spread far from each other, at night, then we check that no game crashed or was disconnected. outcome “passed” = passed; “unavailable” = test not possible here (profile never started from CurseForge, not enough memory); otherwise players says who failed and why (crashReport, logTail). The server test is included.',
+    'A few minutes. The players (Testeur1, Testeur2…) are offline clients, without an account, that only connect to the local test server; their windows are hidden, unless the modpack’s tests are not played in the background. Once connected, they are spread far from each other, at night, then we check that no game crashed or was disconnected. outcome “passed” = passed; “unavailable” = test not possible here (profile never started from CurseForge, not enough memory); otherwise players says who failed and why (crashReport, logTail). The server test is included.',
   params: z.object({
     ...target,
     players: playersParam,
+    background: backgroundParam,
     playSeconds: z
       .number()
       .int()
@@ -112,10 +118,11 @@ export const testsPlayers = command({
       .describe('Play time once everyone is connected (90 s by default).'),
   }),
   kind: 'write',
-  async run({ pack, profile, players, playSeconds }, ctx) {
+  async run({ pack, profile, players, background, playSeconds }, ctx) {
     return ctx.service.testPlayers(await profileFor(ctx, pack, profile), (text) => ctx.progress(text), {
       signal: ctx.signal,
       players,
+      background,
       playMs: playSeconds ? playSeconds * 1000 : undefined,
     });
   },
@@ -126,12 +133,13 @@ export const testsAll = command({
   name: 'tests all',
   summary: 'All of a profile’s tests in a row: files, then a game with players (server included).',
   description: 'What the “Test everything” button does and what automatic updates do. A few minutes.',
-  params: z.object({ ...target, players: playersParam }),
+  params: z.object({ ...target, players: playersParam, background: backgroundParam }),
   kind: 'write',
-  async run({ pack, profile, players }, ctx) {
+  async run({ pack, profile, players, background }, ctx) {
     return ctx.service.testAll(await profileFor(ctx, pack, profile), (text) => ctx.progress(text), {
       signal: ctx.signal,
       players,
+      background,
     });
   },
   print: (r) => [r.files && printFiles(r.files), r.players && printPlayers(r.players)].filter(Boolean).join('\n\n'),

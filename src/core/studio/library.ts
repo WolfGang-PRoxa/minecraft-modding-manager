@@ -84,7 +84,7 @@ export function buildLibrary(
     const pack = linked?.pack ?? null;
     return {
       ...profile,
-      pack: pack ? { folder: pack.folder, id: pack.id, name: pack.name } : null,
+      pack: pack ? { folder: pack.folder, id: pack.id, name: pack.name, backgroundTests: pack.backgroundTests } : null,
       link: linked?.link ?? null,
       ...stateOf(profile, pack),
       trialPath: profiles.find((p) => trialSource(p, profiles)?.path === profile.path)?.path ?? null,

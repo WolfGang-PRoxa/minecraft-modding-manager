@@ -56,7 +56,7 @@ From the source code, `npm run modpacks:organize` and `npm run modpacks:publish`
 | `packs create`                    | Creates a modpack, optionally from a CurseForge profile (with its v1).                                                                                                                                                                              |
 | `packs edit`                      | Changes a modpack’s name or description.                                                                                                                                                                                                            |
 | `packs group`                     | Puts a modpack or a content in a [group](studio.md#organising-into-groups) of the left column, or takes it out (without `--group`).                                                                                                                 |
-| `packs settings`                  | [Version settings](version-settings.md): excluded files, mods disabled for players, kept configurations.                                                                                                                                            |
+| `packs settings`                  | [Version settings](version-settings.md): excluded files, mods disabled for players, kept configurations, tests in the background.                                                                                                                   |
 | `packs notes`                     | Writes a version’s notes.                                                                                                                                                                                                                           |
 | `packs cover`                     | Changes or removes a modpack’s image.                                                                                                                                                                                                               |
 | `packs link`                      | Links a modpack to the CurseForge profile its versions come from, or removes this link.                                                                                                                                                             |
@@ -145,7 +145,8 @@ Before keeping a trial or publishing a version, test the profile (or its trial):
   notes the errors of its log. This local server accepts the
   [Minecraft End User License Agreement](https://aka.ms/MinecraftEULA) for its user.
 - **`tests players`** also has real Minecraft clients play on this server (`--players 1` to `4`, 2 by default;
-  `--play-seconds` for the playing time): offline games, without an account, with all the profile’s mods. They are
+  `--play-seconds` for the playing time; `--background` or `--no-background` to hide the game windows or not, for this
+  test only): offline games, without an account, with all the profile’s mods. They are
   scattered in the world, at night, then the test checks that none crashed or was disconnected. `unavailable` says the
   test could not be run here (profile never launched from CurseForge, not enough memory). See
   [Testing a profile](studio.md#testing-a-profile).

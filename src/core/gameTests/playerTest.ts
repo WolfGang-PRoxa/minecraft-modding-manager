@@ -9,6 +9,7 @@ import { freemem } from 'node:os';
 import { basename, join } from 'node:path';
 import type { LogIssue, PlayerTestReport, TestPlayer } from '../../shared/studio';
 import { pathExists } from '../fsutil';
+import { startWindowHider, type WindowHider } from '../hiddenWindows';
 import { modsOf } from '../profiles';
 import { sendWindowsToBack, stopProcessTrees } from '../powershell';
 import { describeError } from '../studio/analyze';
@@ -60,6 +61,8 @@ export interface PlayerTestOptions extends Omit<ServerTestOptions, 'whileRunning
   playMs?: number;
   /** Temps laissé à chaque client pour démarrer et rejoindre (10 min par défaut). */
   joinTimeoutMs?: number;
+  /** Les fenêtres du jeu sont cachées (par défaut) ; sinon elles s'ouvrent derrière celles de l'utilisateur. */
+  background?: boolean;
 }
 
 const sleep = (ms: number, signal?: AbortSignal) =>
@@ -318,6 +321,15 @@ async function runPlayerTestOnce(
   const names = Array.from({ length: count }, (_, i) => `Testeur${i + 1}`);
   const clients: RunningClient[] = [];
   let phase = '';
+  /** En arrière-plan : cache les fenêtres du jeu. Null si elles restent visibles. */
+  let hider: WindowHider | null = null;
+  /** L'arrière-plan était demandé, mais les fenêtres n'ont pas pu être cachées (ou plus jusqu'au bout). */
+  let notHidden = false;
+  const launch = (args: string[], name: string, previous?: RunningClient) => {
+    const client = startClient(java, args, name, join(options.clientsDir, name), previous);
+    if (client.child.pid !== undefined) hider?.add(client.child.pid);
+    return client;
+  };
   /** Moment où le test a fini et fermé les jeux : un jeu fermé avant a planté. */
   let endedAt = Infinity;
 
@@ -346,9 +358,14 @@ async function runPlayerTestOnce(
             join(options.clientsDir, name),
             jars.map((j) => j.file),
           );
+        // Prêt avant le premier jeu : aucune de ses fenêtres ne doit lui échapper.
+        if (options.background ?? true) {
+          hider = await startWindowHider(java);
+          notHidden = hider === null;
+        }
         for (const name of names) {
           step(t('engine.startingSGame', { name }));
-          clients.push(startClient(java, await argsFor(name, session.port), name, join(options.clientsDir, name)));
+          clients.push(launch(await argsFor(name, session.port), name));
           await sleep(3000, options.signal);
         }
 
@@ -356,10 +373,11 @@ async function runPlayerTestOnce(
         const deadline = Date.now() + (options.joinTimeoutMs ?? 10 * 60_000);
         let serverDown = false;
         void session.exited.then(() => (serverDown = true));
-        // Les fenêtres du jeu passent derrière celles de l'utilisateur tant que le jeu charge (il peut en ouvrir
-        // plusieurs) ; une fois le joueur connecté, on n'y touche plus : l'utilisateur peut regarder la partie.
+        // Sans arrière-plan, les fenêtres du jeu passent derrière celles de l'utilisateur tant que le jeu charge (il
+        // peut en ouvrir plusieurs) ; une fois le joueur connecté, on n'y touche plus : l'utilisateur peut regarder la partie.
         const pushBack = async () => {
-          if (process.platform !== 'win32') return;
+          if (process.platform !== 'win32' || hider?.running) return;
+          if (hider) notHidden = true;
           const loading = clients.filter((c) => !gone(c) && (c.joinedAt === null || Date.now() - c.joinedAt < 6000));
           await sendWindowsToBack(
             loading.map((c) => c.child.pid).filter((pid): pid is number => typeof pid === 'number'),
@@ -374,13 +392,7 @@ async function runPlayerTestOnce(
             step(t('engine.newConnectionAttempt', { name: client.name }));
             client.child.kill();
             for (let i = 0; i < 20 && client.exitedAt === null; i++) await sleep(500);
-            clients[index] = startClient(
-              java,
-              await argsFor(client.name, session.port),
-              client.name,
-              client.dir,
-              client,
-            );
+            clients[index] = launch(await argsFor(client.name, session.port), client.name, client);
           }
           const waiting = clients.filter((c) => c.joinedAt === null && !gone(c));
           if (!waiting.length) break;
@@ -417,6 +429,7 @@ async function runPlayerTestOnce(
         session.command('kick @a End of test');
         await sleep(2000);
         await stopClients(clients, java);
+        await hider?.stop();
       }
     },
   });
@@ -514,13 +527,14 @@ async function runPlayerTestOnce(
       : passed
         ? `${t('engine.playersJoinedPlayed', { count: players.length })}${count < wanted ? t('engine.fewerPlayersMemory', { count, wanted }) : ''}`
         : failedPlayers.map((p) => `${p.name} : ${p.message}`).join(' ');
+  const note = notHidden ? ` ${t('engine.windowsNotHidden')}` : '';
   const clientIssues: LogIssue[] = clients[0]?.issues.list() ?? [];
   return {
     report: {
       ...base,
       durationMs: Date.now() - started,
       outcome: passed ? 'passed' : 'failed',
-      message,
+      message: `${message}${note}`,
       players,
       server,
       clientIssues,

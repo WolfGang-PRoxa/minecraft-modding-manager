@@ -64,6 +64,8 @@ export interface PackFile extends PackSettings {
   hangar: PackHangar | null;
   /** Mises à jour automatiques (écrit seulement s'il diffère des valeurs par défaut). */
   updates: PackUpdates;
+  /** Parties de test en arrière-plan, fenêtres du jeu cachées (écrit seulement si elles ne le sont pas). */
+  backgroundTests: boolean;
   /**
    * Mod : dossier d'où viennent ses versions (`releases/`, `build/libs/` de son projet). Pack de ressources ou shader :
    * dossier du pack en cours de création, zippé à chaque version. Écrit seulement s'il est lié.
@@ -154,6 +156,7 @@ function defaultPackFile(folder: string): PackFile {
     modrinth: null,
     hangar: null,
     updates: DEFAULT_PACK_UPDATES,
+    backgroundTests: true,
     source: null,
     minecraftVersions: [],
     group: null,
@@ -222,6 +225,7 @@ async function readPackFile(
       modrinth: normalizeModrinth(data.modrinth),
       hangar: normalizeHangar(data.hangar),
       updates: normalizePackUpdates(data.updates),
+      backgroundTests: data.backgroundTests !== false,
       source: typeof data.source === 'string' && data.source.trim() ? data.source.trim() : null,
       minecraftVersions: normalizeMinecraftVersions(data.minecraftVersions),
       group: normalizeGroup(data.group),
@@ -370,6 +374,7 @@ export async function writePackFile(dir: string, meta: PackFile): Promise<void> 
     modrinth,
     hangar,
     updates,
+    backgroundTests,
     source,
     minecraftVersions,
     group,
@@ -393,6 +398,7 @@ export async function writePackFile(dir: string, meta: PackFile): Promise<void> 
     ...(modrinth ? { modrinth } : {}),
     ...(hangar ? { hangar } : {}),
     ...(isDefaultUpdates(updates) ? {} : { updates }),
+    ...(backgroundTests ? {} : { backgroundTests: false }),
     ...(exclude.length ? { exclude } : {}),
     ...(disabledMods.length ? { disabledMods } : {}),
     ...(keepPlayerConfigs ? { keepPlayerConfigs } : {}),

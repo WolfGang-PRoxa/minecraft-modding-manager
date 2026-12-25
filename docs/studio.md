@@ -219,8 +219,11 @@ tests the trial itself. **Test everything** runs the three tests below in a row;
 > [!NOTE]
 > The test players (**Testeur1**, **Testeur2**…) have no account: they are games launched offline, which only connect
 > to the test server, on the same PC. A single Minecraft account is therefore enough: the one CurseForge installed the
-> game with. The profile must have been launched once from CurseForge (for the game to be installed). Their windows
-> open during the test, behind the others, then close by themselves. Each player uses up to 8 GB of memory: if there
+> game with. The profile must have been launched once from CurseForge (for the game to be installed). By default
+> they play **in the background**: their windows are hidden as soon as they appear (one may be glimpsed at launch), and
+> the games close by themselves. Turn off **In the background**, next to the number of players, to watch them: their
+> windows then open behind the others. The choice is kept for each modpack; for a profile without a modpack, it only
+> applies while the profile is shown. Playing in the background uses as much of the PC as in a window. Each player uses up to 8 GB of memory: if there
 > is not enough, the game is played with fewer players. Shaders are not loaded, to stay light.
 
 The Java used is the one CurseForge installed for this Minecraft version, or failing that a Java installed on the
@@ -391,6 +394,7 @@ Each modpack folder contains a `pack.json` file, managed by the Studio:
 | `github`             | `false` if the modpack is only published on CurseForge. Absent otherwise.                                                                                                                                                                                                                                                                                            |
 | `curseforge`         | Its [CurseForge project](publishing.md#publishing-on-curseforge): number, page, files attached to the export, and the CurseForge file of each published version. Absent if it has none.                                                                                                                                                                              |
 | `updates`            | Its [automatic updates](automatic-updates.md#setting-up-a-modpack): `frequency` (`scheduled`, `manual`, `never`), `schedule` (calendar: `repeat`, `every`, `weekdays`, `monthDay`, `time`, `start`, `end`, `skipped`, `added`), `channel` (`release` or `beta`), `pinned` (frozen mods) and `autoPublish`. Absent as long as they stay on demand, with nothing else. |
+| `backgroundTests`    | `false` if the [test games](#testing-a-profile) of the modpack are not played in the background. Absent otherwise.                                                                                                                                                                                                                                                   |
 
 The file can be modified by hand, with care: an unreadable file, or an identifier that is invalid or already used by
 another folder, blocks the modpack’s publication, with a message that says what to fix.

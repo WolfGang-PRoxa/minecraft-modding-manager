@@ -29,8 +29,9 @@ retient cette publication : la mise à jour attend alors une validation, avec **
 l’essai n’a pas pu être reporté (CurseForge qui ne se ferme pas, Minecraft lancé depuis le profil…), la mise à jour,
 qui a passé les tests, attend aussi une validation, avec la raison.
 
-Pendant la partie de test, les fenêtres du jeu s’ouvrent derrière les autres, puis se ferment seules : la tâche
-planifiée de la nuit les ouvre aussi (le PC doit être allumé ou réveillé, sa session ouverte ou verrouillée).
+La partie de test se joue en arrière-plan, fenêtres du jeu cachées, sauf si **En arrière-plan** est désactivé pour ce
+modpack ([Tester un profil](studio.md#tester-un-profil)) : elles s’ouvrent alors derrière les autres. La tâche
+planifiée de la nuit suit le même choix (le PC doit être allumé ou réveillé, sa session ouverte ou verrouillée).
 
 Il faut la clé de l’API CurseForge (voir [Compte CurseForge](settings.md#compte-curseforge)), et le jeton d’auteur
 pour publier sur CurseForge. Un fichier que l’auteur du mod réserve au téléchargement depuis CurseForge est pris sur

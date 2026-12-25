@@ -382,7 +382,10 @@ fenêtre ni de processus. Interface et messages en anglais ou en français (`src
     seule : l'app n'écrit jamais dans les profils ni dans les fichiers de CurseForge.
   - `zip.ts` (yauzl, protection zip-slip, accepte un zip avec dossier racine), `fsutil.ts`, `powershell.ts`
     (`powershell` : script sans fenêtre, données par stdin ; `moveToRecycleBin` ; `protectSecret` / `unprotectSecret` :
-    DPAPI, partagés par `auth.ts` et `curseforgeAuth.ts`).
+    DPAPI, partagés par `auth.ts` et `curseforgeAuth.ts`), `hiddenWindows.ts` (`startWindowHider` : un processus
+    PowerShell, C# 5, qui cache les fenêtres des processus qu'on lui donne et de ceux qu'ils lancent, sur
+    `EVENT_OBJECT_SHOW` ; `SetWindowPos` avec `SWP_NOSENDCHANGING`, pour qu'un jeu occupé ne le retarde pas ; stdin
+    fermée sans `stop` = l'application a disparu, les jeux cachés sont arrêtés).
   - `curseforgeAuth.ts` : clé de l'API CurseForge (`apiKey`, en-tête `x-api-key`, vérifiée par `GET /v1/games/432`)
     et jeton d'auteur (`uploadToken`, en-tête `X-Api-Token`, vérifié par `GET minecraft.curseforge.com/api/game/versions` ;
     `/game/version-types` répond 504 à un jeton invalide). 403 = refusé. `curseforge-auth.json` à côté des réglages,
@@ -446,7 +449,9 @@ fenêtre ni de processus. Interface et messages en anglais ou en français (`src
     si un jar écarté du serveur comme mod du client déclare l'un de ces ids, le test entier est refait une fois avec ce
     jar sur le serveur (`keepOnServer` de `serverTest.ts`) ; `gamemode`,
     `time set midnight`, `spreadplayers`, puis fin ; `unavailable` si le jeu n'est pas installé ou la mémoire manque ;
-    fenêtres passées derrière celles de l'utilisateur pendant le chargement (`sendWindowsToBack`) ; `stopProcessTrees`
+    fenêtres cachées (`startWindowHider`) sauf si `backgroundTests` vaut `false` dans le `pack.json` du modpack source
+    (`testsInBackground`, essai compris) ou si `background` est donné ; sinon, ou s'il est impossible de les cacher,
+    passées derrière celles de l'utilisateur pendant le chargement (`sendWindowsToBack`) ; `stopProcessTrees`
     arrête aussi les Java orphelins lancés pendant le test, comme celui de Crash Assistant). Essayé le 2026-10-19 avec
     2 joueurs : Fabric 1.21.8 (86 s), Forge 1.20.1 79 mods (143 s), Fabric 26.3 (65 s). `reports.ts` : dernier rapport
     par profil et par sorte (`files`, `server`, `players`), chacun avec `modsSignature` : `reportsBySignature` retrouve

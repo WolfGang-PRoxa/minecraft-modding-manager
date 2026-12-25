@@ -221,7 +221,11 @@ essai, elle teste l’essai lui-même. **Tout tester** enchaîne les trois tests
 > Les joueurs du test (**Testeur1**, **Testeur2**…) n’ont pas de compte : ce sont des jeux lancés hors ligne, qui ne
 > se connectent qu’au serveur de test, sur le même PC. Un seul compte Minecraft suffit donc : celui avec lequel
 > CurseForge a installé le jeu. Le profil doit avoir été lancé une fois depuis CurseForge (pour que le jeu soit
-> installé). Leurs fenêtres s’ouvrent pendant le test, derrière les autres, puis se ferment seules. Chaque joueur
+> installé). Par défaut, ils jouent **en arrière-plan** : leurs fenêtres sont cachées dès qu’elles apparaissent (l’une
+> d’elles peut s’entrevoir au lancement), et les jeux se ferment seuls. Désactiver **En arrière-plan**, à côté du
+> nombre de joueurs, permet de les regarder : leurs fenêtres s’ouvrent alors derrière les autres. Le choix est gardé
+> pour chaque modpack ; pour un profil sans modpack, il ne vaut que tant que le profil est affiché. Jouer en
+> arrière-plan sollicite autant le PC qu’en fenêtre. Chaque joueur
 > utilise jusqu’à 8 Go de mémoire : s’il en manque, la partie se fait avec moins de joueurs. Les shaders ne sont pas
 > chargés, pour rester léger.
 
@@ -396,6 +400,7 @@ Chaque dossier de modpack contient un fichier `pack.json`, géré par le Studio 
 | `github`             | `false` si le modpack n’est publié que sur CurseForge. Absent sinon.                                                                                                                                                                                                                                                                                                            |
 | `curseforge`         | Son [projet CurseForge](publishing.md#publier-sur-curseforge) : numéro, page, fichiers joints à l’export, et le fichier CurseForge de chaque version publiée. Absent s’il n’en a pas.                                                                                                                                                                                           |
 | `updates`            | Ses [mises à jour automatiques](automatic-updates.md#régler-un-modpack) : `frequency` (`scheduled`, `manual`, `never`), `schedule` (calendrier : `repeat`, `every`, `weekdays`, `monthDay`, `time`, `start`, `end`, `skipped`, `added`), `channel` (`release` ou `beta`), `pinned` (mods figés) et `autoPublish`. Absent tant qu’elles restent à la demande, sans rien d’autre. |
+| `backgroundTests`    | `false` si les [parties de test](#tester-un-profil) du modpack ne se jouent pas en arrière-plan. Absent sinon.                                                                                                                                                                                                                                                                  |
 
 Le fichier peut être modifié à la main, avec précaution : un fichier illisible, un identifiant invalide ou déjà
 utilisé par un autre dossier bloquent la publication du modpack, avec un message qui dit quoi corriger.

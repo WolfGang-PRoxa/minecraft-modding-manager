@@ -11,6 +11,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). To 
 
 ## [Unreleased]
 
+### Added
+
+- The test games of a modpack are played **in the background**: the Minecraft windows are hidden, error windows
+  included, instead of opening behind the others. **In the background**, next to the number of players, turns it off;
+  the choice is kept for each modpack and also applies to the night’s automatic updates. In `mpm`:
+  `packs settings --no-background-tests`, or `tests players --no-background` for one test.
+
 ## [2.10.0] - 2026-12-21
 
 ### Added
