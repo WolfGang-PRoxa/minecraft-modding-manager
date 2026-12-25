@@ -221,7 +221,7 @@ tests the trial itself. **Test everything** runs the three tests below in a row;
 > to the test server, on the same PC. A single Minecraft account is therefore enough: the one CurseForge installed the
 > game with. The profile must have been launched once from CurseForge (for the game to be installed). By default
 > they play **in the background**: their windows are hidden as soon as they appear (one may be glimpsed at launch), and
-> the games close by themselves. Turn off **In the background**, next to the number of players, to watch them: their
+> the games close by themselves. Untick **In the background**, next to the number of players, to watch them: their
 > windows then open behind the others. The choice is kept for each modpack; for a profile without a modpack, it only
 > applies while the profile is shown. Playing in the background uses as much of the PC as in a window. Each player uses up to 8 GB of memory: if there
 > is not enough, the game is played with fewer players. Shaders are not loaded, to stay light.

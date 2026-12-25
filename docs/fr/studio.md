@@ -222,7 +222,7 @@ essai, elle teste l’essai lui-même. **Tout tester** enchaîne les trois tests
 > se connectent qu’au serveur de test, sur le même PC. Un seul compte Minecraft suffit donc : celui avec lequel
 > CurseForge a installé le jeu. Le profil doit avoir été lancé une fois depuis CurseForge (pour que le jeu soit
 > installé). Par défaut, ils jouent **en arrière-plan** : leurs fenêtres sont cachées dès qu’elles apparaissent (l’une
-> d’elles peut s’entrevoir au lancement), et les jeux se ferment seuls. Désactiver **En arrière-plan**, à côté du
+> d’elles peut s’entrevoir au lancement), et les jeux se ferment seuls. Décocher **En arrière-plan**, à côté du
 > nombre de joueurs, permet de les regarder : leurs fenêtres s’ouvrent alors derrière les autres. Le choix est gardé
 > pour chaque modpack ; pour un profil sans modpack, il ne vaut que tant que le profil est affiché. Jouer en
 > arrière-plan sollicite autant le PC qu’en fenêtre. Chaque joueur

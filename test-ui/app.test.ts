@@ -1,7 +1,7 @@
 // Standards d'interface dans la vraie fenêtre : thème « Selon Windows », raccourcis clavier et journal d'erreurs.
 // Lancement : npm run test:ui (sous Linux sans écran : xvfb-run -a npm run test:ui), après npx electron-vite build.
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { after, before, describe, test } from 'node:test';
 import { launchApp, type Harness } from './harness';
@@ -71,6 +71,34 @@ describe('interface', { timeout: 180_000 }, () => {
     assert.match(text, /^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d INFO {2}v\d+\.\d+\.\d+ \[app\] Modding Manager .* started/m);
     assert.match(text, /ERROR v\d+\.\d+\.\d+ \[window\] layout test failure ghp_\*\*\*/);
     assert.ok(!text.includes('abcdefghijklmnop'), 'le jeton est masqué');
+  });
+
+  test('Studio : le choix de jouer les tests en arrière-plan est retenu pour le modpack', async () => {
+    const { win, dir } = harness;
+    const settings = join(dir, 'userData', 'settings.json');
+    const stored = JSON.parse(await readFile(settings, 'utf8')) as object;
+    await writeFile(settings, JSON.stringify({ ...stored, instancesDir: join(dir, 'Instances') }));
+    await win.reload();
+    await win.waitForSelector('main');
+    await win.locator('nav button', { hasText: 'Studio' }).first().click();
+    await win.locator('aside button', { hasText: 'Create Adventure' }).first().click();
+    const background = win.getByRole('checkbox', { name: 'In the background' });
+    await background.waitFor();
+    assert.equal(await background.isChecked(), true, 'en arrière-plan par défaut');
+    const saved = async () =>
+      (
+        JSON.parse(await readFile(join(dir, 'Modpacks', 'Create_Adventure', 'pack.json'), 'utf8')) as {
+          backgroundTests?: boolean;
+        }
+      ).backgroundTests;
+    await background.click();
+    for (let i = 0; i < 20 && (await saved()) !== false; i += 1) await win.waitForTimeout(100);
+    assert.equal(await saved(), false);
+    assert.equal(await background.isChecked(), false);
+    // Un autre modpack garde son propre choix.
+    await win.locator('aside button', { hasText: 'Tech Valley' }).first().click();
+    await win.waitForTimeout(300);
+    assert.equal(await background.isChecked(), true);
   });
 
   test('Ctrl+W ferme la fenêtre, l’application reste en arrière-plan', async () => {

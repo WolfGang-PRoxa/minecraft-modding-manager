@@ -29,7 +29,7 @@ retient cette publication : la mise à jour attend alors une validation, avec **
 l’essai n’a pas pu être reporté (CurseForge qui ne se ferme pas, Minecraft lancé depuis le profil…), la mise à jour,
 qui a passé les tests, attend aussi une validation, avec la raison.
 
-La partie de test se joue en arrière-plan, fenêtres du jeu cachées, sauf si **En arrière-plan** est désactivé pour ce
+La partie de test se joue en arrière-plan, fenêtres du jeu cachées, sauf si **En arrière-plan** est décoché pour ce
 modpack ([Tester un profil](studio.md#tester-un-profil)) : elles s’ouvrent alors derrière les autres. La tâche
 planifiée de la nuit suit le même choix (le PC doit être allumé ou réveillé, sa session ouverte ou verrouillée).
 

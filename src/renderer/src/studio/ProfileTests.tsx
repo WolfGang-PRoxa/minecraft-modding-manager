@@ -13,7 +13,6 @@ import type {
 } from '../../../shared/studio';
 import { Button } from '../components/Button';
 import { Select } from '../components/Select';
-import { Toggle } from '../components/Toggle';
 import { formatRelative } from '../lib/format';
 import { Spinner } from './Modal';
 import { useStudio } from './store';
@@ -323,16 +322,19 @@ export function ProfileTests({
             className="w-14"
           />
         </span>
-        <span className="flex items-center gap-2 text-xs text-ink-400" title={t('studio.tests.backgroundHelp')}>
-          <Toggle
-            size="sm"
-            label={t('studio.tests.background')}
+        <label
+          className="flex cursor-pointer items-center gap-2 text-xs text-ink-400"
+          title={t('studio.tests.backgroundHelp')}
+        >
+          <input
+            type="checkbox"
+            className="size-3.5 accent-grass-400"
             checked={background}
             disabled={running !== null}
-            onChange={(value) => void changeBackground(value)}
+            onChange={(e) => void changeBackground(e.target.checked)}
           />
           {t('studio.tests.background')}
-        </span>
+        </label>
       </div>
       {long && (
         <p className="mt-3 flex items-center gap-2 text-sm text-ink-300">

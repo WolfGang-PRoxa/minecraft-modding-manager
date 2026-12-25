@@ -27,7 +27,7 @@ back: the update then waits for an approval, with **To look at before publishing
 (CurseForge that does not close, Minecraft launched from the profile…), the update, which passed the tests, also waits
 for an approval, with the reason.
 
-The test game is played in the background, the game windows hidden, unless **In the background** is turned off for this
+The test game is played in the background, the game windows hidden, unless **In the background** is unticked for this
 modpack ([Testing a profile](studio.md#testing-a-profile)): they then open behind the others. The night’s scheduled
 task follows the same choice (the PC must be on or woken up, its session open or locked).
 

@@ -13,8 +13,8 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Pour te
 ### Ajouts
 
 - Les parties de test d’un modpack se jouent **en arrière-plan** : les fenêtres de Minecraft sont cachées, fenêtres
-  d’erreur comprises, au lieu de s’ouvrir derrière les autres. **En arrière-plan**, à côté du nombre de joueurs, le
-  désactive ; le choix est gardé pour chaque modpack et vaut aussi pour les mises à jour automatiques de la nuit. Dans
+  d’erreur comprises, au lieu de s’ouvrir derrière les autres. **En arrière-plan**, coché à côté du nombre de joueurs, peut
+  se décocher ; le choix est gardé pour chaque modpack et vaut aussi pour les mises à jour automatiques de la nuit. Dans
   `mpm` : `packs settings --no-background-tests`, ou `tests players --no-background` pour un seul test.
 
 ## [2.10.0] - 2026-12-21
